@@ -190,7 +190,7 @@ h1.page em{font-style:normal;color:var(--acid)}
 .wordmark{
   font-family:var(--mono);font-weight:600;text-align:center;
   font-size:clamp(72px,17.5vw,196px);line-height:.94;letter-spacing:.06em;
-  color:rgba(206,255,28,.13);user-select:none;padding:10px 0 0;overflow:hidden;white-space:nowrap;
+  color:rgba(206,255,28,.45);user-select:none;padding:10px 0 0;overflow:hidden;white-space:nowrap;
 }
 .copyline{
   text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;

@@ -73,11 +73,6 @@ button{font-family:inherit}
 /* ---------- greeting ---------- */
 .greet{padding:30px 0 26px}
 .greet h1{margin:0;font-size:40px;font-weight:800;line-height:1.1;color:#fff7ee;letter-spacing:.01em}
-.lede{margin:12px 0 0;font-size:14.5px;line-height:1.75;color:rgba(255,247,238,.88);max-width:72ch}
-.chips{margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:rgba(255,247,238,.85);font-size:12.5px}
-.chip{border:1px solid rgba(255,255,255,.42);color:#fff4e8;background:rgba(255,250,243,.12);border-radius:999px;
-  padding:4px 13px;font:500 12.5px var(--sans);cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s}
-.chip:hover{background:rgba(255,250,243,.26)}
 .err{margin:14px 0 0;color:#ffd9c9;font-size:13.5px;font-weight:600;display:none}
 
 /* ---------- main grid: center column + right column ---------- */
@@ -99,7 +94,13 @@ button{font-family:inherit}
 .k-value .big{font-size:44px;letter-spacing:-.01em}
 .k-value small{font-size:16px;font-weight:600;color:var(--ink-dim)}
 .k-value.verdict{font-size:clamp(23px,1.85vw,33px);line-height:1.22;overflow-wrap:anywhere}
-.k-value.city{font-size:clamp(25px,2vw,36px);overflow-wrap:anywhere}
+/* KPI card 3: scene verdicts (AI primary line, streaming second line) */
+.k-value.scenes{display:flex;flex-direction:column;gap:11px}
+.sc-line{display:flex;align-items:baseline;gap:12px}
+.sc-k{font-size:12.5px;font-weight:600;color:var(--ink-dim);flex:none;width:52px}
+.sc-v{font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.sc-line.primary .sc-v{font-size:clamp(25px,2.1vw,34px)}
+.sc-line.second .sc-v{font-size:clamp(19px,1.6vw,25px);font-weight:700}
 .k-bottom{margin-top:auto;padding-top:12px;font-size:12.5px;line-height:1.6;color:var(--ink-dim)}
 .k-bottom b{color:var(--ink);font-weight:700}
 .k-bottom .org{font-size:13px;font-weight:600;color:var(--ink)}
@@ -175,24 +176,28 @@ button{font-family:inherit}
   padding:9px 0;border-bottom:1px solid var(--hair)}
 .fxrow:last-child{border-bottom:0}
 .fxrow .k{font-size:13.5px;font-weight:500}
+.fxrow .k small{display:block;font-size:10.5px;font-weight:500;color:var(--ink-faint);margin-top:2px;letter-spacing:.02em}
 .yn{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 12px;white-space:nowrap;
   color:var(--ink-dim);background:rgba(255,255,255,.42);box-shadow:inset 0 0 0 1px rgba(43,26,18,.13)}
 .yn.yes{color:var(--bad);background:rgba(192,51,39,.12);box-shadow:inset 0 0 0 1px rgba(192,51,39,.38)}
 .mutedline{font-size:13px;color:var(--ink-dim);padding:8px 0;line-height:1.6}
 
-/* sources table (mirrors the template's details table) */
-table.src{width:100%;border-collapse:collapse}
-table.src th{font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ink-faint);text-align:left;
-  padding:2px 10px 10px;border-bottom:1px solid rgba(43,26,18,.14);white-space:nowrap}
-table.src td{padding:11px 10px;border-bottom:1px solid var(--hair);vertical-align:top;font-size:13.5px}
-table.src tr:last-child td{border-bottom:0}
-table.src tr{transition:opacity .25s}
-table.src tr.dim{opacity:.38}
-td.s-name{font-weight:600;white-space:nowrap}
-td.s-name .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
-td.s-val{font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-td.s-note{font-size:12.5px;color:var(--ink-dim);line-height:1.55;overflow-wrap:anywhere}
-td.s-stat{font-weight:700;white-space:nowrap}
+/* sources: one plain-language row per source (name + level/type chip + one sentence + mini level bar) */
+.srcrow{padding:13px 0;border-bottom:1px solid var(--hair);transition:opacity .25s}
+.srcrow:last-child{border-bottom:0}
+.srcrow.dim{opacity:.38}
+.sr-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sr-name{font-size:14px;font-weight:600}
+.sr-name .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
+.sr-chip{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 12px;white-space:nowrap;
+  background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(126,63,39,.18);color:var(--ink-dim)}
+.sr-chip.green{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(47,125,74,.45)}
+.sr-chip.red{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(192,51,39,.4)}
+.sr-chip.amber{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(185,122,30,.45)}
+.sr-say{margin:6px 0 0;font-size:13px;line-height:1.65;color:#4a3423;overflow-wrap:anywhere}
+.sr-bar{height:6px;border-radius:99px;background:rgba(43,26,18,.13);margin-top:9px;overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(59,20,0,.15)}
+.sr-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,0,0,1)}
 
 /* right column: stat rows / evidence / scenes / progress */
 .rightcol{display:flex;flex-direction:column}
@@ -242,8 +247,7 @@ td.s-stat{font-weight:700;white-space:nowrap}
 @media (max-width:640px){
   .dateline{display:none}
   .lrow{grid-template-columns:1fr auto;grid-template-areas:"name sig" "claim claim" "ev ev";padding:12px 8px}
-  table.src th,table.src td{padding-left:6px;padding-right:6px;font-size:12.5px}
-  td.s-note{font-size:11.5px}
+  .sr-say{font-size:12.5px}
   .greet{padding:22px 0 20px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -269,8 +273,6 @@ td.s-stat{font-weight:700;white-space:nowrap}
 
   <div class="greet">
     <h1>IP 体检</h1>
-    <p class="lede">输入一个公网 IP，一页看完：纯净度评分、家宽真伪、黑名单命中与归属信息——八个数据源逐一对质，再加注册 / BGP / PeeringDB / 反解 / 商业库五层交叉验证，只报实测，不编造。</p>
-    <div class="chips">试试：<button class="chip" data-ip="8.8.8.8">8.8.8.8</button><button class="chip" data-ip="1.1.1.1">1.1.1.1</button><button class="chip" data-ip="9.9.9.9">9.9.9.9</button></div>
     <p class="err" id="qerr"></p>
   </div>
 
@@ -303,11 +305,14 @@ td.s-stat{font-weight:700;white-space:nowrap}
           </div>
         </article>
 
-        <article class="glass kpi" data-group="reg">
+        <article class="glass kpi" data-group="type">
           <span class="ndot l" aria-hidden="true"></span>
-          <div class="k-top"><span class="k-label">归属地</span></div>
-          <div class="k-value city" id="v-city">—</div>
-          <div class="k-bottom"><div id="v-geo-bottom">—</div></div>
+          <div class="k-top"><span class="k-label">场景可用</span></div>
+          <div class="k-value scenes">
+            <div class="sc-line primary"><span class="sc-k">AI 服务</span><span class="sc-v" id="v-sc-ai">—</span></div>
+            <div class="sc-line second"><span class="sc-k">流媒体</span><span class="sc-v" id="v-sc-stream">—</span></div>
+          </div>
+          <div class="k-bottom"><div id="v-sc-note">—</div></div>
         </article>
       </section>
 
@@ -337,7 +342,7 @@ td.s-stat{font-weight:700;white-space:nowrap}
 
       <section class="botrow">
         <article class="glass panel" aria-label="风险因子">
-          <div class="p-head"><span class="p-title">风险因子<small>SCAMALYTICS</small></span></div>
+          <div class="p-head"><span class="p-title">风险因子<small>MULTI-SOURCE</small></span></div>
           <div id="factors"></div>
         </article>
 
@@ -346,10 +351,7 @@ td.s-stat{font-weight:700;white-space:nowrap}
             <span class="p-title">数据源对质<small>SOURCES</small></span>
             <span class="p-status" id="status">等待查询</span>
           </div>
-          <table class="src">
-            <thead><tr><th>数据源</th><th>结果</th><th>说明</th><th>状态</th></tr></thead>
-            <tbody id="src-body"></tbody>
-          </table>
+          <div id="src-list"></div>
         </article>
       </section>
 
@@ -362,9 +364,6 @@ td.s-stat{font-weight:700;white-space:nowrap}
       <div id="l3-rows"></div>
       <div class="subhead">判定证据</div>
       <ul class="evlist" id="ev-list"></ul>
-      <div class="subhead">场景可用</div>
-      <div class="srow"><span class="k">AI 服务</span><span class="v sans" id="sc-ai">—</span></div>
-      <div class="srow"><span class="k">流媒体</span><span class="v sans" id="sc-stream">—</span></div>
       <div class="prow">
         <div class="meta"><span class="k">低风险源占比</span><span class="v" id="p-low">—</span></div>
         <div class="ptrack"><div class="pfill" id="p-fill"></div></div>
@@ -397,7 +396,6 @@ const LAYER_NAMES = [["RDAP 注册", "REGISTRY"], ["RIPEstat BGP 宣告", "BGP"]
 const BASIC_FIELDS = ["被查 IP", "国家", "地区", "城市", "时区", "ISP / 组织", "ASN", "网段前缀", "rDNS 反解", "主机名", "注册日期", "RPKI 状态"];
 const SIG = { resi: ["住宅向", "resi"], host: ["机房向", "host"], neutral: ["中性", ""], na: ["无数据", ""] };
 const SRC_PLACEHOLDERS = [["layer3intel", "risk"], ["Scamalytics", "risk"], ["proxycheck", "risk"], ["ip-api", "type"], ["ipapi.is", "type"], ["CleanTalk", "type"], ["RDAP", "reg"], ["RIPEstat", "reg"]];
-const FX_LABELS = { server: "服务器", publicProxy: "公共代理", webProxy: "Web 代理", vpn: "VPN", tor: "Tor 出口", resProxy: "住宅代理", robot: "搜索机器人" };
 
 function placeholdersLayers() {
   const badge = $("#layers-badge");
@@ -411,7 +409,6 @@ function placeholdersBasic() {
   $("#basic-rows").innerHTML = BASIC_FIELDS.map((k) => srow(k, "—")).join("");
   $("#l3-rows").innerHTML = `<div class="mutedline">待查询</div>`;
   $("#ev-list").innerHTML = "";
-  $("#sc-ai").textContent = "—"; $("#sc-stream").textContent = "—";
   $("#p-low").textContent = "—"; $("#p-fill").style.width = "0%";
 }
 function placeholders(ip) {
@@ -423,12 +420,14 @@ function placeholders(ip) {
   $("#marker").style.opacity = "0";
   $("#v-resi").textContent = "—"; $("#v-resi").style.color = "";
   $("#v-org").textContent = ""; $("#v-ev-first").textContent = "";
-  $("#v-city").textContent = "—"; $("#v-geo-bottom").textContent = "—";
+  $("#v-sc-ai").textContent = "—"; $("#v-sc-ai").style.color = "";
+  $("#v-sc-stream").textContent = "—"; $("#v-sc-stream").style.color = "";
+  $("#v-sc-note").textContent = "—";
   $("#p-black").textContent = "—"; $("#blist").innerHTML = "";
   $("#factors").innerHTML = `<div class="mutedline">待查询</div>`;
   $("#status").textContent = ip ? "正在向各数据源取证…" : "等待查询";
-  $("#src-body").innerHTML = SRC_PLACEHOLDERS.map(([n, g]) =>
-    `<tr data-group="${g}"><td class="s-name"><span class="dot" style="background:#d8c6b6"></span>${n}</td><td class="s-val">—</td><td class="s-note">待查询</td><td class="s-stat" style="color:var(--ink-faint)">—</td></tr>`).join("");
+  $("#src-list").innerHTML = SRC_PLACEHOLDERS.map(([n, g]) =>
+    `<div class="srcrow" data-group="${g}"><div class="sr-top"><span class="sr-name"><span class="dot" style="background:#d8c6b6"></span>${n}</span><span class="sr-chip">待查询</span></div><p class="sr-say">待查询</p></div>`).join("");
   applyMode();
 }
 
@@ -449,7 +448,7 @@ function renderLayers(L) {
   $("#layers-reasons").textContent = (L.conclusion.reasons || []).join("；");
 }
 
-function renderBasic(b, layer3, evidence, scenes, scores) {
+function renderBasic(b, layer3, evidence, scores) {
   if (!b) { placeholdersBasic(); return; }
   const vals = [b.ip, b.country, b.region, b.city, b.timezone, b.org, b.asn, b.prefix, b.rdns, b.hostname, b.registered, b.rpki];
   $("#basic-rows").innerHTML = BASIC_FIELDS.map((k, i) => srow(k, vals[i] || "—")).join("");
@@ -471,30 +470,29 @@ function renderBasic(b, layer3, evidence, scenes, scores) {
   $("#ev-list").innerHTML = evidence && evidence.length
     ? evidence.map((e) => `<li>${esc(e)}</li>`).join("")
     : `<li class="none">无类型证据返回</li>`;
-  $("#sc-ai").textContent = scenes.ai;
-  $("#sc-stream").textContent = scenes.streaming;
   $("#p-low").textContent = scores.lowShare === null ? "—" : `${scores.lowShare}%`;
   $("#p-fill").style.width = scores.lowShare === null ? "0%" : `${scores.lowShare}%`;
 }
 
-function renderFactors(sources) {
-  const scam = sources.find((s) => s.id === "scam");
+function renderFactors(factors) {
   const fx = $("#factors");
-  if (scam && scam.ok && scam.factors) {
-    const rows = Object.keys(FX_LABELS)
-      .filter((k) => scam.factors[k] !== null && scam.factors[k] !== undefined)
-      .map((k) => `<div class="fxrow"><span class="k">${FX_LABELS[k]}</span><span class="yn${scam.factors[k] ? " yes" : ""}">${scam.factors[k] ? "是" : "否"}</span></div>`).join("");
-    fx.innerHTML = rows || `<div class="mutedline">风险因子本次未返回</div>`;
+  if (factors && factors.length) {
+    fx.innerHTML = factors.map((f) => {
+      const pill = f.hit === null || f.hit === undefined
+        ? `<span class="yn">${esc(f.value)}</span>`
+        : `<span class="yn${f.hit && f.bad ? " yes" : ""}">${esc(f.value)}</span>`;
+      return `<div class="fxrow"><span class="k">${esc(f.label)}<small>${esc((f.sources || []).join(" · "))}</small></span>${pill}</div>`;
+    }).join("");
   } else {
-    fx.innerHTML = `<div class="mutedline">Scamalytics 本次未返回</div>`;
+    fx.innerHTML = `<div class="mutedline">风险因子本次未返回</div>`;
   }
 }
 
 function render(d) {
   const { scores, residential: r, scenes, blacklist, geo, sources, layer3 } = d;
   renderLayers(d.layers);
-  renderBasic(d.basic, layer3, r.evidence, scenes, scores);
-  renderFactors(sources);
+  renderBasic(d.basic, layer3, r.evidence, scores);
+  renderFactors(d.factors);
   // ---- KPI 1 · score ----
   const verdictWord = scores.purity === null ? "无法评分" : scores.purity >= 85 ? "很纯净" : scores.purity >= 65 ? "较纯净" : scores.purity >= 45 ? "有风险" : "很脏";
   const wEl = $("#v-word");
@@ -513,27 +511,37 @@ function render(d) {
   resiEl.style.color = TONE[r.tone] || "";
   $("#v-org").textContent = geo.org || "";
   $("#v-ev-first").textContent = r.evidence.length ? r.evidence[0] : "";
-  // ---- KPI 3 · geo ----
-  $("#v-city").textContent = geo.city || geo.country || "—";
-  $("#v-geo-bottom").textContent = [[geo.region, geo.country].filter(Boolean).join(" · "), geo.asn].filter(Boolean).join(" · ") || "—";
+  // ---- KPI 3 · scenes (geo lives on in the right column's 基础信息) ----
+  const scTone = (v) => ["较友好", "通常可解锁"].includes(v) ? "var(--ok)" : ["易触发风控", "常被识别 / 限制"].includes(v) ? "var(--bad)" : "var(--warn)";
+  const aiEl = $("#v-sc-ai"), stEl = $("#v-sc-stream");
+  aiEl.textContent = scenes.ai; aiEl.style.color = scTone(scenes.ai);
+  stEl.textContent = scenes.streaming; stEl.style.color = scTone(scenes.streaming);
+  const aiTone = scTone(scenes.ai), stTone = scTone(scenes.streaming);
+  $("#v-sc-note").textContent = aiTone === "var(--ok)" && stTone === "var(--ok)"
+    ? "住宅特征干净，两类场景都较友好"
+    : aiTone === "var(--bad)" && stTone === "var(--bad)"
+      ? "机房 / 代理特征明显，两类场景都不友好"
+      : "可用性按场景分化，以各行为准";
   // ---- blacklist panel ----
   $("#p-black").textContent = blacklist.hits === null ? "数据缺失" : `${blacklist.hits} 家`;
   $("#blist").innerHTML = blacklist.lists && blacklist.lists.length
     ? blacklist.lists.map((l) => `<div class="blrow"><span class="dot" style="background:${l.hit ? "var(--bad)" : "var(--ok)"}"></span><span class="nm">${esc(l.name)}</span><span class="st" style="color:${l.hit ? "var(--bad)" : "var(--ok)"}">${l.hit ? "命中" : "干净"}</span></div>`).join("")
     : `<div class="blrow"><span class="dot" style="background:#d8c6b6"></span><span class="nm">黑名单明细</span><span class="st" style="color:var(--ink-dim)">本次未返回</span></div>`;
-  // ---- sources table ----
+  // ---- sources: one plain-language row per source ----
   const okCount = sources.filter((s) => s.ok).length;
   $("#status").innerHTML = `<b>${okCount} / ${sources.length}</b> 源返回 · ${d.degraded ? "含降级（部分源缺失）" : "完整对质"}`;
-  $("#src-body").innerHTML = sources.map((s) => {
-    const dot = !s.ok ? "#cbb49e" : (s.id === "layer3" || s.id === "scam" || s.id === "proxycheck") ? riskTone(s.score) : "#7d94b8";
-    const val = !s.ok ? "未返回" : (s.score !== null && s.score !== undefined) ? s.score : (s.main || "已返回");
-    const note = s.ok ? (s.note || s.main || "") : "本次请求失败";
-    return `<tr data-group="${esc(s.group || "")}">
-      <td class="s-name"><span class="dot" style="background:${dot}"></span>${esc(s.name)}</td>
-      <td class="s-val">${esc(val)}</td>
-      <td class="s-note">${esc(note)}</td>
-      <td class="s-stat" style="color:${s.ok ? "var(--ok)" : "var(--grey)"}">${s.ok ? "已返回" : "未返回"}</td>
-    </tr>`;
+  $("#src-list").innerHTML = sources.map((s) => {
+    const dot = !s.ok ? "#cbb49e" : (s.score !== null && s.score !== undefined) ? riskTone(s.score) : "#7d94b8";
+    const chip = s.ok && s.chip
+      ? `<span class="sr-chip ${esc(s.chip.tone || "")}">${esc(s.chip.label)}</span>`
+      : `<span class="sr-chip">${s.ok ? "已返回" : "未返回"}</span>`;
+    const bar = s.ok && s.score !== null && s.score !== undefined
+      ? `<div class="sr-bar"><div class="sr-fill" style="width:${s.score}%;background:${riskTone(s.score)}"></div></div>` : "";
+    return `<div class="srcrow" data-group="${esc(s.group || "")}">
+      <div class="sr-top"><span class="sr-name"><span class="dot" style="background:${dot}"></span>${esc(s.name)}</span>${chip}</div>
+      <p class="sr-say">${esc(s.ok ? (s.say || "已返回，未给出说明") : "本次未返回")}</p>
+      ${bar}
+    </div>`;
   }).join("");
   applyMode();
 }
@@ -541,8 +549,6 @@ function render(d) {
 function applyMode() {
   const dimFor = (g) => (mode === "all" ? false : mode === "purity" ? g !== "risk" : g === "risk");
   document.querySelectorAll("[data-group]").forEach((el) => el.classList.toggle("dim", dimFor(el.dataset.group)));
-  // table rows have no .dim CSS of their own — reuse the same class hook
-  document.querySelectorAll("#src-body tr").forEach((tr) => tr.classList.toggle("dim", dimFor(tr.dataset.group)));
 }
 async function runQuery(ip) {
   const err = $("#qerr"); err.style.display = "none";
@@ -564,7 +570,6 @@ async function runQuery(ip) {
   }
 }
 $("#qform").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#qip").value.trim(); if (v) runQuery(v); });
-document.querySelectorAll(".chip").forEach((ch) => ch.addEventListener("click", () => { $("#qip").value = ch.dataset.ip; runQuery(ch.dataset.ip); }));
 $("#btn-recheck").addEventListener("click", () => { if (lastIp) runQuery(lastIp); else $("#qip").focus(); });
 $("#btn-old").addEventListener("click", () => { location.href = "index-old.html"; });
 document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {

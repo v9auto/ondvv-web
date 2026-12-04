@@ -25,6 +25,13 @@
   --sans:"Poppins","Noto Sans SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
   --pad:clamp(20px,3.2vw,84px);
+  /* Harbor results tokens: pale sage canvas, white cards, deep-green ink */
+  --paper:#fbfcfa;
+  --paper-shadow:0 18px 40px -18px rgba(31,48,28,.20),0 2px 6px rgba(31,48,28,.05);
+  --muted:#5a6d55; --faint:#7d8f76;
+  --deep:#33502f; --deep-2:#22371f;
+  --coral:#c94f30;
+  --card-hair:rgba(27,42,27,.08);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -40,16 +47,24 @@ button{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .page{padding-left:var(--pad);padding-right:var(--pad)}
 
-/* ---------- glass surface (the one material of this page) ---------- */
+/* ---------- glass surface (home material) ---------- */
 .glass{background:var(--glass);border:1px solid var(--glass-edge);border-radius:24px;
   box-shadow:var(--glass-shadow);
   backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
 
 /* ---------- home view: full-viewport sage scene ---------- */
-#home-view{position:fixed;inset:0;z-index:30;overflow:hidden;background:#57654f}
+#home-view{position:fixed;inset:0;z-index:30;overflow:hidden;background:#57654f;
+  transform-origin:0 50%;will-change:transform,opacity}
 #home-view.gone{display:none}
-#home-view.lifting{transform:perspective(1500px) rotateY(-12deg) translateX(-4%);opacity:0;
-  transition:transform .65s cubic-bezier(.55,.06,.3,1),opacity .65s ease;transform-origin:0 50%}
+/* the page curl: the whole home sheet is swept off to the left as the bird bursts out */
+#home-view.curling{transform:perspective(1600px) rotateY(-16deg) rotateX(4deg) translateX(-6%);opacity:0;
+  transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .85s ease}
+/* diagonal shadow + bright edge riding the curl */
+.curl-shade{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;
+  background:linear-gradient(105deg,rgba(10,18,8,0) 26%,rgba(255,255,255,.38) 47%,rgba(10,18,8,.50) 63%,rgba(10,18,8,0) 82%);
+  transform:translateX(-130%)}
+#home-view.curling .curl-shade{opacity:1;transform:translateX(130%);
+  transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .3s ease}
 .scene-img,.scene-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 /* video layer stays fully non-rendered until detection starts, so its softer
    first frame can never ghost over the still */
@@ -96,80 +111,104 @@ button{font-family:inherit}
 #playbtn:active{transform:scale(.96)}
 #playbtn svg{width:34px;height:34px;margin-left:5px;filter:drop-shadow(0 2px 5px rgba(20,30,16,.40))}
 #home-view.leaving-ui .home-card{opacity:0;transform:translateY(12px);pointer-events:none}
+/* flight status pill: shown while the bird hovers and the fetch runs */
+#flight-status{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:40;
+  display:flex;align-items:center;gap:9px;padding:11px 20px;border-radius:999px;
+  background:linear-gradient(165deg,rgba(34,51,31,.72),rgba(23,37,21,.82));
+  border:1px solid rgba(255,255,255,.35);color:#fff;font-size:13.5px;font-weight:600;letter-spacing:.08em;
+  box-shadow:0 18px 36px -14px rgba(8,16,7,.65);opacity:0;pointer-events:none;
+  transition:opacity .3s ease,transform .3s ease}
+#flight-status.show{opacity:1;transform:translate(-50%,0)}
+#flight-status .dots{display:inline-flex;gap:4px}
+#flight-status .dots i{width:5px;height:5px;border-radius:50%;background:#cfe3c2;animation:fdot 1.2s infinite}
+#flight-status .dots i:nth-child(2){animation-delay:.18s}
+#flight-status .dots i:nth-child(3){animation-delay:.36s}
+@keyframes fdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 
 /* ---------- results view reveal ---------- */
 #results-view{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
 #results-view.in{opacity:1;transform:none}
 #results-view.snap{transition:none}
-/* staged beneath the home view before the page-lift: fully rendered, no own motion */
-#results-view.under{opacity:1;transform:none;transition:none}
+/* staged beneath the home view before the curl: fully rendered on its pale canvas, slightly settled back */
+#results-view.under{opacity:1;transform:scale(.985);transition:none}
 /* the lifting page's shadow, sweeping across the results underneath */
 .lift-shadow{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;
   background:linear-gradient(100deg,rgba(18,28,16,0) 22%,rgba(18,28,16,.34) 50%,rgba(18,28,16,0) 78%);
   transform:translateX(-110%)}
-.lift-shadow.sweep{opacity:1;transform:translateX(110%);transition:transform .65s cubic-bezier(.55,.06,.3,1),opacity .65s ease}
-/* first reveal only: panels rise in with a subtle stagger (transform/opacity only) */
+.lift-shadow.sweep{opacity:1;transform:translateX(110%);transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .85s ease}
+/* first reveal only: blocks rise in with a subtle stagger (transform/opacity only) */
 #results-view.prep .rise{opacity:0;transform:translateY(14px)}
 #results-view.prep.go .rise{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,0,0,1)}
 
-/* ---------- top bar (template: pill search / wordmark / user block) ---------- */
-.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
-  min-height:64px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.35)}
-.searchpill{display:flex;align-items:center;gap:6px;width:min(430px,100%);justify-self:start;
-  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:5px;
-  box-shadow:0 14px 30px -12px rgba(24,36,22,.40);
-  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
-.searchpill input{flex:1;min-width:0;border:0;background:transparent;outline:none;
-  font:500 15px var(--sans);color:var(--ink);padding:8px 14px;font-variant-numeric:tabular-nums}
-.searchpill input::placeholder{color:#44543e}
-.searchpill button{border:0;border-radius:999px;background:var(--accent);color:#fff;flex:none;
-  font:600 14.5px var(--sans);padding:9px 22px;cursor:pointer;transition:background .15s,transform .1s}
-.searchpill button:hover{background:var(--accent-hover)}
-.searchpill button:active{transform:scale(.96)}
-.searchpill button[disabled]{opacity:.55}
-.wordmark{font-size:19px;font-weight:700;letter-spacing:.03em;color:var(--ink);text-align:center;white-space:nowrap}
-.wordmark i{font-style:normal;color:var(--accent)}
-.userblock{display:flex;align-items:center;gap:10px;justify-self:end}
-.dateline{color:var(--ink-dim);font-size:12.5px;white-space:nowrap;
-  background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.50);border-radius:999px;padding:7px 13px;
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.nbtn{border:1px solid rgba(255,255,255,.55);cursor:pointer;border-radius:999px;padding:8px 16px;
-  font-size:13px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.45);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s,transform .1s;white-space:nowrap}
-.nbtn:hover{background:rgba(255,255,255,.65)}
-.nbtn:active{transform:scale(.96)}
+/* ================= Harbor results ================= */
+#results-view{background:linear-gradient(172deg,#eef2eb 0%,#e6ede1 55%,#dfe8da 100%)}
+.app{max-width:1560px;margin:0 auto;padding:26px 0 40px}
+.card{background:var(--paper);border:1px solid rgba(255,255,255,.9);border-radius:26px;
+  box-shadow:var(--paper-shadow);padding:24px 26px;min-width:0}
+.c-label{font-size:10.5px;font-weight:600;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.c-title{font-size:16.5px;font-weight:700;margin-top:3px}
 
-/* ---------- greeting ---------- */
-.greet{padding:30px 0 26px}
-.greet h1{margin:0;font-size:40px;font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:.01em}
-.err{margin:14px 0 0;color:var(--bad);font-size:13.5px;font-weight:600;display:none;
-  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.6);border-radius:12px;
-  padding:9px 15px;width:fit-content;max-width:100%}
+/* header: brand / vitals / actions */
+.r-topbar{display:flex;align-items:flex-start;gap:28px;flex-wrap:wrap;padding:6px 2px 22px}
+.brand{display:flex;align-items:center;gap:13px;flex:none;padding-top:4px}
+.brand .mark{width:46px;height:46px;border-radius:14px;background:var(--deep-2);color:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px rgba(24,38,20,.5)}
+.brand .mark svg{width:24px;height:24px}
+.brand .b-name{font-size:21px;font-weight:700;line-height:1.1}
+.brand .b-sub{font-size:10px;font-weight:600;letter-spacing:.22em;color:var(--faint);margin-top:3px}
+.vitals{display:flex;gap:clamp(20px,2.8vw,48px);flex:1;justify-content:center;flex-wrap:nowrap;min-width:0}
+.vital{flex:none}
+.vital.grow{flex:0 1 auto;min-width:0}
+.vital .v-k{font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--muted)}
+.vital .v-v{font-size:29px;font-weight:300;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vital .v-v small{font-size:13px;color:var(--faint);font-weight:500}
+.vital .v-v.txt{font-size:19px;font-weight:500;padding-top:7px;max-width:205px}
+.actions{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;padding-top:6px}
+.tchip{font-size:12px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.75);
+  border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:9px 14px;white-space:nowrap;
+  box-shadow:0 6px 14px -8px rgba(31,48,28,.25)}
+.tchip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.darkbtn{border:0;cursor:pointer;border-radius:999px;padding:11px 20px;background:var(--deep-2);color:#fff;
+  font:600 13.5px var(--sans);white-space:nowrap;transition:background .15s,transform .1s;box-shadow:0 12px 22px -10px rgba(24,38,20,.55)}
+.darkbtn:hover{background:#2c4527}
+.darkbtn:active{transform:scale(.96)}
+.requery{display:flex;align-items:center;background:#fff;border:1px solid var(--card-hair);border-radius:999px;
+  padding:4px;box-shadow:0 8px 18px -10px rgba(31,48,28,.30)}
+.requery input{border:0;background:transparent;outline:none;width:158px;padding:7px 6px 7px 14px;
+  font:500 13.5px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.requery input::placeholder{color:#8a9a83}
+.requery button{border:0;border-radius:999px;background:var(--deep);color:#fff;cursor:pointer;
+  font:600 13px var(--sans);padding:8px 17px;transition:background .15s,transform .1s}
+.requery button:hover{background:var(--deep-2)}
+.requery button:active{transform:scale(.96)}
+.requery button[disabled]{opacity:.55}
+.err{margin:0 0 16px;color:var(--bad);font-size:13.5px;font-weight:600;display:none;
+  background:#fdf1ec;border:1px solid #f0cabd;border-radius:12px;padding:10px 15px;width:fit-content;max-width:100%}
 
-/* ---------- main grid: center column + right column ---------- */
-.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,30%,430px);gap:22px;align-items:start}
-.centercol{display:grid;gap:22px;min-width:0}
+/* three-column stage */
+.r-grid{display:grid;grid-template-columns:330px minmax(0,1fr) 395px;gap:22px;align-items:stretch;
+  grid-template-areas:"left center right"}
+.r-left{grid-area:left;display:grid;gap:22px;min-width:0;align-content:start}
+.r-center{grid-area:center;min-width:0;display:flex;flex-direction:column}
+.r-right{grid-area:right;display:grid;gap:22px;min-width:0;align-content:start}
 
-/* KPI row — 3 equal cards, notch dots on shared edges */
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.kpi{position:relative;border-radius:24px;padding:20px 22px 18px;min-height:172px;
-  display:flex;flex-direction:column;min-width:0;transition:opacity .25s}
-.kpi.dim{opacity:.38}
-.kpi .ndot{position:absolute;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;
-  background:#44543f;box-shadow:inset 0 2px 4px rgba(20,30,16,.50);z-index:2}
-.kpi .ndot.l{left:-8px}.kpi .ndot.r{right:-8px}
-.k-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.k-label{font-size:15px;font-weight:600}
-.k-word{font-size:15px;font-weight:800;white-space:nowrap}
-.k-value{margin-top:12px;font-weight:800;line-height:1.08;font-variant-numeric:tabular-nums}
-.k-value .big{font-size:44px;letter-spacing:-.01em}
-.k-value small{font-size:16px;font-weight:600;color:var(--ink-dim)}
-.k-value.verdict{font-size:clamp(23px,1.85vw,33px);line-height:1.22;overflow-wrap:anywhere}
-/* KPI card 3: scene rows — no verdict words; icon brightness carries the verdict */
-.k-value.scenes{display:flex;flex-direction:column;gap:26px;flex:1;justify-content:center}
-.sc-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-.sc-k{font-size:13px;font-weight:600;color:var(--ink-dim);flex:none;width:52px}
-/* scene brand icons: brand colors; brightness follows the row's verdict tone */
+/* identity card */
+.id-ip{font-size:29px;font-weight:600;letter-spacing:.01em;margin-top:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.id-geo{margin-top:5px;font-size:14px;color:var(--muted);font-weight:500}
+.id-org{margin-top:2px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.tagrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.tag{font-size:11.5px;font-weight:600;color:var(--ink-dim);background:#eef2e9;border:1px solid #e0e8da;
+  border-radius:999px;padding:5px 11px;white-space:nowrap}
+.id-div{border-top:1px solid var(--card-hair);margin-top:18px;padding-top:14px}
+.evlist{list-style:none;margin:8px 0 0;padding:0}
+.evlist li{font-size:12.5px;color:var(--muted);line-height:1.6;padding:4px 0 4px 15px;position:relative;overflow-wrap:anywhere}
+.evlist li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--sage-mid)}
+.evlist li.none{color:var(--faint)}
+
+/* scenes (icon brightness carries the verdict — no verdict words) */
+.sc-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:11px 0}
+.sc-line + .sc-line{border-top:1px solid var(--card-hair)}
+.sc-k{font-size:13px;font-weight:600;color:var(--muted);flex:none;width:52px}
 .sc-icons{display:inline-flex;align-items:center;gap:9px;flex:none;margin-left:auto;transition:opacity .3s,filter .3s}
 .sc-icons svg{width:24px;height:24px;display:block}
 .sc-icons .mono{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1}
@@ -177,160 +216,174 @@ button{font-family:inherit}
 .sc-icons .mono.dplus{background:#113ccf;font-size:11px;letter-spacing:-.02em}
 .sc-icons.dim{opacity:.42;filter:saturate(.3)}
 .sc-icons.unlit{opacity:.2;filter:grayscale(1) brightness(.45)}
-.k-bottom{margin-top:auto;padding-top:12px;font-size:12.5px;line-height:1.6;color:var(--ink-dim)}
-.k-bottom b{color:var(--ink);font-weight:700}
-.k-bottom .org{font-size:13px;font-weight:600;color:var(--ink)}
-.k-bottom .sub{font-size:11.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
-/* compact red-needle gauge */
-.gauge{position:relative;height:34px;margin-top:12px}
-.gauge .ticks{position:absolute;left:0;right:0;top:0;height:10px;display:flex;align-items:flex-start}
-.gauge .tick{flex:1;border-left:2px solid rgba(27,42,27,.16);height:6px}
-.gauge .tick.major{height:10px;border-color:rgba(27,42,27,.38)}
-.gauge .marker{position:absolute;top:-4px;width:3.5px;height:20px;border-radius:2px;background:var(--needle);
-  box-shadow:0 0 10px rgba(217,58,43,.65);left:0;opacity:0;transition:left .7s cubic-bezier(.2,0,0,1)}
-.gauge .nums{position:absolute;left:0;right:0;bottom:0;height:13px}
-.gauge .nums span{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:500;color:var(--ink-dim);font-variant-numeric:tabular-nums}
-.gauge .nums span:first-child{transform:none}
-.gauge .nums span:last-child{transform:translateX(-100%)}
 
-/* panels */
-.panel{padding:24px 26px;min-width:0}
-.p-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.p-title{font-size:17px;font-weight:700}
-.p-title small{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--ink-faint);margin-left:8px}
-.p-status{font-size:12.5px;color:var(--ink-dim);font-weight:500}
+/* risk factors */
+.fxrow{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:9px 0;border-bottom:1px solid var(--card-hair)}
+.fxrow:last-child{border-bottom:0}
+.fxrow .k{font-size:13.5px;font-weight:500}
+.fxrow .k small{display:block;font-size:10.5px;font-weight:500;color:var(--faint);margin-top:2px;letter-spacing:.02em}
+.yn{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 12px;white-space:nowrap;
+  color:var(--muted);background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.10)}
+.yn.yes{color:var(--bad);background:rgba(140,28,17,.08);box-shadow:inset 0 0 0 1px rgba(140,28,17,.35)}
+.mutedline{font-size:13px;color:var(--muted);padding:8px 0;line-height:1.6}
+
+/* center: dial + satellite bubbles */
+.dialzone{position:relative;height:596px}
+.dial{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:340px;height:340px}
+.dial svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.dial .track{fill:none;stroke:rgba(27,42,27,.09);stroke-width:5}
+.dial .dashed{fill:none;stroke:rgba(27,42,27,.22);stroke-width:1.2;stroke-dasharray:3 6}
+.dial .arc{fill:none;stroke:var(--deep);stroke-width:5;stroke-linecap:round;
+  transition:stroke-dashoffset .9s cubic-bezier(.2,0,0,1)}
+.dial{transition:opacity .25s}
+.dial.dim{opacity:.35}
+.dial-core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 44px}
+.d-label{font-size:10.5px;font-weight:600;letter-spacing:.20em;color:var(--faint)}
+.d-num{font-size:96px;font-weight:300;line-height:1.02;font-variant-numeric:tabular-nums}
+.d-num small{font-size:26px;color:var(--faint);font-weight:400}
+.d-word{font-size:14.5px;font-weight:700;margin-top:2px}
+.bubble{position:absolute;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.88);
+  border:1px solid rgba(255,255,255,.95);box-shadow:0 16px 32px -14px rgba(31,48,28,.28);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .25s}
+.bubble.dim{opacity:.35}
+.b-name{font-size:9.5px;font-weight:600;letter-spacing:.13em;color:var(--faint);text-transform:uppercase}
+.b-val{font-size:25px;font-weight:400;line-height:1.12;margin-top:2px;font-variant-numeric:tabular-nums}
+.b-val.word{font-size:16.5px;font-weight:700}
+.b-sub{font-size:10.5px;color:var(--muted);margin-top:1px}
+.b-tag{position:absolute;top:-7px;right:6px;font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px;
+  background:#fff;color:var(--muted);box-shadow:0 4px 10px rgba(31,48,28,.20);white-space:nowrap}
+.b-tag:empty{display:none}
+.b-tag.green{color:var(--ok)} .b-tag.red{color:var(--bad)} .b-tag.amber{color:var(--warn)} .b-tag.grey{color:var(--grey)}
+.bub-l3{left:1%;top:4%} .bub-scam{right:1%;top:4%}
+.bub-pc{left:-1%;top:47%} .bub-bl{right:-1%;top:47%}
+.bub-layers{left:9%;bottom:1%} .bub-is{right:9%;bottom:1%}
+/* under the dial: verdict + risk / low-share line */
+.under-dial{max-width:520px;margin:-8px auto 0;text-align:center}
+.verdict-line{display:flex;align-items:center;justify-content:center;gap:11px;flex-wrap:wrap}
+.vd-k{font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--faint)}
+.vd-v{font-size:21px;font-weight:800}
+.vd-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;
+  padding:4px 11px;background:#fff;box-shadow:inset 0 0 0 1px rgba(27,42,27,.14);color:var(--muted)}
+.vd-chip i{width:7px;height:7px;border-radius:50%;background:#b6c0b2;flex:none}
+.lowline{display:flex;align-items:center;gap:14px;margin-top:15px;font-size:12.5px;color:var(--muted)}
+.lowline b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.lowbar{flex:1;height:7px;border-radius:99px;background:rgba(27,42,27,.12);overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(24,36,22,.15)}
+.lowbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7e9577,var(--deep));
+  transition:width .8s cubic-bezier(.2,0,0,1)}
+
+/* sources strip (Harbor timeline flavour) */
+.src-card{margin-top:26px;flex:1}
+.src-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.p-status{font-size:12.5px;color:var(--muted);font-weight:500}
 .p-status b{color:var(--ink)}
-.midrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px}
-.botrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:22px}
-
-/* mode segment + conclusion badge (layers panel controls) */
-.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.seg{display:inline-flex;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.55);
-  border-radius:999px;padding:3px}
-.seg button{border:0;background:transparent;border-radius:999px;padding:6px 16px;cursor:pointer;
-  font:600 13px var(--sans);color:var(--ink-dim);transition:background .15s,color .15s,transform .1s}
-.seg button[aria-pressed="true"]{background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 3px 10px rgba(24,36,22,.22)}
+.seg{display:inline-flex;background:#eef2e9;border:1px solid #e0e8da;border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 15px;cursor:pointer;
+  font:600 12.5px var(--sans);color:var(--muted);transition:background .15s,color .15s,transform .1s}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 3px 9px rgba(24,36,22,.18)}
 .seg button:active{transform:scale(.96)}
-.cbadge{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap;
-  border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.6)}
+.src-track{position:relative;margin-top:20px}
+.src-track::before{content:"";position:absolute;left:12px;right:12px;top:4px;height:1px;background:rgba(27,42,27,.14)}
+.src-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
+.src-cell{position:relative;padding-top:16px;transition:opacity .25s;min-width:0}
+.src-cell.dim{opacity:.35}
+.src-cell::before{content:"";position:absolute;top:0;left:0;width:9px;height:9px;border-radius:50%;
+  background:#b6c0b2;box-shadow:0 0 0 3px var(--paper)}
+.sr-top{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.sr-name{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-chip{margin-left:auto;font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;
+  background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--muted)}
+.sr-chip.green{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.45)}
+.sr-chip.red{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.40)}
+.sr-chip.amber{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(95,60,6,.45)}
+.sr-say{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.sr-bar{height:5px;border-radius:99px;background:rgba(27,42,27,.11);margin-top:8px;overflow:hidden}
+.sr-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,0,0,1)}
+
+/* right: deep-green panel (five-layer) + white card (blacklist / layer3) */
+.deep{background:linear-gradient(168deg,#3c5a37 0%,#2c4527 58%,#22371f 100%);color:#eef4ea;
+  border-radius:26px;box-shadow:0 24px 44px -20px rgba(18,30,15,.55);padding:26px 26px 22px;min-width:0}
+.deep .c-label{color:rgba(238,244,234,.55)}
+.deep .c-title{color:#fff}
+.deep-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cbadge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;white-space:nowrap;
+  border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);color:#fff}
 .cbadge .cdot2{width:9px;height:9px;border-radius:50%;background:#b6c0b2;flex:none}
-
-/* five-layer confrontation rows */
-.lrow{display:grid;grid-template-columns:148px minmax(0,1.15fr) minmax(0,1fr) 92px;
-  grid-template-areas:"name claim ev sig";gap:6px 16px;align-items:baseline;
-  padding:12px 10px;border-bottom:1px solid var(--hair);border-radius:8px}
-.lrow:last-child{border-bottom:0}
-.lrow.conflict{background:rgba(140,28,17,.07);box-shadow:inset 3px 0 0 var(--bad)}
-.lname{grid-area:name;font-size:13.5px;font-weight:700}
-.lname span{display:block;font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--ink-faint);margin-top:2px}
-.lclaim{grid-area:claim;font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
-.lrow.conflict .lclaim{color:var(--bad)}
-.xmark{color:var(--bad);font-weight:900;margin-right:5px}
-.lev{grid-area:ev;font-size:12.5px;color:var(--ink-dim);line-height:1.55;overflow-wrap:anywhere}
-.lsig{grid-area:sig;text-align:right}
-.sig{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 11px;
-  background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(27,42,27,.16);color:var(--ink-dim);white-space:nowrap}
-.sig.resi{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.50)}
-.sig.host{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.45)}
-.lreasons{margin:12px 2px 0;font-size:12.5px;color:var(--ink-dim);line-height:1.7}
+.dl-row{padding:13px 2px;border-bottom:1px solid rgba(238,244,234,.13)}
+.dl-row:last-of-type{border-bottom:0}
+.dl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.dl-name{font-size:13.5px;font-weight:700;color:#fff;flex:none}
+.dl-name span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.15em;color:rgba(238,244,234,.50);margin-top:2px}
+.dl-claim{margin-top:7px;font-size:13.5px;font-weight:700;color:#eef4ea;overflow-wrap:anywhere}
+.dl-row.conflict .dl-claim{color:#ffb4a6}
+.xmark{color:#ff9d8a;font-weight:900;margin-right:5px}
+.dl-ev{margin-top:4px;font-size:12.5px;line-height:1.6;color:rgba(238,244,234,.74);overflow-wrap:anywhere}
+.sig{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 11px;white-space:nowrap;
+  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(238,244,234,.85)}
+.sig.resi{color:#a9e2b4;box-shadow:inset 0 0 0 1px rgba(169,226,180,.55)}
+.sig.host{color:#ffb4a6;box-shadow:inset 0 0 0 1px rgba(255,180,166,.50)}
+.lreasons{margin:13px 2px 0;font-size:12.5px;color:rgba(238,244,234,.78);line-height:1.7}
 .lreasons:empty{display:none}
-
-/* blacklist rows */
+/* white card under the deep panel */
 .blsum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-  padding:2px 0 12px;border-bottom:1px solid var(--hair)}
-.blsum .k{font-size:13px;color:var(--ink-dim)}
-.blsum .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.blrow{display:flex;align-items:center;gap:10px;padding:9.5px 0;border-bottom:1px solid var(--hair)}
-.blrow:last-child{border-bottom:0}
+  padding:2px 0 11px;border-bottom:1px solid var(--card-hair)}
+.blsum .k{font-size:13px;color:var(--muted)}
+.blsum .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.blrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--card-hair)}
 .blrow .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .blrow .nm{font-size:13.5px;font-weight:500;flex:1}
 .blrow .st{font-size:12.5px;font-weight:700}
-
-/* risk-factor rows */
-.fxrow{display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:9px 0;border-bottom:1px solid var(--hair)}
-.fxrow:last-child{border-bottom:0}
-.fxrow .k{font-size:13.5px;font-weight:500}
-.fxrow .k small{display:block;font-size:10.5px;font-weight:500;color:var(--ink-faint);margin-top:2px;letter-spacing:.02em}
-.yn{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 12px;white-space:nowrap;
-  color:var(--ink-dim);background:rgba(255,255,255,.50);box-shadow:inset 0 0 0 1px rgba(27,42,27,.14)}
-.yn.yes{color:var(--bad);background:rgba(140,28,17,.10);box-shadow:inset 0 0 0 1px rgba(140,28,17,.40)}
-.mutedline{font-size:13px;color:var(--ink-dim);padding:8px 0;line-height:1.6}
-
-/* sources: one plain-language row per source (name + level/type chip + one sentence + mini level bar) */
-.srcrow{padding:13px 0;border-bottom:1px solid var(--hair);transition:opacity .25s}
-.srcrow:last-child{border-bottom:0}
-.srcrow.dim{opacity:.38}
-.sr-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sr-name{font-size:14px;font-weight:600}
-.sr-name .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
-.sr-chip{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 12px;white-space:nowrap;
-  background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(27,42,27,.15);color:var(--ink-dim)}
-.sr-chip.green{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.50)}
-.sr-chip.red{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.45)}
-.sr-chip.amber{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(95,60,6,.50)}
-.sr-say{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--ink-dim);overflow-wrap:anywhere}
-.sr-bar{height:6px;border-radius:99px;background:rgba(27,42,27,.13);margin-top:9px;overflow:hidden;
-  box-shadow:inset 0 1px 2px rgba(24,36,22,.15)}
-.sr-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,0,0,1)}
-
-/* right column: stat rows / evidence / scenes / progress */
-.rightcol{display:flex;flex-direction:column}
+.subhead{margin:20px 0 4px;font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--muted)}
 .srow{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
-  padding:8.5px 0;border-bottom:1px solid var(--hair)}
-.srow .k{font-size:12.5px;color:var(--ink-dim);flex:none}
-.srow .v{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right;overflow-wrap:anywhere}
-.srow .v.sans{font-family:var(--sans);font-size:13.5px;font-weight:700}
-.subhead{margin:20px 0 4px;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ink-dim)}
-.evlist{list-style:none;margin:6px 0 0;padding:0}
-.evlist li{font-size:12.5px;color:var(--ink-dim);line-height:1.6;padding:4px 0 4px 15px;position:relative;overflow-wrap:anywhere}
-.evlist li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--sage-mid)}
-.evlist li.none{color:var(--ink-faint)}
-.prow{margin-top:20px}
-.prow .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.prow .meta .k{font-size:12.5px;color:var(--ink-dim)}
-.prow .meta .v{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-.ptrack{height:9px;border-radius:99px;background:rgba(27,42,27,.14);margin-top:8px;overflow:hidden;
-  box-shadow:inset 0 1px 2px rgba(24,36,22,.18)}
-.pfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7e9577,var(--accent));
-  transition:width .7s cubic-bezier(.2,0,0,1)}
+  padding:8px 0;border-bottom:1px solid var(--card-hair)}
+.srow .k{font-size:12.5px;color:var(--muted);flex:none}
+.srow .v{font-family:var(--mono);font-size:12.5px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.srow .v.sans{font-family:var(--sans);font-size:13px;font-weight:700}
 
-/* footer — glass card, same material as every panel */
-.band-foot{margin:42px 0 36px;padding:24px 28px;border-radius:24px;
-  background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);
-  backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
-.note{margin:0;font-size:12.5px;line-height:1.85;color:var(--ink-dim)}
-.foot{margin-top:18px;padding-top:15px;border-top:1px solid var(--hair);
+/* bottom: basic info 6×2 */
+.basic-card{margin-top:22px}
+.basic-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 22px;margin-top:16px}
+.bcell{min-width:0}
+.bcell .bk{display:block;font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
+.bcell .bv{display:block;font-size:15.5px;font-weight:600;margin-top:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bcell .bv.mono{font-family:var(--mono);font-size:13.5px}
+
+/* footer */
+.band-foot{margin-top:22px;background:var(--paper);border:1px solid rgba(255,255,255,.9);
+  border-radius:26px;box-shadow:var(--paper-shadow);padding:22px 26px}
+.note{margin:0;font-size:12.5px;line-height:1.85;color:var(--muted)}
+.foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--card-hair);
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--ink-faint)}
+  font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--faint)}
 
 /* ---------- responsive ---------- */
-@media (max-width:1279px){
-  .layout{grid-template-columns:minmax(0,1fr) clamp(300px,32%,380px)}
+@media (max-width:1600px){
+  .src-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1450px){
+  .requery input{width:132px}
+  .vital .v-v.txt{max-width:178px}
+  .r-grid{grid-template-columns:300px minmax(0,1fr) 360px}
+  .dialzone{height:556px}
+  .dial{width:308px;height:308px}
+  .d-num{font-size:86px}
+  .bubble{width:114px;height:114px}
+}
+@media (max-width:1180px){
+  .r-grid{grid-template-columns:1fr;grid-template-areas:"center" "left" "right"}
+  .basic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vitals{justify-content:flex-start}
 }
 @media (max-width:1023px){
-  .layout{grid-template-columns:1fr}
-  .kpis{grid-template-columns:1fr}
-  .kpi{min-height:0}
-  .kpi .ndot{display:none}
-  .midrow,.botrow{grid-template-columns:1fr}
-  .topbar{display:flex;flex-wrap:wrap;height:auto;padding:14px 0;min-height:0}
-  .wordmark{order:-1;margin-right:auto}
-  .userblock{order:0}
-  .searchpill{order:1;flex:1 1 100%;width:100%}
-  .greet h1{font-size:34px}
-  .panel{padding:20px 18px}
+  .src-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* tablet band: no room right of the card — raise the card, tuck the button below its corner */
 @media (min-width:641px) and (max-width:900px){
   .home-card{bottom:clamp(140px,17vh,180px)}
   #playbtn{left:auto;right:0;top:calc(100% + 20px);bottom:auto}
 }
 @media (max-width:640px){
-  .dateline{display:none}
-  .lrow{grid-template-columns:1fr auto;grid-template-areas:"name sig" "claim claim" "ev ev";padding:12px 8px}
-  .sr-say{font-size:12.5px}
-  .greet{padding:22px 0 20px}
   .scene-img,.scene-vid{object-position:50% 30%}
   .home-card{left:16px;right:16px;width:auto;bottom:118px;padding:26px 22px}
   .home-bottom{justify-content:stretch}
@@ -338,11 +391,30 @@ button{font-family:inherit}
   .home-hint{text-align:right}
   #playbtn{width:76px;height:76px;left:auto;right:0;top:calc(100% + 20px);bottom:auto}
   #playbtn svg{width:28px;height:28px}
+  .app{padding:18px 0 30px}
+  .card,.deep{padding:20px 18px}
+  .r-topbar{gap:16px}
+  .vitals{flex-wrap:wrap;gap:14px 22px;justify-content:flex-start}
+  .vital{flex:0 1 auto;min-width:0}
+  .vital .v-v{font-size:24px}
+  .vital .v-v.txt{font-size:16px;max-width:170px}
+  .actions{width:100%}
+  .requery{flex:1}
+  .requery input{flex:1;width:auto;min-width:0}
+  .dialzone{height:auto;display:flex;flex-direction:column;align-items:center}
+  .dial{position:relative;left:auto;top:auto;transform:none;width:300px;height:300px;margin-top:8px}
+  .d-num{font-size:80px}
+  .bubbles-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:20px}
+  .bubble{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;height:auto;min-height:104px;border-radius:22px}
+  .under-dial{margin-top:20px}
+  .basic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #flight-status{bottom:22px}
 }
 @media (prefers-reduced-motion:reduce){
-  .gauge .marker,.pfill,.sr-fill{transition:none}
+  .arc,.sr-fill,.lowbar i{transition:none}
   .shake{animation:none}
-  #home-view.lifting{transform:none}
+  #flight-status .dots i{animation:none}
+  #home-view.curling{transition:none}
   #results-view{transform:none}
 }
 </style>
@@ -351,6 +423,7 @@ button{font-family:inherit}
 <section id="home-view" aria-label="IP 体检首页">
   <img class="scene-img" src="assets/hero.webp" alt="" fetchpriority="high"/>
   <video class="scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="curl-shade" aria-hidden="true"></div>
   <div class="home-card">
     <h1>IP 体检</h1>
     <p class="home-sub">ondvv.com · 查一个 IP 的纯净度、家宽成色与风险</p>
@@ -366,124 +439,142 @@ button{font-family:inherit}
     <button id="playbtn" type="button" aria-label="开始检测"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z" fill="#fff"/></svg></button>
   </div>
 </section>
+<div id="flight-status" role="status"><span>检测中</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
 <div class="page" id="results-view" hidden>
   <div class="lift-shadow" id="lift-shadow" aria-hidden="true"></div>
+  <div class="app">
 
-  <header class="topbar">
-    <form class="searchpill" id="qform">
-      <input id="qip" inputmode="text" autocomplete="off" spellcheck="false" placeholder="输入公网 IP，如 8.8.8.8" aria-label="IP 地址"/>
-      <button type="submit" id="qbtn">体检</button>
-    </form>
-    <div class="wordmark">IP 体检<i>.</i></div>
-    <div class="userblock">
-      <span class="dateline" id="dateline"></span>
-      <button class="nbtn" id="btn-home">← 再查一个</button>
-      <button class="nbtn" id="btn-recheck">重新查询</button>
+  <header class="r-topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></span>
+      <span><span class="b-name">IP 体检</span><span class="b-sub" style="display:block">ONDVV.COM</span></span>
+    </div>
+    <div class="vitals">
+      <div class="vital"><div class="v-k">归属地</div><div class="v-v txt" id="vt-geo">—</div></div>
+      <div class="vital grow"><div class="v-k">运营商</div><div class="v-v txt" id="vt-org">—</div></div>
+      <div class="vital"><div class="v-k">ASN</div><div class="v-v" id="vt-asn">—</div></div>
+      <div class="vital"><div class="v-k">时区</div><div class="v-v txt" id="vt-tz">—</div></div>
+    </div>
+    <div class="actions">
+      <span class="tchip">查询时间 <b id="v-time">—</b></span>
+      <button class="darkbtn" id="btn-home" type="button">← 再查一个</button>
+      <form class="requery" id="qform">
+        <input id="qip" inputmode="text" autocomplete="off" spellcheck="false" placeholder="输入公网 IP" aria-label="IP 地址"/>
+        <button type="submit" id="qbtn">体检</button>
+      </form>
     </div>
   </header>
+  <p class="err" id="qerr"></p>
 
-  <div class="greet">
-    <h1>IP 体检</h1>
-    <p class="err" id="qerr"></p>
-  </div>
-
-  <main class="layout">
-    <div class="centercol">
-
-      <section class="kpis" aria-label="结论">
-        <article class="glass kpi" data-group="risk">
-          <span class="ndot r" aria-hidden="true"></span>
-          <div class="k-top"><span class="k-label">综合纯净度</span><span class="k-word" id="v-word">等待查询</span></div>
-          <div class="k-value"><span class="big" id="v-score">—</span><small> / 100</small></div>
-          <div class="gauge" aria-hidden="true">
-            <div class="ticks" id="ticks"></div>
-            <div class="marker" id="marker"></div>
-            <div class="nums"><span style="left:0">0</span><span style="left:50%">50</span><span style="left:100%">100</span></div>
-          </div>
-          <div class="k-bottom">
-            <div>风险分 <b id="v-risk">—</b> · 低风险源占比 <b id="v-low">—</b></div>
-            <div class="sub"><span id="v-ip">—</span> · <span id="v-time">—</span></div>
-          </div>
-        </article>
-
-        <article class="glass kpi" data-group="type">
-          <span class="ndot l" aria-hidden="true"></span><span class="ndot r" aria-hidden="true"></span>
-          <div class="k-top"><span class="k-label">家宽判定</span></div>
-          <div class="k-value verdict" id="v-resi">—</div>
+  <main class="r-grid">
+    <div class="r-left">
+      <section class="card" aria-label="身份">
+        <div class="c-label">被查 IP · Identity</div>
+        <div class="id-ip" id="v-ip">—</div>
+        <div class="id-geo" id="id-geo">—</div>
+        <div class="id-org" id="v-org"></div>
+        <div class="tagrow" id="id-tags"></div>
+        <div class="id-div">
+          <div class="c-label">判定证据 · Evidence</div>
           <ul class="evlist" id="kpi-ev"></ul>
-          <div class="k-bottom">
-            <div class="org" id="v-org"></div>
-          </div>
-        </article>
-
-        <article class="glass kpi" data-group="type">
-          <span class="ndot l" aria-hidden="true"></span>
-          <div class="k-top"><span class="k-label">场景可用</span></div>
-          <div class="k-value scenes">
-            <div class="sc-line"><span class="sc-k">AI 服务</span><span class="sc-icons dim" id="v-sc-ai-icons" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#412991"><title>ChatGPT</title><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><svg viewBox="0 0 24 24" fill="#d97757"><title>Claude</title><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><svg viewBox="0 0 24 24" fill="#8e75b2"><title>Gemini</title><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg><span class="mono grok" title="Grok">G</span></span></div>
-            <div class="sc-line"><span class="sc-k">流媒体</span><span class="sc-icons dim" id="v-sc-stream-icons" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#e50914"><title>Netflix</title><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z"/></svg><svg viewBox="0 0 24 24" fill="#ff0000"><title>YouTube</title><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span class="mono dplus" title="Disney+">D+</span><svg viewBox="0 0 24 24" fill="#000"><title>TikTok</title><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></span></div>
-          </div>
-        </article>
+        </div>
       </section>
 
-      <section class="midrow">
-        <article class="glass panel" aria-label="五层对质">
-          <div class="p-head">
-            <span class="p-title">五层对质<small>FIVE-LAYER CROSS-CHECK</small></span>
-            <span class="controls">
-              <span class="cbadge" id="layers-badge"><span class="cdot2"></span><span id="layers-badge-t">待查询</span></span>
-              <span class="seg" role="group" aria-label="显示模式">
-                <button data-mode="all" aria-pressed="true">全部</button>
-                <button data-mode="purity" aria-pressed="false">纯净度</button>
-                <button data-mode="resi" aria-pressed="false">家宽</button>
-              </span>
-            </span>
-          </div>
-          <div id="layers-table"></div>
-          <p class="lreasons" id="layers-reasons"></p>
-        </article>
-
-        <article class="glass panel" aria-label="黑名单明细">
-          <div class="p-head"><span class="p-title">黑名单明细<small>BLACKLIST</small></span></div>
-          <div class="blsum"><span class="k">黑名单命中</span><span class="v" id="p-black">—</span></div>
-          <div id="blist"></div>
-        </article>
+      <section class="card" aria-label="场景可用">
+        <div class="c-label">场景可用 · Scenes</div>
+        <div class="sc-line"><span class="sc-k">AI 服务</span><span class="sc-icons dim" id="v-sc-ai-icons" aria-hidden="true"></span></div>
+        <div class="sc-line"><span class="sc-k">流媒体</span><span class="sc-icons dim" id="v-sc-stream-icons" aria-hidden="true"></span></div>
       </section>
 
-      <section class="botrow">
-        <article class="glass panel" aria-label="风险因子">
-          <div class="p-head"><span class="p-title">风险因子<small>MULTI-SOURCE</small></span></div>
-          <div id="factors"></div>
-        </article>
-
-        <article class="glass panel" aria-label="数据源对质">
-          <div class="p-head">
-            <span class="p-title">数据源对质<small>SOURCES</small></span>
-            <span class="p-status" id="status">等待查询</span>
-          </div>
-          <div id="src-list"></div>
-        </article>
+      <section class="card" aria-label="风险因子">
+        <div class="c-label">风险因子 · Risk Factors</div>
+        <div id="factors" style="margin-top:8px"></div>
       </section>
-
     </div>
 
-    <aside class="glass panel rightcol" aria-label="基础信息">
-      <div class="p-head"><span class="p-title">基础信息<small>BASIC INFO</small></span></div>
-      <div id="basic-rows"></div>
-      <div class="subhead">LAYER3 细节</div>
-      <div id="l3-rows"></div>
-      <div class="prow">
-        <div class="meta"><span class="k">低风险源占比</span><span class="v" id="p-low">—</span></div>
-        <div class="ptrack"><div class="pfill" id="p-fill"></div></div>
+    <div class="r-center">
+      <section class="dialzone" aria-label="结论">
+        <div class="dial" data-group="risk">
+          <svg viewBox="0 0 340 340" aria-hidden="true">
+            <circle class="track" cx="170" cy="170" r="160"/>
+            <circle class="dashed" cx="170" cy="170" r="140"/>
+            <circle class="arc" id="dial-arc" cx="170" cy="170" r="160"/>
+          </svg>
+          <div class="dial-core">
+            <span class="d-label">纯净度 · PURITY</span>
+            <span class="d-num"><span id="v-score">—</span><small> / 100</small></span>
+            <span class="d-word" id="v-word">等待查询</span>
+          </div>
+        </div>
+        <div class="bubbles-grid" id="bubbles">
+          <div class="bubble bub-l3" data-group="risk"><span class="b-tag" id="bub-layer3-tag"></span><span class="b-name">layer3intel</span><span class="b-val" id="bub-layer3-val">—</span><span class="b-sub">风险分</span></div>
+          <div class="bubble bub-scam" data-group="risk"><span class="b-tag" id="bub-scam-tag"></span><span class="b-name">Scamalytics</span><span class="b-val" id="bub-scam-val">—</span><span class="b-sub">欺诈分</span></div>
+          <div class="bubble bub-pc" data-group="risk"><span class="b-tag" id="bub-proxycheck-tag"></span><span class="b-name">proxycheck</span><span class="b-val" id="bub-proxycheck-val">—</span><span class="b-sub">风险分</span></div>
+          <div class="bubble bub-bl"><span class="b-tag" id="bub-black-tag"></span><span class="b-name">黑名单</span><span class="b-val" id="bub-black-val">—</span><span class="b-sub">命中 / 5 家</span></div>
+          <div class="bubble bub-layers"><span class="b-tag" id="bub-layers-tag"></span><span class="b-name">五层对质</span><span class="b-val word" id="bub-layers-val">—</span><span class="b-sub">五层结论</span></div>
+          <div class="bubble bub-is" data-group="type"><span class="b-tag" id="bub-ipapiis-tag"></span><span class="b-name">ipapi.is</span><span class="b-val word" id="bub-ipapiis-val">—</span><span class="b-sub">登记类型</span></div>
+        </div>
+      </section>
+      <div class="under-dial">
+        <div class="verdict-line">
+          <span class="vd-k">家宽判定</span>
+          <span class="vd-v" id="v-resi">—</span>
+          <span class="vd-chip"><i id="vd-dot"></i><span id="vd-chip-t">待查询</span></span>
+        </div>
+        <div class="lowline">
+          <span>风险分 <b id="v-risk">—</b></span>
+          <span class="lowbar"><i id="p-fill"></i></span>
+          <span>低风险源占比 <b id="p-low">—</b></span>
+        </div>
       </div>
-    </aside>
+
+      <section class="card src-card" aria-label="数据源对质">
+        <div class="src-head">
+          <div><div class="c-label">数据源对质 · Sources</div><div class="c-title">八家怎么说</div></div>
+          <span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span class="p-status" id="status">等待查询</span>
+            <span class="seg" role="group" aria-label="显示模式">
+              <button data-mode="all" aria-pressed="true">全部</button>
+              <button data-mode="purity" aria-pressed="false">纯净度</button>
+              <button data-mode="resi" aria-pressed="false">家宽</button>
+            </span>
+          </span>
+        </div>
+        <div class="src-track"><div class="src-grid" id="src-list"></div></div>
+      </section>
+    </div>
+
+    <div class="r-right">
+      <section class="deep" aria-label="五层对质">
+        <div class="deep-head">
+          <div><div class="c-label">五层对质 · Cross-Check</div><div class="c-title" style="font-size:19px">五层说法对不对得上</div></div>
+          <span class="cbadge" id="layers-badge"><span class="cdot2"></span><span id="layers-badge-t">待查询</span></span>
+        </div>
+        <div id="layers-table" style="margin-top:8px"></div>
+        <p class="lreasons" id="layers-reasons"></p>
+      </section>
+
+      <section class="card" aria-label="黑名单与层3细节">
+        <div class="c-label">黑名单明细 · Blacklist</div>
+        <div class="blsum"><span class="k">黑名单命中</span><span class="v" id="p-black">—</span></div>
+        <div id="blist"></div>
+        <div class="subhead">LAYER3 细节</div>
+        <div id="l3-rows"></div>
+      </section>
+    </div>
   </main>
+
+  <section class="card basic-card" aria-label="基础信息">
+    <div class="c-label">基础信息 · Basic Info</div>
+    <div class="basic-grid" id="basic-rows"></div>
+  </section>
 
   <footer class="band-foot">
     <p class="note">口径：综合分 = 纯净度 = 100 − 风险分；风险分是 layer3intel / Scamalytics / proxycheck 三家风险信号的加权均值（3/3/2），只按实际返回的源归一，缺源时结论自动降级并标注。纯净度与家宽判定是两套口径，不可直接比较。五层对质独立于纯净度分：只看注册（RDAP）、BGP 宣告（RIPEstat）、PeeringDB 自报、rDNS 反解与商业库共识五层是否互相吻合，结论分一致 / 疑似 geofeed 洗白机房 / 广播·换段嫌疑 / 证据不足四档，证据不够时宁可不下结论。场景可用是基于类型与风险信号的经验判定，不是实测。本页只查公网 IP，不记录查询历史。</p>
     <div class="foot"><span>ONDVV.COM — IP 体检</span><span>数据来自公开数据源 · 结果仅供参考</span></div>
   </footer>
 
+  </div>
 </div>
 <script>
 "use strict";
@@ -491,10 +582,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let mode = "all", lastIp = "";
 
-// gauge ticks
-(() => { const t = $("#ticks"); for (let i = 0; i <= 50; i++) { const d = document.createElement("div"); d.className = "tick" + (i % 5 === 0 ? " major" : ""); t.appendChild(d); } })();
-// dateline
-(() => { const d = new Date(); const wk = ["周日","周一","周二","周三","周四","周五","周六"][d.getDay()]; $("#dateline").textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${wk}`; })();
+// scene brand icons (same artwork as before; brightness carries the verdict)
+const SC_AI = `<svg viewBox="0 0 24 24" fill="#412991"><title>ChatGPT</title><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><svg viewBox="0 0 24 24" fill="#d97757"><title>Claude</title><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><svg viewBox="0 0 24 24" fill="#8e75b2"><title>Gemini</title><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg><span class="mono grok" title="Grok">G</span>`;
+const SC_STREAM = `<svg viewBox="0 0 24 24" fill="#e50914"><title>Netflix</title><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z"/></svg><svg viewBox="0 0 24 24" fill="#ff0000"><title>YouTube</title><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span class="mono dplus" title="Disney+">D+</span><svg viewBox="0 0 24 24" fill="#000"><title>TikTok</title><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>`;
+$("#v-sc-ai-icons").innerHTML = SC_AI;
+$("#v-sc-stream-icons").innerHTML = SC_STREAM;
 
 function riskTone(score) { return score === null || score === undefined ? "#a9b3a5" : score <= 25 ? "var(--ok)" : score <= 50 ? "var(--warn)" : "var(--bad)"; }
 const TONE = { green: "var(--ok)", red: "var(--bad)", amber: "var(--warn)", grey: "var(--grey)" };
@@ -502,19 +594,23 @@ function srow(k, v, sans) { return `<div class="srow"><span class="k">${esc(k)}<
 
 const LAYER_NAMES = [["RDAP 注册", "REGISTRY"], ["RIPEstat BGP 宣告", "BGP"], ["PeeringDB 自报", "PEERINGDB"], ["rDNS 反解", "DNS"], ["商业库共识", "CONSENSUS"]];
 const BASIC_FIELDS = ["被查 IP", "国家", "地区", "城市", "时区", "ISP / 组织", "ASN", "网段前缀", "rDNS 反解", "主机名", "注册日期", "RPKI 状态"];
+const BASIC_MONO = new Set(["被查 IP", "ASN", "网段前缀", "注册日期"]);
 const SIG = { resi: ["像住宅", "resi"], host: ["像机房", "host"], neutral: ["看不出来", ""], na: ["没数据", ""] };
 const SRC_PLACEHOLDERS = [["layer3intel", "risk"], ["Scamalytics", "risk"], ["proxycheck", "risk"], ["ip-api", "type"], ["ipapi.is", "type"], ["CleanTalk", "type"], ["RDAP", "reg"], ["RIPEstat", "reg"]];
+const DIAL_C = 2 * Math.PI * 160;
 
 function placeholdersLayers() {
   const badge = $("#layers-badge");
   badge.querySelector(".cdot2").style.background = "#b6c0b2";
   const bt = $("#layers-badge-t"); bt.textContent = "待查询"; bt.style.color = "";
   $("#layers-table").innerHTML = LAYER_NAMES.map(([n, s]) =>
-    `<div class="lrow"><div class="lname">${n}<span>${s}</span></div><div class="lclaim">—</div><div class="lev">待查询</div><div class="lsig"><span class="sig">没数据</span></div></div>`).join("");
+    `<div class="dl-row"><div class="dl-top"><div class="dl-name">${n}<span>${s}</span></div><span class="sig">没数据</span></div><div class="dl-claim">—</div><div class="dl-ev">待查询</div></div>`).join("");
   $("#layers-reasons").textContent = "";
+  $("#bub-layers-val").textContent = "—";
+  const tag = $("#bub-layers-tag"); tag.textContent = ""; tag.className = "b-tag";
 }
 function placeholdersBasic() {
-  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k) => srow(k, "—")).join("");
+  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k) => `<div class="bcell"><span class="bk">${k}</span><span class="bv${BASIC_MONO.has(k) ? " mono" : ""}">—</span></div>`).join("");
   $("#l3-rows").innerHTML = `<div class="mutedline">待查询</div>`;
   $("#p-low").textContent = "—"; $("#p-fill").style.width = "0%";
 }
@@ -522,43 +618,57 @@ function placeholders(ip) {
   placeholdersLayers(); placeholdersBasic();
   $("#v-word").textContent = ip ? "查询中…" : "等待查询"; $("#v-word").style.color = "";
   $("#v-score").textContent = "—";
-  $("#v-risk").textContent = "—"; $("#v-low").textContent = "—";
-  $("#v-ip").textContent = ip || "—"; $("#v-time").textContent = "—";
-  $("#marker").style.opacity = "0";
+  $("#dial-arc").style.strokeDasharray = DIAL_C;
+  $("#dial-arc").style.strokeDashoffset = DIAL_C;
+  $("#v-risk").textContent = "—";
+  $("#v-ip").textContent = ip || "—";
+  $("#id-geo").textContent = "—"; $("#vt-geo").textContent = "—";
+  $("#vt-org").textContent = "—"; $("#vt-asn").textContent = "—"; $("#vt-tz").textContent = "—";
+  $("#v-time").textContent = "—";
   $("#v-resi").textContent = "—"; $("#v-resi").style.color = "";
-  $("#v-org").textContent = ""; $("#kpi-ev").innerHTML = "";
+  $("#vd-chip-t").textContent = "待查询"; $("#vd-dot").style.background = "#b6c0b2";
+  $("#v-org").textContent = ""; $("#id-tags").innerHTML = ""; $("#kpi-ev").innerHTML = "";
   $("#v-sc-ai-icons").className = "sc-icons dim";
   $("#v-sc-stream-icons").className = "sc-icons dim";
+  for (const id of ["layer3", "scam", "proxycheck", "ipapiis"]) {
+    $(`#bub-${id}-val`).textContent = "—";
+    const t = $(`#bub-${id}-tag`); t.textContent = ""; t.className = "b-tag";
+  }
+  $("#bub-black-val").textContent = "—";
+  const bt = $("#bub-black-tag"); bt.textContent = ""; bt.className = "b-tag";
   $("#p-black").textContent = "—"; $("#blist").innerHTML = "";
   $("#factors").innerHTML = `<div class="mutedline">待查询</div>`;
   $("#status").textContent = ip ? "正在向各数据源取证…" : "等待查询";
   $("#src-list").innerHTML = SRC_PLACEHOLDERS.map(([n, g]) =>
-    `<div class="srcrow" data-group="${g}"><div class="sr-top"><span class="sr-name"><span class="dot" style="background:#b6c0b2"></span>${n}</span><span class="sr-chip">待查询</span></div><p class="sr-say">待查询</p></div>`).join("");
+    `<div class="src-cell" data-group="${g}"><div class="sr-top"><span class="sr-name">${n}</span><span class="sr-chip">待查询</span></div><p class="sr-say">待查询</p></div>`).join("");
   applyMode();
 }
 
 function renderLayers(L) {
   if (!L || !L.rows) { placeholdersLayers(); return; }
-  const toneColor = { green: "var(--ok)", red: "var(--bad)", grey: "var(--grey)" }[L.conclusion.tone] || "var(--grey)";
+  const toneColor = { green: "#a9e2b4", red: "#ffb4a6", grey: "rgba(238,244,234,.6)" }[L.conclusion.tone] || "rgba(238,244,234,.6)";
   $("#layers-badge").querySelector(".cdot2").style.background = toneColor;
   const bt = $("#layers-badge-t"); bt.textContent = L.conclusion.label; bt.style.color = toneColor;
   $("#layers-table").innerHTML = L.rows.map((r) => {
     const [sigLabel, sigCls] = SIG[r.signal] || SIG.na;
-    return `<div class="lrow${r.conflict ? " conflict" : ""}">
-      <div class="lname">${esc(r.name)}<span>${esc(r.sub)}</span></div>
-      <div class="lclaim">${r.conflict ? '<span class="xmark" aria-label="与他层冲突">✗</span>' : ""}${esc(r.claim)}</div>
-      <div class="lev">${esc(r.evidence)}</div>
-      <div class="lsig"><span class="sig ${sigCls}">${sigLabel}</span></div>
+    return `<div class="dl-row${r.conflict ? " conflict" : ""}">
+      <div class="dl-top"><div class="dl-name">${esc(r.name)}<span>${esc(r.sub)}</span></div><span class="sig ${sigCls}">${sigLabel}</span></div>
+      <div class="dl-claim">${r.conflict ? '<span class="xmark" aria-label="与他层冲突">✗</span>' : ""}${esc(r.claim)}</div>
+      <div class="dl-ev">${esc(r.evidence)}</div>
     </div>`;
   }).join("");
   $("#layers-reasons").textContent = (L.conclusion.reasons || []).join("；");
+  // five-layer bubble
+  $("#bub-layers-val").textContent = L.conclusion.label;
+  const tag = $("#bub-layers-tag");
+  tag.textContent = { green: "各层吻合", red: "有冲突", grey: "证据不足" }[L.conclusion.tone] || "";
+  tag.className = "b-tag " + ({ green: "green", red: "red", grey: "grey" }[L.conclusion.tone] || "grey");
 }
 
 function renderBasic(b, layer3, scores) {
   if (!b) { placeholdersBasic(); return; }
   const vals = [b.ip, b.country, b.region, b.city, b.timezone, b.org, b.asn, b.prefix, b.rdns, b.hostname, b.registered, b.rpki];
-  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k, i) => srow(k, vals[i] || "—")).join("");
-  // layer3 extras as stat rows
+  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k, i) => `<div class="bcell"><span class="bk">${k}</span><span class="bv${BASIC_MONO.has(k) ? " mono" : ""}">${esc(vals[i] || "—")}</span></div>`).join("");
   const l3 = [];
   if (layer3) {
     if (layer3.riskReasons && layer3.riskReasons.length) l3.push(srow("风险理由", layer3.riskReasons.join("、"), true));
@@ -590,53 +700,92 @@ function renderFactors(factors) {
   }
 }
 
+function setBubble(id, src) {
+  const val = $(`#bub-${id}-val`), tag = $(`#bub-${id}-tag`);
+  if (!src || !src.ok) { val.textContent = "—"; tag.textContent = src ? "未返回" : ""; tag.className = "b-tag grey"; return; }
+  val.textContent = src.score === null || src.score === undefined ? "—" : src.score;
+  if (src.chip) { tag.textContent = src.chip.label; tag.className = "b-tag " + (src.chip.tone || "grey"); }
+  else { tag.textContent = ""; tag.className = "b-tag"; }
+}
+
 function render(d) {
   const { scores, residential: r, scenes, blacklist, geo, sources, layer3 } = d;
   renderLayers(d.layers);
   renderBasic(d.basic, layer3, scores);
   renderFactors(d.factors);
-  // ---- KPI 1 · score ----
+  // ---- header vitals + identity ----
+  $("#v-ip").textContent = d.ip;
+  const geoLine = [geo.city, geo.region, geo.country].filter(Boolean).join(" · ") || "—";
+  $("#id-geo").textContent = geoLine;
+  $("#vt-geo").textContent = [geo.city, geo.region].filter(Boolean).join(", ") || geo.country || "—";
+  $("#vt-org").textContent = geo.org || "—"; $("#vt-org").title = geo.org || "";
+  $("#vt-asn").textContent = geo.asn || "—";
+  $("#vt-tz").textContent = geo.timezone || "—";
+  $("#v-time").textContent = new Date(d.queriedAt).toLocaleTimeString("zh-CN", { hour12: false });
+  $("#v-org").textContent = geo.org ? `运营商 · ${geo.org}` : "";
+  const tags = [];
+  if (geo.country) tags.push(geo.country);
+  if (geo.city) tags.push(geo.city);
+  if (geo.asn) tags.push(geo.asn);
+  if (layer3 && layer3.networkType) tags.push(layer3.networkType);
+  else if (layer3 && layer3.type) tags.push(layer3.type);
+  $("#id-tags").innerHTML = tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  // ---- dial: purity total ----
   const verdictWord = scores.purity === null ? "无法评分" : scores.purity >= 85 ? "很纯净" : scores.purity >= 65 ? "较纯净" : scores.purity >= 45 ? "有风险" : "很脏";
   const wEl = $("#v-word");
   wEl.textContent = verdictWord;
   wEl.style.color = scores.purity === null ? "var(--grey)" : scores.purity >= 65 ? "var(--ok)" : scores.purity >= 45 ? "var(--warn)" : "var(--bad)";
   $("#v-score").textContent = scores.purity === null ? "—" : scores.purity;
-  const marker = $("#marker");
-  if (scores.purity !== null) { marker.style.opacity = "1"; marker.style.left = `calc(${scores.purity}% - 1px)`; } else marker.style.opacity = "0";
+  const arc = $("#dial-arc");
+  arc.style.strokeDasharray = DIAL_C;
+  arc.style.strokeDashoffset = scores.purity === null ? DIAL_C : DIAL_C * (1 - scores.purity / 100);
+  arc.style.stroke = scores.purity === null ? "rgba(27,42,27,.25)" : scores.purity >= 65 ? "var(--deep)" : scores.purity >= 45 ? "#a86f14" : "var(--coral)";
   $("#v-risk").textContent = scores.risk === null ? "—" : `${scores.risk} 分`;
-  $("#v-low").textContent = scores.lowShare === null ? "—" : `${scores.lowShare}%`;
-  $("#v-ip").textContent = d.ip;
-  $("#v-time").textContent = new Date(d.queriedAt).toLocaleString("zh-CN", { hour12: false });
-  // ---- KPI 2 · residential: big word + full evidence list in the middle, org at the bottom ----
+  // ---- verdict under the dial ----
   const resiEl = $("#v-resi");
   resiEl.textContent = r.label;
   resiEl.style.color = TONE[r.tone] || "";
-  $("#v-org").textContent = geo.org || "";
+  $("#vd-chip-t").textContent = { green: "偏住宅", red: "偏机房 / 代理", amber: "说法不一", grey: "待查询" }[r.tone] || "待查询";
+  $("#vd-dot").style.background = TONE[r.tone] || "#b6c0b2";
   $("#kpi-ev").innerHTML = r.evidence.length
     ? r.evidence.map((e) => `<li>${esc(e)}</li>`).join("")
     : `<li class="none">无类型证据返回</li>`;
-  // ---- KPI 3 · scenes: no verdict words — icon brightness carries the verdict ----
+  // ---- scenes: icon brightness carries the verdict ----
   const scTone = (v) => ["较友好", "通常可解锁"].includes(v) ? "var(--ok)" : ["易触发风控", "常被识别 / 限制"].includes(v) ? "var(--bad)" : "var(--warn)";
   const icState = (t) => t === "var(--ok)" ? "" : t === "var(--bad)" ? " unlit" : " dim";
   $("#v-sc-ai-icons").className = "sc-icons" + icState(scTone(scenes.ai));
   $("#v-sc-stream-icons").className = "sc-icons" + icState(scTone(scenes.streaming));
-  // ---- blacklist panel ----
+  // ---- satellite bubbles ----
+  const byId = Object.fromEntries(sources.map((s) => [s.id, s]));
+  setBubble("layer3", byId.layer3);
+  setBubble("scam", byId.scam);
+  setBubble("proxycheck", byId.proxycheck);
+  const isSrc = byId.ipapiis;
+  const isVal = $("#bub-ipapiis-val"), isTag = $("#bub-ipapiis-tag");
+  if (isSrc && isSrc.ok && isSrc.chip) { isVal.textContent = isSrc.chip.label; isTag.textContent = "已登记"; isTag.className = "b-tag grey"; }
+  else if (isSrc && isSrc.ok) { isVal.textContent = "已返回"; isTag.textContent = ""; isTag.className = "b-tag"; }
+  else { isVal.textContent = "—"; isTag.textContent = "未返回"; isTag.className = "b-tag grey"; }
+  // ---- blacklist ----
   $("#p-black").textContent = blacklist.hits === null ? "数据缺失" : `${blacklist.hits} 家`;
+  $("#bub-black-val").textContent = blacklist.hits === null ? "—" : `${blacklist.hits}/5`;
+  const bTag = $("#bub-black-tag");
+  if (blacklist.hits === null) { bTag.textContent = "缺失"; bTag.className = "b-tag grey"; }
+  else if (blacklist.hits > 0) { bTag.textContent = "有命中"; bTag.className = "b-tag red"; }
+  else { bTag.textContent = "干净"; bTag.className = "b-tag green"; }
   $("#blist").innerHTML = blacklist.lists && blacklist.lists.length
     ? blacklist.lists.map((l) => `<div class="blrow"><span class="dot" style="background:${l.hit ? "var(--bad)" : "var(--ok)"}"></span><span class="nm">${esc(l.name)}</span><span class="st" style="color:${l.hit ? "var(--bad)" : "var(--ok)"}">${l.hit ? "命中" : "干净"}</span></div>`).join("")
-    : `<div class="blrow"><span class="dot" style="background:#b6c0b2"></span><span class="nm">黑名单明细</span><span class="st" style="color:var(--ink-dim)">本次未返回</span></div>`;
-  // ---- sources: one plain-language row per source ----
+    : `<div class="blrow"><span class="dot" style="background:#b6c0b2"></span><span class="nm">黑名单明细</span><span class="st" style="color:var(--muted)">本次未返回</span></div>`;
+  // ---- sources strip ----
   const okCount = sources.filter((s) => s.ok).length;
   $("#status").innerHTML = `<b>${okCount} / ${sources.length}</b> 源返回 · ${d.degraded ? "含降级（部分源缺失）" : "完整对质"}`;
   $("#src-list").innerHTML = sources.map((s) => {
-    const dot = !s.ok ? "#a9b3a5" : (s.score !== null && s.score !== undefined) ? riskTone(s.score) : "#6d84a3";
     const chip = s.ok && s.chip
       ? `<span class="sr-chip ${esc(s.chip.tone || "")}">${esc(s.chip.label)}</span>`
       : `<span class="sr-chip">${s.ok ? "已返回" : "未返回"}</span>`;
     const bar = s.ok && s.score !== null && s.score !== undefined
       ? `<div class="sr-bar"><div class="sr-fill" style="width:${s.score}%;background:${riskTone(s.score)}"></div></div>` : "";
-    return `<div class="srcrow" data-group="${esc(s.group || "")}">
-      <div class="sr-top"><span class="sr-name"><span class="dot" style="background:${dot}"></span>${esc(s.name)}</span>${chip}</div>
+    return `<div class="src-cell" data-group="${esc(s.group || "")}">
+      <div class="sr-top"><span class="sr-name">${esc(s.name)}</span>${chip}</div>
       <p class="sr-say">${esc(s.ok ? (s.say || "已返回，未给出说明") : "本次未返回")}</p>
       ${bar}
     </div>`;
@@ -648,28 +797,32 @@ function applyMode() {
   const dimFor = (g) => (mode === "all" ? false : mode === "purity" ? g !== "risk" : g === "risk");
   document.querySelectorAll("[data-group]").forEach((el) => el.classList.toggle("dim", dimFor(el.dataset.group)));
 }
+/* one query, 30s hard timeout; resolves {ok} so the flight choreography can branch */
 async function runQuery(ip) {
   const err = $("#qerr"); err.style.display = "none";
   const btn = $("#qbtn"); btn.disabled = true; btn.textContent = "查询中";
   placeholders(ip);
+  const ctl = new AbortController();
+  const killer = setTimeout(() => ctl.abort(), 30000);
   try {
-    const r = await fetch(`/api/ip?ip=${encodeURIComponent(ip)}`);
+    const r = await fetch(`/api/ip?ip=${encodeURIComponent(ip)}`, { signal: ctl.signal });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "查询失败");
     lastIp = ip;
     render(d);
     history.replaceState(null, "", `?ip=${encodeURIComponent(ip)}`);
+    return { ok: true };
   } catch (e) {
-    err.textContent = e.message || "查询失败，请稍后重试。";
+    err.textContent = e.name === "AbortError" ? "查询超时（30 秒），请稍后重试。" : (e.message || "查询失败，请稍后重试。");
     err.style.display = "block";
     placeholders("");
+    return { ok: false, error: err.textContent };
   } finally {
+    clearTimeout(killer);
     btn.disabled = false; btn.textContent = "体检";
   }
 }
 $("#qform").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#qip").value.trim(); if (v) runQuery(v); });
-$("#btn-recheck").addEventListener("click", () => { if (lastIp) runQuery(lastIp); else $("#qip").focus(); });
-
 document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
   mode = b.dataset.mode;
   document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -678,73 +831,130 @@ document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("clic
 
 placeholders("");
 
-/* ---------- two-view flow: home scene → fly-out → page-lift → results ---------- */
+/* ---------- flight choreography: hover loop → burst → face-fill page curl ----------
+   Segment constants measured on the shipped assets/flyout.mp4 (frame-diff pass):
+   one flap cycle ≈ 1.2s; LOOP 1.35→2.55 is the lowest-diff seam in the hover;
+   the turn toward camera starts ≈4.6s; the face fills the frame at ≈8.5s of 8.83s. */
+const LOOP_START = 1.35, LOOP_END = 2.55, BURST_START = 4.6, FILL_T = 8.5;
 const homeView = $("#home-view"), resultsView = $("#results-view"), flyvid = $("#flyvid");
-const liftShadow = $("#lift-shadow");
+const liftShadow = $("#lift-shadow"), flightStatus = $("#flight-status");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let detecting = false, revealed = false, safetyTimer = 0, firstRevealDone = false;
+let detecting = false, revealed = false, firstRevealDone = false;
+let flightPhase = "idle"; // idle | loop | burst | curl
+let fetchState = null;    // null while running, then runQuery's {ok,...}
+let videoBroken = false;
 
 /* render the results underneath the home view before anything moves;
-   on the first reveal only, pre-hide the panels for the staggered rise */
+   on the first reveal only, pre-hide the blocks for the staggered rise */
 function stageResults() {
   resultsView.hidden = false;
   resultsView.classList.add("under");
   if (firstRevealDone) return;
-  resultsView.querySelectorAll(".greet,.kpi,.midrow .panel,.botrow .panel,.rightcol,.band-foot")
+  resultsView.querySelectorAll(".r-topbar,.r-left > *, .dialzone,.under-dial,.src-card,.r-right > *, .basic-card,.band-foot")
     .forEach((el, i) => { el.classList.add("rise"); el.style.transitionDelay = `${i * 40}ms`; });
   resultsView.classList.add("prep");
   void resultsView.offsetWidth; // lock in the pre-rise state
 }
-function revealResults() {
-  if (revealed) return;
-  revealed = true;
-  clearTimeout(safetyTimer);
-  homeView.classList.add("lifting"); // the page turn: origin left edge, rotateY away
-  if (liftShadow) liftShadow.classList.add("sweep");
-  document.body.classList.remove("home-lock");
+function settleResults() {
+  resultsView.classList.remove("under");
+  resultsView.classList.add("in");
   if (!firstRevealDone) {
     firstRevealDone = true;
     requestAnimationFrame(() => requestAnimationFrame(() => resultsView.classList.add("go")));
-    setTimeout(() => { // drop the stagger scaffolding so re-queries render plainly
+    setTimeout(() => {
       resultsView.classList.remove("prep", "go");
       resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
       if (liftShadow) liftShadow.classList.remove("sweep");
-    }, 1700);
+    }, 1900);
   } else {
-    setTimeout(() => { if (liftShadow) liftShadow.classList.remove("sweep"); }, 800);
+    setTimeout(() => { if (liftShadow) liftShadow.classList.remove("sweep"); }, 900);
   }
-  setTimeout(() => homeView.classList.add("gone"), 720);
+}
+/* the curl: fire once, at the face-fill moment */
+function fireCurl() {
+  if (revealed) return;
+  revealed = true;
+  flightPhase = "curl";
+  flightStatus.classList.remove("show");
+  homeView.classList.add("curling");
+  if (liftShadow) liftShadow.classList.add("sweep");
+  document.body.classList.remove("home-lock");
+  setTimeout(() => { homeView.classList.add("gone"); settleResults(); }, 860);
+}
+/* plain reveal for reduced motion / broken video: no curl, quick fade once data is in */
+function revealPlain() {
+  if (revealed) return;
+  revealed = true;
+  flightPhase = "curl";
+  flightStatus.classList.remove("show");
+  document.body.classList.remove("home-lock");
+  homeView.classList.add("gone");
+  settleResults();
+}
+function beginBurst() {
+  if (flightPhase !== "loop") return;
+  flightPhase = "burst";
+  try { flyvid.currentTime = BURST_START; } catch (e) { /* not seekable yet */ }
+  const p = flyvid.play(); if (p && p.catch) p.catch(() => {});
+}
+function stopFlightHome(message) {
+  // fetch failed / timed out: bird lands, home restores, error shows in the card
+  flightPhase = "idle"; detecting = false; fetchState = null;
+  flightStatus.classList.remove("show");
+  flyvid.classList.remove("on");
+  flyvid.pause();
+  resultsView.classList.remove("under", "prep", "go");
+  resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
+  resultsView.hidden = true;
+  homeView.classList.remove("leaving-ui");
+  const hint = $("#hhint");
+  hint.textContent = message || "查询失败，请稍后重试。";
+  hint.classList.add("show");
 }
 function startDetect(ip) {
   if (detecting) return;
-  detecting = true;
+  detecting = true; fetchState = null; videoBroken = false;
   $("#qip").value = ip;
   stageResults(); // results wait underneath the scene from this moment
-  runQuery(ip); // fetch starts now, in parallel with the fly-out
+  const done = runQuery(ip); // fetch starts now, in parallel with the flight
+  done.then((res) => {
+    fetchState = res;
+    if (!res.ok && flightPhase === "loop") stopFlightHome(res.error);
+    else if (!res.ok && (reduceMotion || videoBroken)) stopFlightHome(res.error);
+    else if (res.ok && (reduceMotion || videoBroken) && flightPhase === "loop") revealPlain();
+  });
   homeView.classList.add("leaving-ui");
-  if (reduceMotion || !flyvid) { setTimeout(revealResults, 60); return; }
-  try { flyvid.currentTime = 0; } catch (e) { /* not seekable yet */ }
-  flyvid.playbackRate = 1.2;
-  flyvid.classList.add("on"); // ≤150ms crossfade; the bird moves while the card is still fading
+  if (reduceMotion || !flyvid) { flightPhase = "loop"; return; } // revealPlain fires when the fetch lands
+  flightPhase = "loop";
+  flightStatus.classList.add("show");
+  try { flyvid.currentTime = LOOP_START; } catch (e) { /* not seekable yet */ }
+  flyvid.classList.add("on"); // ≤150ms crossfade from the still hero to the hovering bird
   const p = flyvid.play();
-  if (p && p.catch) p.catch(() => setTimeout(revealResults, 400));
-  const dur = flyvid.duration;
-  const estMs = isFinite(dur) && dur > 0 ? ((dur - 0.45) / 1.2) * 1000 + 500 : 7800;
-  safetyTimer = setTimeout(revealResults, Math.min(9000, Math.max(2500, estMs)));
+  if (p && p.catch) p.catch(() => { videoBroken = true; if (fetchState && fetchState.ok) revealPlain(); else if (fetchState) stopFlightHome(fetchState.error); });
 }
-/* start the lift ~0.5s before the video ends, overlapping the exit tail */
 flyvid.addEventListener("timeupdate", () => {
   if (!detecting || revealed) return;
-  const d = flyvid.duration;
-  if (isFinite(d) && d > 0 && d - flyvid.currentTime <= 0.55) revealResults();
+  const t = flyvid.currentTime;
+  if (flightPhase === "loop" && t >= LOOP_END) {
+    if (fetchState && fetchState.ok) beginBurst();
+    else { try { flyvid.currentTime = LOOP_START; } catch (e) { /* keep playing */ } }
+  } else if (flightPhase === "burst" && t >= FILL_T) {
+    fireCurl();
+  }
 });
-flyvid.addEventListener("ended", revealResults);
-flyvid.addEventListener("error", () => { if (detecting) setTimeout(revealResults, 400); });
+flyvid.addEventListener("ended", () => { if (flightPhase === "burst") fireCurl(); });
+flyvid.addEventListener("error", () => {
+  if (!detecting || revealed) return;
+  videoBroken = true;
+  if (fetchState && fetchState.ok) revealPlain();
+  else if (fetchState) stopFlightHome(fetchState.error);
+});
 
 function attemptDetect() {
   const v = $("#hip").value.trim();
   const hint = $("#hhint"), wrap = $("#hipwrap");
   if (!v) {
+    hint.textContent = "先输入一个 IP";
     hint.classList.add("show");
     wrap.classList.remove("shake"); void wrap.offsetWidth; wrap.classList.add("shake");
     $("#hip").focus();
@@ -760,14 +970,13 @@ $("#btn-home").addEventListener("click", () => {
   resultsView.classList.remove("in", "under", "prep", "go");
   resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
   if (liftShadow) liftShadow.classList.remove("sweep");
-  homeView.classList.remove("gone");
-  void homeView.offsetWidth;
-  homeView.classList.remove("lifting", "leaving-ui");
+  homeView.classList.remove("gone", "curling", "leaving-ui");
   document.body.classList.add("home-lock");
   resultsView.hidden = true; // home view covers the screen again instantly
   flyvid.classList.remove("on");
   flyvid.pause();
-  detecting = false; revealed = false;
+  detecting = false; revealed = false; flightPhase = "idle"; fetchState = null;
+  flightStatus.classList.remove("show");
   history.replaceState(null, "", location.pathname);
   $("#hip").focus();
 });
@@ -776,11 +985,12 @@ const q = new URLSearchParams(location.search).get("ip");
 if (q) {
   // deep link: skip the home scene, land directly in results
   homeView.classList.add("gone");
+  homeView.style.display = "none";
   resultsView.classList.add("snap");
   resultsView.hidden = false;
   resultsView.classList.add("in");
   requestAnimationFrame(() => resultsView.classList.remove("snap"));
-  revealed = true;
+  revealed = true; firstRevealDone = true;
   $("#qip").value = q;
   runQuery(q);
 } else {

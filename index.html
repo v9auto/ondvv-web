@@ -27,7 +27,12 @@
   --pad:clamp(20px,3.2vw,84px);
   /* Harbor results tokens: pale sage canvas, white cards, deep-green ink */
   --paper:#fbfcfa;
-  --paper-shadow:0 18px 40px -18px rgba(31,48,28,.20),0 2px 6px rgba(31,48,28,.05);
+  /* floating-card depth system (DESIGN.md): near + far soft shadows; the
+     inset top highlight is added per-surface so light appears to sit on top */
+  --paper-shadow:0 1px 2px rgba(31,48,28,.05),0 10px 20px -10px rgba(31,48,28,.12),0 28px 48px -22px rgba(31,48,28,.26);
+  --card-bg:linear-gradient(180deg,#ffffff 0%,#fbfcf9 100%);
+  --card-edge:rgba(255,255,255,.95);
+  --card-hl:inset 0 1px 0 rgba(255,255,255,.9);
   --muted:#5a6d55; --faint:#7d8f76;
   --deep:#33502f; --deep-2:#22371f;
   --coral:#c94f30;
@@ -143,8 +148,8 @@ button{font-family:inherit}
 /* ================= Harbor results ================= */
 #results-view{background:linear-gradient(172deg,#eef2eb 0%,#e6ede1 55%,#dfe8da 100%)}
 .app{max-width:1560px;margin:0 auto;padding:26px 0 40px}
-.card{background:var(--paper);border:1px solid rgba(255,255,255,.9);border-radius:26px;
-  box-shadow:var(--paper-shadow);padding:24px 26px;min-width:0}
+.card{background:var(--card-bg);border:1px solid var(--card-edge);border-radius:26px;
+  box-shadow:var(--card-hl),var(--paper-shadow);padding:24px 26px;min-width:0}
 .c-label{font-size:10.5px;font-weight:600;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
 .c-title{font-size:16.5px;font-weight:700;margin-top:3px}
 
@@ -164,16 +169,16 @@ button{font-family:inherit}
 .vital .v-v small{font-size:13px;color:var(--faint);font-weight:500}
 .vital .v-v.txt{font-size:19px;font-weight:500;padding-top:7px;max-width:205px}
 .actions{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;padding-top:6px}
-.tchip{font-size:12px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.75);
-  border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:9px 14px;white-space:nowrap;
-  box-shadow:0 6px 14px -8px rgba(31,48,28,.25)}
+.tchip{font-size:12px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.85);
+  border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:9px 14px;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(31,48,28,.05),0 10px 18px -10px rgba(31,48,28,.28)}
 .tchip b{color:var(--ink);font-variant-numeric:tabular-nums}
 .darkbtn{border:0;cursor:pointer;border-radius:999px;padding:11px 20px;background:var(--deep-2);color:#fff;
   font:600 13.5px var(--sans);white-space:nowrap;transition:background .15s,transform .1s;box-shadow:0 12px 22px -10px rgba(24,38,20,.55)}
 .darkbtn:hover{background:#2c4527}
 .darkbtn:active{transform:scale(.96)}
-.requery{display:flex;align-items:center;background:#fff;border:1px solid var(--card-hair);border-radius:999px;
-  padding:4px;box-shadow:0 8px 18px -10px rgba(31,48,28,.30)}
+.requery{display:flex;align-items:center;background:#fff;border:1px solid var(--card-edge);border-radius:999px;
+  padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(31,48,28,.05),0 12px 22px -12px rgba(31,48,28,.32)}
 .requery input{border:0;background:transparent;outline:none;width:158px;padding:7px 6px 7px 14px;
   font:500 13.5px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
 .requery input::placeholder{color:#8a9a83}
@@ -231,37 +236,76 @@ button{font-family:inherit}
 /* center: dial + satellite bubbles */
 .dialzone{position:relative;height:596px}
 .dial{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:340px;height:340px}
-.dial svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
-.dial .track{fill:none;stroke:rgba(27,42,27,.09);stroke-width:5}
+/* the puck: a raised disc under the ring — radial light from top-left, a soft
+   cast shadow below, an inner bevel shadow at the rim and a lit top edge */
+.dial::before{content:"";position:absolute;inset:2px;border-radius:50%;z-index:0;
+  background:radial-gradient(125% 125% at 32% 22%,#f4f8f0 0%,#dde8d3 46%,#c2d3b1 78%,#a9bf97 100%);
+  box-shadow:0 34px 54px -22px rgba(31,48,28,.48),0 6px 14px rgba(31,48,28,.10),
+    inset 0 2px 3px rgba(255,255,255,.95),inset 0 -26px 38px rgba(51,80,47,.32),inset 0 0 0 1px rgba(255,255,255,.55)}
+/* soft gloss pooled at the top of the disc */
+.dial::after{content:"";position:absolute;left:15%;top:4%;width:58%;height:32%;border-radius:50%;z-index:3;
+  background:radial-gradient(closest-side,rgba(255,255,255,.42),rgba(255,255,255,0));pointer-events:none}
+.dial svg{position:relative;z-index:1;width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.dial .ringbase{fill:none;stroke:rgba(51,80,47,.22);stroke-width:13}
+.dial .track{fill:none;stroke:rgba(51,80,47,.14);stroke-width:9}
 .dial .dashed{fill:none;stroke:rgba(27,42,27,.22);stroke-width:1.2;stroke-dasharray:3 6}
-.dial .arc{fill:none;stroke:var(--deep);stroke-width:5;stroke-linecap:round;
+.dial .arc{fill:none;stroke:url(#arcGreen);stroke-width:9;stroke-linecap:round;
+  filter:drop-shadow(0 3px 3px rgba(31,48,28,.30));
   transition:stroke-dashoffset .9s cubic-bezier(.2,0,0,1)}
 .dial{transition:opacity .25s}
 .dial.dim{opacity:.35}
-.dial-core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 44px}
+.dial-core{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 44px}
 .d-label{font-size:10.5px;font-weight:600;letter-spacing:.20em;color:var(--faint)}
 .d-num{font-size:96px;font-weight:300;line-height:1.02;font-variant-numeric:tabular-nums}
 .d-num small{font-size:26px;color:var(--faint);font-weight:400}
 .d-word{font-size:14.5px;font-weight:700;margin-top:2px}
-.bubble{position:absolute;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.88);
-  border:1px solid rgba(255,255,255,.95);box-shadow:0 16px 32px -14px rgba(31,48,28,.28);
+.bubble{position:absolute;width:126px;height:126px;border-radius:50%;
+  background:radial-gradient(120% 120% at 30% 24%,#ffffff 0%,#f2f6ee 55%,#e0ead9 100%);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 -9px 15px rgba(51,80,47,.10),
+    0 1px 2px rgba(31,48,28,.06),0 18px 32px -13px rgba(31,48,28,.32);
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .25s}
+  transition:opacity .25s}
+.bubble::after{content:"";position:absolute;left:14%;top:6%;width:56%;height:30%;border-radius:50%;z-index:0;
+  background:radial-gradient(closest-side,rgba(255,255,255,.60),rgba(255,255,255,0));pointer-events:none}
+.bubble > span{position:relative;z-index:1}
 .bubble.dim{opacity:.35}
 .b-name{font-size:9.5px;font-weight:600;letter-spacing:.13em;color:var(--faint);text-transform:uppercase}
 .b-val{font-size:25px;font-weight:400;line-height:1.12;margin-top:2px;font-variant-numeric:tabular-nums}
 .b-val.word{font-size:16.5px;font-weight:700}
 .b-sub{font-size:10.5px;color:var(--muted);margin-top:1px}
-.b-tag{position:absolute;top:-7px;right:6px;font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px;
+.b-tag{position:absolute;top:-7px;right:6px;z-index:2;font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px;
   background:#fff;color:var(--muted);box-shadow:0 4px 10px rgba(31,48,28,.20);white-space:nowrap}
 .b-tag:empty{display:none}
 .b-tag.green{color:var(--ok)} .b-tag.red{color:var(--bad)} .b-tag.amber{color:var(--warn)} .b-tag.grey{color:var(--grey)}
 .bub-l3{left:1%;top:4%} .bub-scam{right:1%;top:4%}
 .bub-pc{left:-1%;top:47%} .bub-bl{right:-1%;top:47%}
 .bub-layers{left:9%;bottom:1%} .bub-is{right:9%;bottom:1%}
-/* under the dial: verdict + risk / low-share line */
-.under-dial{max-width:520px;margin:-8px auto 0;text-align:center}
-.verdict-line{display:flex;align-items:center;justify-content:center;gap:11px;flex-wrap:wrap}
+/* under the dial: vote donut + risk-mix card (replaces the flat verdict strip) */
+.vote-card{margin-top:-8px}
+.vote-card .verdict-line{padding-bottom:15px;border-bottom:1px solid var(--card-hair)}
+.vote-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:8px 28px;margin-top:18px}
+.vote-left{display:flex;flex-direction:column;gap:12px;min-width:0}
+.donut-flex{display:flex;align-items:center;gap:18px}
+.donut-wrap{position:relative;width:148px;height:148px;flex:none}
+.donut-wrap svg{width:100%;height:100%;display:block}
+.donut-core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px}
+.dc-main{font-size:20px;font-weight:800;line-height:1.15}
+.dc-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.lgrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;min-width:0}
+.lgrow .dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 -1px 2px rgba(0,0,0,.18)}
+.lgrow .nm{color:var(--ink-dim);font-weight:500}
+.lgrow .vl{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vote-legend{flex:1;min-width:96px}
+.vote-note{margin:0;font-size:11.5px;line-height:1.65;color:var(--faint)}
+.vote-right{min-width:0}
+.mixbar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:rgba(27,42,27,.08);
+  box-shadow:inset 0 1px 3px rgba(24,36,22,.20);margin-top:12px}
+.mixbar i{display:block;height:100%;width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.12);
+  transition:width .8s cubic-bezier(.2,0,0,1)}
+.mix-legend{margin-top:8px}
+.vote-right .lowline{border-top:1px solid var(--card-hair);padding-top:13px;margin-top:13px}
+.verdict-line{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
 .vd-k{font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--faint)}
 .vd-v{font-size:21px;font-weight:800}
 .vd-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;
@@ -302,29 +346,30 @@ button{font-family:inherit}
 .sr-bar{height:5px;border-radius:99px;background:rgba(27,42,27,.11);margin-top:8px;overflow:hidden}
 .sr-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,0,0,1)}
 
-/* right: deep-green panel (five-layer) + white card (blacklist / layer3) */
-.deep{background:linear-gradient(168deg,#3c5a37 0%,#2c4527 58%,#22371f 100%);color:#eef4ea;
-  border-radius:26px;box-shadow:0 24px 44px -20px rgba(18,30,15,.55);padding:26px 26px 22px;min-width:0}
-.deep .c-label{color:rgba(238,244,234,.55)}
-.deep .c-title{color:#fff}
+/* right: five-layer panel — same white floating card as every other card
+   (deep green survives only in the brand block, dial accents and chips) */
+.deep{background:var(--card-bg);color:var(--ink);
+  border:1px solid var(--card-edge);border-radius:26px;box-shadow:var(--card-hl),var(--paper-shadow);padding:26px 26px 22px;min-width:0}
+.deep .c-label{color:var(--faint)}
+.deep .c-title{color:var(--ink)}
 .deep-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .cbadge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;white-space:nowrap;
-  border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);color:#fff}
+  border-radius:999px;padding:6px 13px;background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--ink)}
 .cbadge .cdot2{width:9px;height:9px;border-radius:50%;background:#b6c0b2;flex:none}
-.dl-row{padding:13px 2px;border-bottom:1px solid rgba(238,244,234,.13)}
+.dl-row{padding:13px 2px;border-bottom:1px solid var(--card-hair)}
 .dl-row:last-of-type{border-bottom:0}
 .dl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.dl-name{font-size:13.5px;font-weight:700;color:#fff;flex:none}
-.dl-name span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.15em;color:rgba(238,244,234,.50);margin-top:2px}
-.dl-claim{margin-top:7px;font-size:13.5px;font-weight:700;color:#eef4ea;overflow-wrap:anywhere}
-.dl-row.conflict .dl-claim{color:#ffb4a6}
-.xmark{color:#ff9d8a;font-weight:900;margin-right:5px}
-.dl-ev{margin-top:4px;font-size:12.5px;line-height:1.6;color:rgba(238,244,234,.74);overflow-wrap:anywhere}
+.dl-name{font-size:13.5px;font-weight:700;color:var(--ink);flex:none}
+.dl-name span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.15em;color:var(--faint);margin-top:2px}
+.dl-claim{margin-top:7px;font-size:13.5px;font-weight:700;color:var(--ink-dim);overflow-wrap:anywhere}
+.dl-row.conflict .dl-claim{color:var(--bad)}
+.xmark{color:var(--coral);font-weight:900;margin-right:5px}
+.dl-ev{margin-top:4px;font-size:12.5px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
 .sig{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 11px;white-space:nowrap;
-  background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(238,244,234,.85)}
-.sig.resi{color:#a9e2b4;box-shadow:inset 0 0 0 1px rgba(169,226,180,.55)}
-.sig.host{color:#ffb4a6;box-shadow:inset 0 0 0 1px rgba(255,180,166,.50)}
-.lreasons{margin:13px 2px 0;font-size:12.5px;color:rgba(238,244,234,.78);line-height:1.7}
+  background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--muted)}
+.sig.resi{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.45)}
+.sig.host{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.40)}
+.lreasons{margin:13px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.7}
 .lreasons:empty{display:none}
 /* white card under the deep panel */
 .blsum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
@@ -351,8 +396,8 @@ button{font-family:inherit}
 .bcell .bv.mono{font-family:var(--mono);font-size:13.5px}
 
 /* footer */
-.band-foot{margin-top:22px;background:var(--paper);border:1px solid rgba(255,255,255,.9);
-  border-radius:26px;box-shadow:var(--paper-shadow);padding:22px 26px}
+.band-foot{margin-top:22px;background:var(--card-bg);border:1px solid var(--card-edge);
+  border-radius:26px;box-shadow:var(--card-hl),var(--paper-shadow);padding:22px 26px}
 .note{margin:0;font-size:12.5px;line-height:1.85;color:var(--muted)}
 .foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--card-hair);
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -363,6 +408,7 @@ button{font-family:inherit}
   .src-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:1450px){
+  .vote-body{grid-template-columns:1fr}
   .requery input{width:132px}
   .vital .v-v.txt{max-width:178px}
   .r-grid{grid-template-columns:300px minmax(0,1fr) 360px}
@@ -406,12 +452,14 @@ button{font-family:inherit}
   .d-num{font-size:80px}
   .bubbles-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:20px}
   .bubble{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;height:auto;min-height:104px;border-radius:22px}
-  .under-dial{margin-top:20px}
+  .vote-card{margin-top:20px}
+  .vote-body{grid-template-columns:1fr}
+  .donut-flex{justify-content:center}
   .basic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   #flight-status{bottom:22px}
 }
 @media (prefers-reduced-motion:reduce){
-  .arc,.sr-fill,.lowbar i{transition:none}
+  .arc,.sr-fill,.lowbar i,.mixbar i{transition:none}
   .shake{animation:none}
   #flight-status .dots i{animation:none}
   #home-view.curling{transition:none}
@@ -496,6 +544,21 @@ button{font-family:inherit}
       <section class="dialzone" aria-label="结论">
         <div class="dial" data-group="risk">
           <svg viewBox="0 0 340 340" aria-hidden="true">
+            <defs>
+              <linearGradient id="arcGreen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#64875c"/><stop offset="1" stop-color="#2c4a28"/>
+              </linearGradient>
+              <linearGradient id="arcAmber" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#dd9e2e"/><stop offset="1" stop-color="#96660d"/>
+              </linearGradient>
+              <linearGradient id="arcCoral" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#e0704f"/><stop offset="1" stop-color="#a83c20"/>
+              </linearGradient>
+              <linearGradient id="arcGrey" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#aebba6"/><stop offset="1" stop-color="#7e8f76"/>
+              </linearGradient>
+            </defs>
+            <circle class="ringbase" cx="170" cy="170" r="160"/>
             <circle class="track" cx="170" cy="170" r="160"/>
             <circle class="dashed" cx="170" cy="170" r="140"/>
             <circle class="arc" id="dial-arc" cx="170" cy="170" r="160"/>
@@ -515,18 +578,35 @@ button{font-family:inherit}
           <div class="bubble bub-is" data-group="type"><span class="b-tag" id="bub-ipapiis-tag"></span><span class="b-name">ipapi.is</span><span class="b-val word" id="bub-ipapiis-val">—</span><span class="b-sub">登记类型</span></div>
         </div>
       </section>
-      <div class="under-dial">
+      <section class="card vote-card" aria-label="类型投票与风险构成">
         <div class="verdict-line">
           <span class="vd-k">家宽判定</span>
           <span class="vd-v" id="v-resi">—</span>
           <span class="vd-chip"><i id="vd-dot"></i><span id="vd-chip-t">待查询</span></span>
         </div>
-        <div class="lowline">
-          <span>风险分 <b id="v-risk">—</b></span>
-          <span class="lowbar"><i id="p-fill"></i></span>
-          <span>低风险源占比 <b id="p-low">—</b></span>
+        <div class="vote-body">
+          <div class="vote-left">
+            <div class="donut-flex">
+              <div class="donut-wrap">
+                <div id="vote-donut"></div>
+                <div class="donut-core"><span class="dc-main" id="dc-main">—</span><span class="dc-sub" id="dc-sub">家宽判定</span></div>
+              </div>
+              <div class="vote-legend" id="vote-legend"></div>
+            </div>
+            <p class="vote-note" id="vote-note"></p>
+          </div>
+          <div class="vote-right">
+            <div class="c-label">三家风险分构成 · Risk Mix</div>
+            <div class="mixbar" id="mixbar"></div>
+            <div class="mix-legend" id="mix-legend"></div>
+            <div class="lowline">
+              <span>风险分 <b id="v-risk">—</b></span>
+              <span class="lowbar"><i id="p-fill"></i></span>
+              <span>低风险源占比 <b id="p-low">—</b></span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
       <section class="card src-card" aria-label="数据源对质">
         <div class="src-head">
@@ -615,7 +695,7 @@ function placeholdersBasic() {
   $("#p-low").textContent = "—"; $("#p-fill").style.width = "0%";
 }
 function placeholders(ip) {
-  placeholdersLayers(); placeholdersBasic();
+  placeholdersLayers(); placeholdersBasic(); placeholdersVotes();
   $("#v-word").textContent = ip ? "查询中…" : "等待查询"; $("#v-word").style.color = "";
   $("#v-score").textContent = "—";
   $("#dial-arc").style.strokeDasharray = DIAL_C;
@@ -646,7 +726,7 @@ function placeholders(ip) {
 
 function renderLayers(L) {
   if (!L || !L.rows) { placeholdersLayers(); return; }
-  const toneColor = { green: "#a9e2b4", red: "#ffb4a6", grey: "rgba(238,244,234,.6)" }[L.conclusion.tone] || "rgba(238,244,234,.6)";
+  const toneColor = { green: "#12512a", red: "#8c1c11", grey: "#5a6d55" }[L.conclusion.tone] || "#5a6d55";
   $("#layers-badge").querySelector(".cdot2").style.background = toneColor;
   const bt = $("#layers-badge-t"); bt.textContent = L.conclusion.label; bt.style.color = toneColor;
   $("#layers-table").innerHTML = L.rows.map((r) => {
@@ -700,6 +780,112 @@ function renderFactors(factors) {
   }
 }
 
+/* ---- type-vote donut + risk mix -------------------------------------------
+   Votes come ONLY from per-source type classifications already in the payload
+   (mapping documented in DESIGN.md): layer3intel via layer3.type (machine
+   code), proxycheck / ipapi.is / ip-api via their source chip labels. A source
+   whose chip is a risk level or a registry note — or which states no type —
+   casts NO vote; the note under the donut says how many sources voted. */
+const VOTE_CATS = [
+  { key: "resi", label: "家宽", color: "#35a05a" },
+  { key: "host", label: "机房", color: "#e05252" },
+  { key: "proxy", label: "代理", color: "#f2a93b" },
+  { key: "biz", label: "商业", color: "#4a90d9" },
+  { key: "other", label: "其他", color: "#b9c2b4" },
+];
+function computeVotes(d) {
+  const votes = { resi: 0, host: 0, proxy: 0, biz: 0, other: 0 };
+  const voters = [];
+  const byId = Object.fromEntries((d.sources || []).map((s) => [s.id, s]));
+  const cast = (srcName, cat) => { if (cat) { votes[cat]++; voters.push(srcName); } };
+  // layer3intel — machine type code on the layer3 object ("unknown" = no classification, no vote)
+  const L3V = { residential: "resi", isp: "resi", hosting: "host", datacenter: "host", isp_proxy: "proxy", business: "biz", mobile: "other", education: "other", government: "other" };
+  if (d.layer3 && d.layer3.type) cast("layer3intel", L3V[d.layer3.type]);
+  // proxycheck — type chip (PC_TYPE labels); a risk-level chip means no type stated
+  const PCV = { "住宅": "resi", "机房": "host", "代理": "proxy", "VPN": "proxy", "企业网": "biz" };
+  const pc = byId.proxycheck;
+  if (pc && pc.ok && pc.chip) cast("proxycheck", PCV[pc.chip.label]);
+  // ipapi.is — company-type chip; the fallback chip "运营方" states no type
+  const ISV = { "网络运营商": "resi", "机房托管商": "host", "企业": "biz", "教育机构": "other", "政府机构": "other", "金融机构": "other" };
+  const is = byId.ipapiis;
+  if (is && is.ok && is.chip) cast("ipapi.is", ISV[is.chip.label]);
+  // ip-api — only its positive flag chips classify; "普通网络" is the absence of a claim, not a vote
+  const IAV = { "机房": "host", "代理": "proxy", "移动网络": "other" };
+  const ia = byId.ipapi;
+  if (ia && ia.ok && ia.chip) cast("ip-api", IAV[ia.chip.label]);
+  return { votes, voters };
+}
+function donutSVG(votes) {
+  const total = VOTE_CATS.reduce((a, c) => a + votes[c.key], 0);
+  const cx = 80, cy = 80, R = 62, SW = 25;
+  if (!total) {
+    return `<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#dde4d8" stroke-width="${SW}"/></svg>`;
+  }
+  const pt = (deg) => [cx + R * Math.cos((deg * Math.PI) / 180), cy + R * Math.sin((deg * Math.PI) / 180)];
+  let acc = 0, parts = "";
+  for (const c of VOTE_CATS) {
+    const n = votes[c.key];
+    if (!n) continue;
+    const a0 = -90 + (acc / total) * 360, a1 = -90 + ((acc + n) / total) * 360;
+    acc += n;
+    if (n === total) {
+      parts += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c.color}" stroke-width="${SW}"/>`;
+    } else {
+      const gap = 3.5; // degrees of breathing room between segments
+      const [x0, y0] = pt(a0 + gap / 2), [x1, y1] = pt(a1 - gap / 2);
+      const large = a1 - a0 - gap > 180 ? 1 : 0;
+      parts += `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R} ${R} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${c.color}" stroke-width="${SW}" stroke-linecap="round"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 160 160" aria-hidden="true" style="filter:drop-shadow(0 7px 10px rgba(31,48,28,.28))">${parts}</svg>`;
+}
+function placeholdersVotes() {
+  $("#vote-donut").innerHTML = donutSVG({ resi: 0, host: 0, proxy: 0, biz: 0, other: 0 });
+  $("#dc-main").textContent = "—"; $("#dc-main").style.color = "";
+  $("#dc-sub").textContent = "家宽判定";
+  $("#vote-legend").innerHTML = VOTE_CATS.map((c) =>
+    `<div class="lgrow"><span class="dot" style="background:${c.color}"></span><span class="nm">${c.label}</span><span class="vl">—</span></div>`).join("");
+  $("#vote-note").textContent = "";
+  $("#mixbar").innerHTML = "";
+  $("#mix-legend").innerHTML = "";
+}
+function renderVotes(d) {
+  const { votes, voters } = computeVotes(d);
+  const total = voters.length;
+  $("#vote-donut").innerHTML = donutSVG(votes);
+  // centre: the verdict's short label; the qualifier after "·" drops to the sublabel
+  const parts = String(d.residential.label || "").split("·").map((s) => s.trim()).filter(Boolean);
+  const dcMain = $("#dc-main");
+  dcMain.textContent = parts[0] || d.residential.label || "—";
+  dcMain.style.color = TONE[d.residential.tone] || "";
+  $("#dc-sub").textContent = parts[1] || "家宽判定";
+  $("#vote-legend").innerHTML = VOTE_CATS.map((c) =>
+    `<div class="lgrow"><span class="dot" style="background:${c.color}"></span><span class="nm">${c.label}</span><span class="vl">${votes[c.key]} 票</span></div>`).join("");
+  $("#vote-note").textContent = total
+    ? `类型票只统计给出了类型分类的来源：本次 ${total} 家（${voters.join("、")}）；其余来源未给出类型分类，不计票。`
+    : "本次没有来源给出类型分类，类型票为空。";
+  // risk mix: the three scored sources as proportional segments of their sum
+  const byId = Object.fromEntries(d.sources.map((s) => [s.id, s]));
+  const mix = [
+    { name: "layer3intel", color: "#e05252", src: byId.layer3 },
+    { name: "Scamalytics", color: "#f2a93b", src: byId.scam },
+    { name: "proxycheck", color: "#35a05a", src: byId.proxycheck },
+  ];
+  const sum = mix.reduce((a, m) => a + (m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : 0), 0);
+  $("#mixbar").innerHTML = mix.map((m) => {
+    const v = m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : null;
+    const w = v !== null && sum > 0 ? (v / sum) * 100 : 0;
+    return `<i data-w="${w}" style="background:${m.color}"></i>`;
+  }).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $("#mixbar").querySelectorAll("i").forEach((el) => { el.style.width = `${el.dataset.w}%`; });
+  }));
+  $("#mix-legend").innerHTML = mix.map((m) => {
+    const v = m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : null;
+    return `<div class="lgrow"><span class="dot" style="background:${m.color}"></span><span class="nm">${m.name}</span><span class="vl">${v === null ? "未返回" : v}</span></div>`;
+  }).join("");
+}
+
 function setBubble(id, src) {
   const val = $(`#bub-${id}-val`), tag = $(`#bub-${id}-tag`);
   if (!src || !src.ok) { val.textContent = "—"; tag.textContent = src ? "未返回" : ""; tag.className = "b-tag grey"; return; }
@@ -713,6 +899,7 @@ function render(d) {
   renderLayers(d.layers);
   renderBasic(d.basic, layer3, scores);
   renderFactors(d.factors);
+  renderVotes(d);
   // ---- header vitals + identity ----
   $("#v-ip").textContent = d.ip;
   const geoLine = [geo.city, geo.region, geo.country].filter(Boolean).join(" · ") || "—";
@@ -739,7 +926,7 @@ function render(d) {
   const arc = $("#dial-arc");
   arc.style.strokeDasharray = DIAL_C;
   arc.style.strokeDashoffset = scores.purity === null ? DIAL_C : DIAL_C * (1 - scores.purity / 100);
-  arc.style.stroke = scores.purity === null ? "rgba(27,42,27,.25)" : scores.purity >= 65 ? "var(--deep)" : scores.purity >= 45 ? "#a86f14" : "var(--coral)";
+  arc.style.stroke = scores.purity === null ? "url(#arcGrey)" : scores.purity >= 65 ? "url(#arcGreen)" : scores.purity >= 45 ? "url(#arcAmber)" : "url(#arcCoral)";
   $("#v-risk").textContent = scores.risk === null ? "—" : `${scores.risk} 分`;
   // ---- verdict under the dial ----
   const resiEl = $("#v-resi");
@@ -850,7 +1037,7 @@ function stageResults() {
   resultsView.hidden = false;
   resultsView.classList.add("under");
   if (firstRevealDone) return;
-  resultsView.querySelectorAll(".r-topbar,.r-left > *, .dialzone,.under-dial,.src-card,.r-right > *, .basic-card,.band-foot")
+  resultsView.querySelectorAll(".r-topbar,.r-left > *, .dialzone,.vote-card,.src-card,.r-right > *, .basic-card,.band-foot")
     .forEach((el, i) => { el.classList.add("rise"); el.style.transitionDelay = `${i * 40}ms`; });
   resultsView.classList.add("prep");
   void resultsView.offsetWidth; // lock in the pre-rise state

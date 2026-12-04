@@ -93,6 +93,157 @@ function scamFactor(text, label) {
   return m[1].toLowerCase() === "yes" ? true : m[1].toLowerCase() === "no" ? false : null;
 }
 
+// ---------- five-layer cross-check helpers ----------
+// IP arithmetic on BigInt so v4 and v6 share one containment check.
+function expandV6(ip) {
+  const halves = ip.split("::");
+  if (halves.length > 2) return null;
+  const parse = (s) => (s ? s.split(":").map((g) => parseInt(g, 16)) : []);
+  let groups;
+  if (halves.length === 2) {
+    const l = parse(halves[0]), r = parse(halves[1]);
+    const fill = 8 - l.length - r.length;
+    if (fill < 0) return null;
+    groups = [...l, ...Array(fill).fill(0), ...r];
+  } else groups = parse(ip);
+  if (groups.length !== 8 || groups.some((n) => !Number.isFinite(n) || n < 0 || n > 65535)) return null;
+  return groups;
+}
+function ipToBigInt(ip) {
+  if (ip.includes(".")) {
+    const p = ip.split(".").map(Number);
+    if (p.length !== 4 || p.some((n) => !Number.isFinite(n))) return null;
+    return p.reduce((a, n) => a * 256n + BigInt(n), 0n);
+  }
+  const groups = expandV6(ip);
+  return groups ? groups.reduce((a, n) => a * 65536n + BigInt(n), 0n) : null;
+}
+// Unparseable input returns true: never accuse a segment on bad data.
+function prefixWithinRange(prefix, start, end) {
+  const m = String(prefix).match(/^(.+)\/(\d+)$/);
+  if (!m) return true;
+  const base = ipToBigInt(m[1]), lo = ipToBigInt(start), hi = ipToBigInt(end);
+  if (base === null || lo === null || hi === null) return true;
+  const bits = m[1].includes(".") ? 32n : 128n;
+  const len = BigInt(m[2]);
+  if (len > bits) return true;
+  return base >= lo && base + (1n << (bits - len)) - 1n <= hi;
+}
+function ptrNameFor(ip, isV4) {
+  if (isV4) return ip.split(".").reverse().join(".") + ".in-addr.arpa";
+  const groups = expandV6(ip);
+  if (!groups) return null;
+  const nibbles = groups.map((g) => g.toString(16).padStart(4, "0")).join("");
+  return nibbles.split("").reverse().join(".") + ".ip6.arpa";
+}
+async function fetchPtr(name) {
+  const g = await fetchJson(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=PTR`);
+  const ans = Array.isArray(g?.Answer) ? g.Answer.find((a) => a?.type === 12) : null;
+  if (ans?.data) return String(ans.data).replace(/\.$/, "");
+  try { // Cloudflare DoH needs its own Accept header, fetchJson cannot send it
+    const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=PTR`, {
+      headers: { "User-Agent": UA, Accept: "application/dns-json" }, signal: AbortSignal.timeout(9000),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const a = Array.isArray(j?.Answer) ? j.Answer.find((x) => x?.type === 12) : null;
+      if (a?.data) return String(a.data).replace(/\.$/, "");
+    }
+  } catch { /* no PTR is an honest result, not an error */ }
+  return null;
+}
+function pdbSignal(infoType) {
+  if (!infoType) return "na";
+  if (infoType === "Cable/DSL/ISP") return "resi";
+  if (infoType === "Data Center" || infoType === "Content") return "host";
+  return "neutral";
+}
+const RDNS_RESI = new Set(["cpe", "pool", "dyn", "dhcp", "res", "resi", "residential", "broadband", "adsl", "dsl", "vdsl", "fiber", "fibre", "home", "cust", "customer", "client", "pppoe", "bras", "cable"]);
+const RDNS_HOST = new Set(["vps", "server", "srv", "host", "hosting", "hosted", "dedicated", "dedi", "cloud", "node", "colo", "datacenter"]);
+function rdnsSignal(host) {
+  if (!host) return "na";
+  const toks = host.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (toks.some((t) => RDNS_HOST.has(t))) return "host";
+  if (toks.some((t) => RDNS_RESI.has(t))) return "resi";
+  return "neutral";
+}
+// Conservative verdict over the five layer signals; never forces a call.
+function fiveLayerVerdict(rows, mismatch) {
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r.signal]));
+  if (mismatch) return { label: "广播 / 换段嫌疑", tone: "red", reasons: [mismatch], conflicts: ["bgp"] };
+  if (byId.commercial === "resi" && (byId.peeringdb === "host" || byId.rdns === "host")) {
+    const reasons = [];
+    if (byId.peeringdb === "host") reasons.push("商业库共识称住宅，但 PeeringDB 里该 AS 自报机房 / 内容网络");
+    if (byId.rdns === "host") reasons.push("商业库共识称住宅，但 rDNS 反解是服务器式命名");
+    return { label: "疑似 geofeed 洗白机房", tone: "red", reasons, conflicts: ["commercial"] };
+  }
+  if (rows.filter((r) => r.signal !== "na").length < 3)
+    return { label: "证据不足", tone: "grey", reasons: ["五层中可用证据不足三层，不下结论"], conflicts: [] };
+  const resiRows = rows.filter((r) => r.signal === "resi");
+  const hostRows = rows.filter((r) => r.signal === "host");
+  if (resiRows.length && hostRows.length) {
+    const minority = resiRows.length <= hostRows.length ? resiRows : hostRows;
+    return { label: "证据不足", tone: "grey", reasons: ["各层说法相反，未成定论，不硬下结论"], conflicts: minority.map((r) => r.id) };
+  }
+  return {
+    label: "一致", tone: "green", conflicts: [],
+    reasons: [resiRows.length ? "各层一致指向住宅网络" : hostRows.length ? "各层一致指向非住宅（机房 / 代理）网络" : "各层事实互相吻合，无类型冲突"],
+  };
+}
+function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw }) {
+  const ripePrefix = str(ripeData?.prefix);
+  const ripeAsns = Array.isArray(ripeData?.asns) ? ripeData.asns.map(String) : [];
+  let mismatch = null;
+  if (ripePrefix && str(rdap?.startAddress) && str(rdap?.endAddress) && !prefixWithinRange(ripePrefix, rdap.startAddress, rdap.endAddress)) {
+    mismatch = `BGP 宣告前缀 ${ripePrefix} 落在 RDAP 注册段 ${rdap.startAddress} – ${rdap.endAddress} 之外`;
+  } else if (asnNum && ripeAsns.length && !ripeAsns.includes(String(asnNum))) {
+    mismatch = `源 ASN 对不上：资料源报 AS${asnNum}，BGP 宣告源为 ${ripeAsns.map((a) => "AS" + a).join(" / ")}`;
+  }
+  // layer 5: consensus across the commercial sources already fetched
+  const claims = [];
+  const l3t = str(l3r?.type);
+  if (l3t) claims.push({ src: "layer3intel", text: L3_TYPE[l3t] || l3t, signal: l3t === "residential" || l3t === "isp" ? "resi" : l3t === "hosting" || l3t === "datacenter" || l3t === "isp_proxy" ? "host" : "neutral" });
+  if (pc?.type) claims.push({ src: "proxycheck", text: pc.type, signal: /residential/i.test(pc.type) ? "resi" : /hosting|vpn|proxy/i.test(pc.type) ? "host" : "neutral" });
+  const isType = str(rec(isRaw)?.company?.type) || str(rec(isRaw)?.asn?.type);
+  if (isType) claims.push({ src: "ipapi.is", text: isType, signal: isType === "hosting" ? "host" : isType === "isp" ? "resi" : "neutral" });
+  if (ipApi) claims.push({ src: "ip-api", text: ipApi.hosting ? "标记为托管" : "未标记托管", signal: ipApi.hosting ? "host" : "neutral" });
+  const nHost = claims.filter((c) => c.signal === "host").length;
+  const nResi = claims.filter((c) => c.signal === "resi").length;
+  const commSignal = !claims.length ? "na" : nHost > nResi ? "host" : nResi > nHost ? "resi" : "neutral";
+  const commClaim = !claims.length ? "商业库无类型数据" : nHost > nResi ? "共识偏机房 / 代理类" : nResi > nHost ? "共识偏住宅类" : "各家说法不一，无共识";
+  const rSig = rdnsSignal(rdnsHost);
+  const rows = [
+    {
+      id: "rdap", name: "RDAP 注册", sub: "REGISTRY", signal: rdap ? "neutral" : "na",
+      claim: rdap ? `${str(rdap.name) || "未具名网络"}${str(rdap.type) ? " · " + str(rdap.type) : ""}` : "注册库无此 IP 记录",
+      evidence: rdap ? [str(rdap.country), rdap.startAddress && rdap.endAddress ? `段 ${rdap.startAddress} – ${rdap.endAddress}` : null, rdapEvent ? `注册 ${String(rdapEvent.eventDate).slice(0, 10)}` : null].filter(Boolean).join(" · ") || "仅返回注册名" : "RDAP 未返回",
+    },
+    {
+      id: "bgp", name: "RIPEstat BGP 宣告", sub: "BGP", signal: ripePrefix ? "neutral" : "na",
+      claim: ripePrefix ? `实际宣告前缀 ${ripePrefix}` : "无宣告数据",
+      evidence: ripeAsns.length ? `源 ASN ${ripeAsns.map((a) => "AS" + a).join("、")}` : "RIPEstat 未返回源 ASN",
+    },
+    {
+      id: "peeringdb", name: "PeeringDB 自报", sub: "PEERINGDB", signal: pdbSignal(pdb?.infoType),
+      claim: pdb ? `${pdb.name || "该 AS"} · ${pdb.infoType || "未披露类型"}` : "PeeringDB 无此 AS 记录",
+      evidence: pdb ? [pdb.prefixes4 ? `IPv4 前缀约 ${pdb.prefixes4} 条` : null, pdb.scope ? `覆盖 ${pdb.scope}` : null].filter(Boolean).join(" · ") || "仅返回网络类型" : "该层无数据",
+    },
+    {
+      id: "rdns", name: "rDNS 反解", sub: "PTR", signal: rSig,
+      claim: rdnsHost || "无 PTR 反解",
+      evidence: !rdnsHost ? "DNS 查询无 PTR 应答" : rSig === "resi" ? "命名带住宅宽带特征（cpe / pool / dyn 等）" : rSig === "host" ? "命名带服务器特征（vps / server / hosting 等）" : "命名无明显住宅 / 服务器特征",
+    },
+    {
+      id: "commercial", name: "商业库共识", sub: "CONSENSUS", signal: commSignal,
+      claim: commClaim,
+      evidence: claims.length ? claims.map((c) => `${c.src}：${c.text}`).join(" · ") : "无商业库返回类型字段",
+    },
+  ];
+  const verdict = fiveLayerVerdict(rows, mismatch);
+  for (const r of rows) r.conflict = verdict.conflicts.includes(r.id);
+  return { conclusion: { label: verdict.label, tone: verdict.tone, reasons: verdict.reasons }, rows };
+}
+
 // ---------- verdicts ----------
 const L3_TYPE = {
   residential: "住宅宽带", isp: "住宅宽带", business: "商业宽带",
@@ -145,8 +296,9 @@ module.exports = async function handler(req, res) {
     return res.end(hit.body);
   }
   const enc = encodeURIComponent(ip);
+  const ptrName = ptrNameFor(ip, parsed.v4);
   const usePc = quotaOk("proxycheck"), useScam = quotaOk("scamalytics"), useIs = quotaOk("ipapiIs");
-  const [l3, scamHtml, pcRaw, ipApiRaw, isRaw, ctRaw, rdapRaw, ripeRaw] = await Promise.all([
+  const [l3, scamHtml, pcRaw, ipApiRaw, isRaw, ctRaw, rdapRaw, ripeRaw, rdnsHost] = await Promise.all([
     fetchJson(`https://api.layer3intel.com/open/${enc}`),
     useScam ? fetchText(`https://scamalytics.com/ip/${enc}`) : null,
     usePc ? fetchJson(`https://proxycheck.io/v2/${enc}?vpn=1&asn=1&risk=1`) : null,
@@ -155,6 +307,7 @@ module.exports = async function handler(req, res) {
     fetchJson(`https://api.cleantalk.org/?method_name=ip_info&ip=${enc}`),
     fetchJson(`https://rdap.db.ripe.net/ip/${enc}`).then((v) => v ?? fetchJson(`https://rdap.arin.net/registry/ip/${enc}`)),
     fetchJson(`https://stat.ripe.net/data/network-info/data.json?resource=${enc}`),
+    ptrName ? fetchPtr(ptrName) : null,
   ]);
 
   const l3r = rec(l3), l3Risk = rec(l3r?.risk), l3Flags = rec(l3r?.flags), l3Loc = rec(l3r?.location), l3Net = rec(l3r?.network);
@@ -199,6 +352,26 @@ module.exports = async function handler(req, res) {
   const ripeData = rec(rec(ripeRaw)?.data);
   const ct = rec(rec(ctRaw)?.data)?.[ip];
 
+  // ---- basic fields, shared by the geo card and the 基础信息 panel ----
+  const gCountry = str(l3Loc?.country) || str(ipApi?.country) || str(ct?.country_code);
+  const gRegion = str(l3Loc?.region) || str(ipApi?.regionName);
+  const gCity = str(l3Loc?.city) || str(ipApi?.city);
+  const gTimezone = str(l3Loc?.timezone);
+  const gOrg = str(l3Net?.company) || str(l3Net?.name) || str(ipApi?.org) || str(isRaw?.company?.name);
+  const gAsn = l3Net?.asn ? `AS${l3Net.asn}` : str(ipApi?.as)?.split(" ")[0] || (Array.isArray(ripeData?.asns) && ripeData.asns[0] ? `AS${ripeData.asns[0]}` : null);
+  const gPrefix = str(l3Net?.prefix) || str(ripeData?.prefix);
+  const gRegistered = rdapEvent ? String(rdapEvent.eventDate).slice(0, 10) : str(l3Net?.registered);
+
+  // ---- five-layer cross-check: PeeringDB needs the ASN first (phase 2) ----
+  const asnNum = num(l3Net?.asn)
+    || (str(ipApi?.as) ? Number(String(ipApi.as).split(" ")[0].replace(/^AS/i, "")) || null : null)
+    || (Array.isArray(ripeData?.asns) && ripeData.asns[0] ? Number(ripeData.asns[0]) || null : null);
+  const pdbRaw = asnNum ? await fetchJson(`https://www.peeringdb.com/api/net?asn=${asnNum}`) : null;
+  const pdbList = Array.isArray(pdbRaw?.data) ? pdbRaw.data : [];
+  const pdbRec = pdbList.find((n) => n && str(n.info_type) && n.info_type !== "Not Disclosed") || pdbList[0] || null;
+  const pdb = pdbRec ? { name: str(pdbRec.name), infoType: str(pdbRec.info_type), prefixes4: num(pdbRec.info_prefixes4), scope: str(pdbRec.info_scope) } : null;
+  const layers = buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw });
+
   const body = JSON.stringify({
     ip,
     queriedAt: new Date().toISOString(),
@@ -208,14 +381,21 @@ module.exports = async function handler(req, res) {
     scenes: scenes(verdict, risk, l3Flags),
     blacklist: { hits: blacklistHits, lists: scamLists },
     geo: {
-      country: str(l3Loc?.country) || str(ipApi?.country) || str(ct?.country_code),
-      region: str(l3Loc?.region) || str(ipApi?.regionName),
-      city: str(l3Loc?.city) || str(ipApi?.city),
-      timezone: str(l3Loc?.timezone),
-      org: str(l3Net?.company) || str(l3Net?.name) || str(ipApi?.org) || str(isRaw?.company?.name),
-      asn: l3Net?.asn ? `AS${l3Net.asn}` : str(ipApi?.as)?.split(" ")[0] || (Array.isArray(ripeData?.asns) && ripeData.asns[0] ? `AS${ripeData.asns[0]}` : null),
-      prefix: str(l3Net?.prefix) || str(ripeData?.prefix),
+      country: gCountry,
+      region: gRegion,
+      city: gCity,
+      timezone: gTimezone,
+      org: gOrg,
+      asn: gAsn,
+      prefix: gPrefix,
       hostname: str(isRaw?.hostname),
+    },
+    layers,
+    basic: {
+      ip, country: gCountry, region: gRegion, city: gCity, timezone: gTimezone,
+      org: gOrg, asn: gAsn, prefix: gPrefix,
+      hostname: str(isRaw?.hostname), rdns: rdnsHost,
+      registered: gRegistered, rpki: str(l3Net?.rpki),
     },
     sources: [
       { id: "layer3", name: "layer3intel", ok: !!l3r, score: num(l3Risk?.score), main: l3r ? `${L3_TYPE[str(l3r.type)] || l3r.type}` : null, note: l3Risk ? `Risk ${l3Risk.score} · ${l3Risk.level || ""}` : null, group: "risk" },
@@ -237,3 +417,8 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
   return res.end(body);
 };
+
+// exposed for the offline self-check only; the handler above is the export
+module.exports.fiveLayerVerdict = fiveLayerVerdict;
+module.exports.rdnsSignal = rdnsSignal;
+module.exports.prefixWithinRange = prefixWithinRange;

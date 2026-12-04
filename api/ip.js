@@ -173,70 +173,86 @@ function fiveLayerVerdict(rows, mismatch) {
   if (mismatch) return { label: "广播 / 换段嫌疑", tone: "red", reasons: [mismatch], conflicts: ["bgp"] };
   if (byId.commercial === "resi" && (byId.peeringdb === "host" || byId.rdns === "host")) {
     const reasons = [];
-    if (byId.peeringdb === "host") reasons.push("商业库共识称住宅，但 PeeringDB 里该 AS 自报机房 / 内容网络");
-    if (byId.rdns === "host") reasons.push("商业库共识称住宅，但 rDNS 反解是服务器式命名");
+    if (byId.peeringdb === "host") reasons.push("有商业库说它是住宅，但 PeeringDB 里这家运营商自报是机房 / 内容网络");
+    if (byId.rdns === "host") reasons.push("有商业库说它是住宅，但它的反向域名是服务器式的命名");
     return { label: "疑似 geofeed 洗白机房", tone: "red", reasons, conflicts: ["commercial"] };
   }
   if (rows.filter((r) => r.signal !== "na").length < 3)
-    return { label: "证据不足", tone: "grey", reasons: ["五层中可用证据不足三层，不下结论"], conflicts: [] };
+    return { label: "证据不足", tone: "grey", reasons: ["能用的证据不到三层，先不下结论"], conflicts: [] };
   const resiRows = rows.filter((r) => r.signal === "resi");
   const hostRows = rows.filter((r) => r.signal === "host");
   if (resiRows.length && hostRows.length) {
     const minority = resiRows.length <= hostRows.length ? resiRows : hostRows;
-    return { label: "证据不足", tone: "grey", reasons: ["各层说法相反，未成定论，不硬下结论"], conflicts: minority.map((r) => r.id) };
+    return { label: "证据不足", tone: "grey", reasons: ["各层说法相反，没法定论，先不下结论"], conflicts: minority.map((r) => r.id) };
   }
   return {
     label: "一致", tone: "green", conflicts: [],
-    reasons: [resiRows.length ? "各层一致指向住宅网络" : hostRows.length ? "各层一致指向非住宅（机房 / 代理）网络" : "各层事实互相吻合，无类型冲突"],
+    reasons: [resiRows.length ? "各层一致，都指向住宅网络" : hostRows.length ? "各层一致，都指向非住宅（机房 / 代理）网络" : "各层说法互相吻合，没有冲突"],
   };
 }
+// plain-language dictionaries for the five-layer panel
+const RDAP_TYPE_ZH = { "DIRECT ALLOCATION": "直接分配", "DIRECT ASSIGNMENT": "直接指派", "LEGACY": "历史分配" };
+const PDB_TYPE_ZH = { "Cable/DSL/ISP": "宽带运营商", "Data Center": "机房", "Content": "内容分发网络", "NSP": "网络服务商", "Enterprise": "企业", "Educational/Research": "教育科研", "Route Server": "路由服务器", "Non-Profit": "非营利组织", "Government": "政府机构", "Exchange": "互联网交换中心" };
+const PDB_SCOPE_ZH = { "Global": "业务遍布全球", "Regional": "业务覆盖一个区域", "North America": "业务主要在北美", "South America": "业务主要在南美", "Europe": "业务主要在欧洲", "Asia Pacific": "业务主要在亚太", "Africa": "业务主要在非洲", "Middle East": "业务主要在中东", "Oceania": "业务主要在大洋洲" };
+const fmtCount = (n) => (n >= 10000 ? `${parseFloat((n / 10000).toFixed(1))} 万` : `${n}`);
 function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw }) {
   const ripePrefix = str(ripeData?.prefix);
   const ripeAsns = Array.isArray(ripeData?.asns) ? ripeData.asns.map(String) : [];
   let mismatch = null;
   if (ripePrefix && str(rdap?.startAddress) && str(rdap?.endAddress) && !prefixWithinRange(ripePrefix, rdap.startAddress, rdap.endAddress)) {
-    mismatch = `BGP 宣告前缀 ${ripePrefix} 落在 RDAP 注册段 ${rdap.startAddress} – ${rdap.endAddress} 之外`;
+    mismatch = `对外宣告的网段 ${ripePrefix} 不在注册记录的大网段 ${rdap.startAddress} – ${rdap.endAddress} 里面`;
   } else if (asnNum && ripeAsns.length && !ripeAsns.includes(String(asnNum))) {
-    mismatch = `源 ASN 对不上：资料源报 AS${asnNum}，BGP 宣告源为 ${ripeAsns.map((a) => "AS" + a).join(" / ")}`;
+    mismatch = `运营商对不上：资料里写的是 AS${asnNum}，实际宣告的是 ${ripeAsns.map((a) => "AS" + a).join(" / ")}`;
   }
   // layer 5: consensus across the commercial sources already fetched
   const claims = [];
+  const said = (src, text) => `${src} 说是${/^[A-Za-z]/.test(text) ? " " : ""}${text}`;
   const l3t = str(l3r?.type);
-  if (l3t) claims.push({ src: "layer3intel", text: L3_TYPE[l3t] || l3t, signal: l3t === "residential" || l3t === "isp" ? "resi" : l3t === "hosting" || l3t === "datacenter" || l3t === "isp_proxy" ? "host" : "neutral" });
-  if (pc?.type) claims.push({ src: "proxycheck", text: pc.type, signal: /residential/i.test(pc.type) ? "resi" : /hosting|vpn|proxy/i.test(pc.type) ? "host" : "neutral" });
+  if (l3t) claims.push({ src: "layer3intel", say: said("layer3intel", L3_TYPE[l3t] || l3t), signal: l3t === "residential" || l3t === "isp" ? "resi" : l3t === "hosting" || l3t === "datacenter" || l3t === "isp_proxy" ? "host" : "neutral" });
+  if (pc?.type) claims.push({ src: "proxycheck", say: said("proxycheck", PC_TYPE[pc.type]?.label || pc.type), signal: /residential/i.test(pc.type) ? "resi" : /hosting|vpn|proxy/i.test(pc.type) ? "host" : "neutral" });
   const isType = str(rec(isRaw)?.company?.type) || str(rec(isRaw)?.asn?.type);
-  if (isType) claims.push({ src: "ipapi.is", text: isType, signal: isType === "hosting" ? "host" : isType === "isp" ? "resi" : "neutral" });
-  if (ipApi) claims.push({ src: "ip-api", text: ipApi.hosting ? "标记为托管" : "未标记托管", signal: ipApi.hosting ? "host" : "neutral" });
+  if (isType) claims.push({ src: "ipapi.is", say: said("ipapi.is", IS_TYPE[isType]?.[0] || isType), signal: isType === "hosting" ? "host" : isType === "isp" ? "resi" : "neutral" });
+  if (ipApi) claims.push({ src: "ip-api", say: `ip-api ${ipApi.hosting ? "标了托管" : "没标托管"}`, signal: ipApi.hosting ? "host" : "neutral" });
   const nHost = claims.filter((c) => c.signal === "host").length;
   const nResi = claims.filter((c) => c.signal === "resi").length;
   const commSignal = !claims.length ? "na" : nHost > nResi ? "host" : nResi > nHost ? "resi" : "neutral";
   const commClaim = !claims.length ? "商业库无类型数据" : nHost > nResi ? "共识偏机房 / 代理类" : nResi > nHost ? "共识偏住宅类" : "各家说法不一，无共识";
   const rSig = rdnsSignal(rdnsHost);
+  const rdapTypeZh = str(rdap?.type) ? RDAP_TYPE_ZH[str(rdap.type).toUpperCase()] : null;
+  const asnOrg = asnNum && ripeAsns.includes(String(asnNum))
+    ? str(rec(l3r?.network)?.company) || str(rec(l3r?.network)?.name) : null;
+  const pdbParts = [];
+  if (pdb?.prefixes4) pdbParts.push(`这家运营商登记了约 ${fmtCount(pdb.prefixes4)}条 IPv4 前缀`);
+  if (pdb && PDB_SCOPE_ZH[pdb.scope]) pdbParts.push(PDB_SCOPE_ZH[pdb.scope]);
   const rows = [
     {
       id: "rdap", name: "RDAP 注册", sub: "REGISTRY", signal: rdap ? "neutral" : "na",
-      claim: rdap ? `${str(rdap.name) || "未具名网络"}${str(rdap.type) ? " · " + str(rdap.type) : ""}` : "注册库无此 IP 记录",
-      evidence: rdap ? [str(rdap.country), rdap.startAddress && rdap.endAddress ? `段 ${rdap.startAddress} – ${rdap.endAddress}` : null, rdapEvent ? `注册 ${String(rdapEvent.eventDate).slice(0, 10)}` : null].filter(Boolean).join(" · ") || "仅返回注册名" : "RDAP 未返回",
+      claim: rdap ? `${str(rdap.name) || "未具名网络"}${rdapTypeZh ? " · 注册类型：" + rdapTypeZh : ""}` : "注册库里没有这个 IP 的记录",
+      evidence: rdap
+        ? (rdap.startAddress && rdap.endAddress
+          ? `这个 IP 属于 ${rdap.startAddress} – ${rdap.endAddress} 这个大网段${rdapEvent ? `，${String(rdapEvent.eventDate).slice(0, 4)} 年就注册了` : ""}`
+          : "注册库只给了名字，没给网段范围")
+        : "注册库里没查到记录",
     },
     {
       id: "bgp", name: "RIPEstat BGP 宣告", sub: "BGP", signal: ripePrefix ? "neutral" : "na",
-      claim: ripePrefix ? `实际宣告前缀 ${ripePrefix}` : "无宣告数据",
-      evidence: ripeAsns.length ? `源 ASN ${ripeAsns.map((a) => "AS" + a).join("、")}` : "RIPEstat 未返回源 ASN",
+      claim: ripePrefix ? `对外宣告的网段是 ${ripePrefix}` : "没有宣告数据",
+      evidence: ripeAsns.length ? `现在由 ${ripeAsns.map((a) => "AS" + a).join("、")} 对外宣告这个网段${asnOrg ? `（${asnOrg}）` : ""}` : "没查到是谁在宣告这个网段",
     },
     {
       id: "peeringdb", name: "PeeringDB 自报", sub: "PEERINGDB", signal: pdbSignal(pdb?.infoType),
-      claim: pdb ? `${pdb.name || "该 AS"} · ${pdb.infoType || "未披露类型"}` : "PeeringDB 无此 AS 记录",
-      evidence: pdb ? [pdb.prefixes4 ? `IPv4 前缀约 ${pdb.prefixes4} 条` : null, pdb.scope ? `覆盖 ${pdb.scope}` : null].filter(Boolean).join(" · ") || "仅返回网络类型" : "该层无数据",
+      claim: pdb ? `${pdb.name || "这家运营商"}${PDB_TYPE_ZH[pdb.infoType] ? " · " + PDB_TYPE_ZH[pdb.infoType] : ""}` : "PeeringDB 里没登记这家运营商",
+      evidence: pdb ? (pdbParts.length ? pdbParts.join("，") + (pdb.prefixes4 >= 10000 ? "，是个大运营商" : "") : "只登记了基本信息，没给前缀数和覆盖范围") : "PeeringDB 里查不到这家运营商的登记",
     },
     {
-      id: "rdns", name: "rDNS 反解", sub: "PTR", signal: rSig,
-      claim: rdnsHost || "无 PTR 反解",
-      evidence: !rdnsHost ? "DNS 查询无 PTR 应答" : rSig === "resi" ? "命名带住宅宽带特征（cpe / pool / dyn 等）" : rSig === "host" ? "命名带服务器特征（vps / server / hosting 等）" : "命名无明显住宅 / 服务器特征",
+      id: "rdns", name: "rDNS 反解", sub: "DNS", signal: rSig,
+      claim: rdnsHost ? `反向域名是 ${rdnsHost}` : "没有反向域名",
+      evidence: !rdnsHost ? "这个 IP 没有反向域名记录" : rSig === "resi" ? "域名里带住宅宽带常见的字样（cpe、pool、dyn 这类）" : rSig === "host" ? "域名里带服务器常见的字样（vps、server、hosting 这类）" : "光看域名看不出是住宅还是服务器",
     },
     {
       id: "commercial", name: "商业库共识", sub: "CONSENSUS", signal: commSignal,
       claim: commClaim,
-      evidence: claims.length ? claims.map((c) => `${c.src}：${c.text}`).join(" · ") : "无商业库返回类型字段",
+      evidence: claims.length ? claims.map((c) => c.say).join(" · ") : "没有商业库给出类型判断",
     },
   ];
   const verdict = fiveLayerVerdict(rows, mismatch);
@@ -315,6 +331,30 @@ const IS_TYPE = { isp: ["网络运营商", "green"], hosting: ["机房托管商"
 const COUNTRY_ZH = { US: "美国", CN: "中国", JP: "日本", GB: "英国", DE: "德国", FR: "法国", SG: "新加坡", HK: "香港", TW: "台湾", KR: "韩国", AU: "澳大利亚", CA: "加拿大", NL: "荷兰", RU: "俄罗斯", IN: "印度", BR: "巴西", IT: "意大利", ES: "西班牙", SE: "瑞典", CH: "瑞士", PL: "波兰", TR: "土耳其", TH: "泰国", VN: "越南", MY: "马来西亚", ID: "印尼", PH: "菲律宾", MX: "墨西哥", AR: "阿根廷", ZA: "南非", EG: "埃及", UA: "乌克兰", IE: "爱尔兰", AT: "奥地利", BE: "比利时", DK: "丹麦", FI: "芬兰", NO: "挪威", PT: "葡萄牙", CZ: "捷克", RO: "罗马尼亚", HU: "匈牙利", GR: "希腊", IL: "以色列", AE: "阿联酋", SA: "沙特阿拉伯", NZ: "新西兰" };
 const l3TypeTone = (t) => (t === "residential" || t === "isp" ? "green" : t === "hosting" || t === "datacenter" || t === "isp_proxy" ? "red" : t ? "amber" : "grey");
 
+// layer3 raw codes → Chinese for the right column: exact map first, then a
+// known-token fallback so the common vocabulary never ships as a raw code.
+const RPKI_ZH = { valid: "有效", invalid: "无效", "not-found": "未登记" };
+const rpkiZh = (v) => (v ? RPKI_ZH[v] || v : v);
+const L3_CODE_ZH = {
+  isp_proxy: "ISP 代理", datacenter_proxy: "机房代理", residential_proxy: "住宅代理",
+  vpn: "VPN", tor: "Tor 出口", anonymous: "匿名服务", anonymizer: "匿名服务",
+  proxy_network: "代理网络", transit: "中转网络", residential_network: "住宅网络",
+  datacenter_network: "机房网络", business_network: "企业网络", mobile_network: "移动网络",
+};
+const L3_PART_ZH = { isp: "ISP", proxy: "代理", datacenter: "机房", residential: "住宅", vpn: "VPN", tor: "Tor", anonymous: "匿名", anonymizer: "匿名", hosting: "托管", network: "网络", transit: "中转", business: "企业", mobile: "移动", relay: "中继", crawler: "爬虫", exit: "出口" };
+function l3CodeZh(code) {
+  if (!code) return code;
+  if (L3_CODE_ZH[code]) return L3_CODE_ZH[code];
+  return code.split("_").map((p) => L3_PART_ZH[p] || p).join("");
+}
+const L3_FLAG_ZH = { anonymizer: "匿名", proxy: "代理", hosting: "托管", vpn: "VPN", tor: "Tor", relay: "中继", datacenter: "机房", residential: "住宅", business: "企业", crawler: "爬虫" };
+function flagsZh(flags) {
+  if (!flags) return flags;
+  const out = {};
+  for (const [k, v] of Object.entries(flags)) out[L3_FLAG_ZH[k] || l3CodeZh(k)] = v;
+  return out;
+}
+
 // ---------- verdicts ----------
 const L3_TYPE = {
   residential: "住宅宽带", isp: "住宅宽带", business: "商业宽带",
@@ -325,8 +365,8 @@ function residentialVerdict(l3, pc, ipApi) {
   const t = str(l3?.type);
   const ev = [];
   if (t) ev.push(`layer3intel 类型：${L3_TYPE[t] || t}`);
-  if (pc?.type) ev.push(`proxycheck 类型：${pc.type}`);
-  if (ipApi) ev.push(`ip-api：${ipApi.hosting ? "标记为托管" : "未标记托管"}${ipApi.proxy ? "、标记为代理" : ""}`);
+  if (pc?.type) ev.push(`proxycheck 类型：${PC_TYPE[pc.type]?.label || pc.type}`);
+  if (ipApi) ev.push(`ip-api：${ipApi.hosting ? "标了托管" : "没标托管"}${ipApi.proxy ? "、标了代理" : ""}`);
   if (t === "residential" || t === "isp") return { label: "真家宽", tone: "green", evidence: ev };
   if (t === "isp_proxy") return { label: "ISP 代理 · 伪家宽", tone: "red", evidence: ev };
   if (t === "hosting" || t === "datacenter") return { label: "机房托管", tone: "red", evidence: ev };
@@ -477,7 +517,7 @@ module.exports = async function handler(req, res) {
       ip, country: gCountry, region: gRegion, city: gCity, timezone: gTimezone,
       org: gOrg, asn: gAsn, prefix: gPrefix,
       hostname: str(isRaw?.hostname), rdns: rdnsHost,
-      registered: gRegistered, rpki: str(l3Net?.rpki),
+      registered: gRegistered, rpki: rpkiZh(str(l3Net?.rpki)),
     },
     sources: [
       { id: "layer3", name: "layer3intel", ok: !!l3r, score: l3Score, group: "risk",
@@ -506,8 +546,8 @@ module.exports = async function handler(req, res) {
         say: ripeData?.prefix ? `这个 IP 所在的宣告网段是 ${ripeData.prefix}${Array.isArray(ripeData.asns) && ripeData.asns.length ? `，由 ${ripeData.asns.map((a) => "AS" + a).join("、")} 宣告` : ""}` : null },
     ],
     layer3: l3r ? {
-      type: str(l3r.type), riskReasons: Array.isArray(l3Risk?.reasons) ? l3Risk.reasons : [],
-      flags: l3Flags, networkType: str(l3Net?.type), rpki: str(l3Net?.rpki),
+      type: str(l3r.type), riskReasons: Array.isArray(l3Risk?.reasons) ? l3Risk.reasons.map((r) => l3CodeZh(String(r))) : [],
+      flags: flagsZh(l3Flags), networkType: l3CodeZh(str(l3Net?.type)), rpki: rpkiZh(str(l3Net?.rpki)),
       registered: str(l3Net?.registered), exits24: num(rec(l3r.proxy_map)?.exits_24),
     } : null,
   });

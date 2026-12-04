@@ -244,6 +244,77 @@ function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc
   return { conclusion: { label: verdict.label, tone: verdict.tone, reasons: verdict.reasons }, rows };
 }
 
+// ---------- multi-source risk factors ----------
+// One row per concept; every source that judges the concept is cited on
+// the row. A row exists only when at least one source returned data for
+// it. Yes/no merges take "是" when any citing source says yes.
+const PC_TYPE = {
+  Residential: { label: "住宅", tone: "green", sentence: "住宅网络" },
+  Business: { label: "企业网", tone: "amber", sentence: "企业网络" },
+  Hosting: { label: "机房", tone: "red", sentence: "机房网络" },
+  VPN: { label: "VPN", tone: "red", sentence: "VPN 网络" },
+  Proxy: { label: "代理", tone: "red", sentence: "代理网络" },
+};
+function buildFactors({ scamFactors, pc, ipApi, isRaw, l3Flags, l3Type }) {
+  const isF = (k) => (isRaw && typeof isRaw[k] === "boolean" ? isRaw[k] : null);
+  const l3F = (k) => (l3Flags && typeof l3Flags[k] === "boolean" ? l3Flags[k] : null);
+  const rows = [];
+  const yn = (label, bad, parts) => {
+    const have = parts.filter((p) => p.v !== null && p.v !== undefined);
+    if (!have.length) return;
+    const hit = have.some((p) => p.v);
+    rows.push({ label, value: hit ? "是" : "否", hit, bad, sources: have.map((p) => p.src) });
+  };
+  yn("服务器 / 机房托管", true, [
+    { src: "Scamalytics", v: scamFactors ? scamFactors.server : null },
+    { src: "ip-api", v: ipApi ? !!ipApi.hosting : null },
+    { src: "ipapi.is", v: isF("is_datacenter") },
+    { src: "layer3intel", v: l3F("hosting") },
+  ]);
+  yn("代理", true, [
+    { src: "proxycheck", v: pc ? pc.proxy === "yes" : null },
+    { src: "ip-api", v: ipApi ? !!ipApi.proxy : null },
+    { src: "ipapi.is", v: isF("is_proxy") },
+    { src: "layer3intel", v: l3F("proxy") },
+  ]);
+  yn("公共代理", true, [{ src: "Scamalytics", v: scamFactors ? scamFactors.publicProxy : null }]);
+  yn("Web 代理", true, [{ src: "Scamalytics", v: scamFactors ? scamFactors.webProxy : null }]);
+  yn("VPN / 匿名服务", true, [
+    { src: "Scamalytics", v: scamFactors ? scamFactors.vpn : null },
+    { src: "ipapi.is", v: isF("is_vpn") },
+    { src: "layer3intel", v: l3F("anonymizer") ?? l3F("vpn") },
+  ]);
+  yn("Tor 出口", true, [
+    { src: "Scamalytics", v: scamFactors ? scamFactors.tor : null },
+    { src: "ipapi.is", v: isF("is_tor") },
+  ]);
+  yn("住宅代理", true, [{ src: "Scamalytics", v: scamFactors ? scamFactors.resProxy : null }]);
+  yn("滥用记录", true, [{ src: "ipapi.is", v: isF("is_abuser") }]);
+  yn("爬虫 / 机器人", false, [
+    { src: "Scamalytics", v: scamFactors ? scamFactors.robot : null },
+    { src: "ipapi.is", v: isF("is_crawler") },
+  ]);
+  yn("移动网络", false, [
+    { src: "ip-api", v: ipApi ? !!ipApi.mobile : null },
+    { src: "ipapi.is", v: isF("is_mobile") },
+  ]);
+  // value row: the network type in plain words, from whoever names one
+  const typeParts = [];
+  if (l3Type && L3_TYPE[l3Type]) typeParts.push({ src: "layer3intel", v: L3_TYPE[l3Type] });
+  if (pc?.type && PC_TYPE[pc.type]) typeParts.push({ src: "proxycheck", v: PC_TYPE[pc.type].sentence });
+  if (typeParts.length) rows.push({ label: "网络类型", value: typeParts[0].v, hit: null, bad: false, sources: typeParts.map((p) => p.src) });
+  return rows;
+}
+
+// ---------- plain-language source summaries ----------
+const levelWord = (s) => (s <= 25 ? "很低" : s <= 50 ? "中等" : s <= 75 ? "偏高" : "很高");
+const levelChip = (s) => (s <= 25 ? { label: "低风险", tone: "green" } : s <= 50 ? { label: "中风险", tone: "amber" } : { label: "高风险", tone: "red" });
+const SCAM_LEVEL_ZH = { "Very Low": "很低", Low: "低", Medium: "中等", High: "高", "Very High": "很高" };
+const IS_TYPE = { isp: ["网络运营商", "green"], hosting: ["机房托管商", "red"], business: ["企业", "amber"], education: ["教育机构", "grey"], government: ["政府机构", "grey"], banking: ["金融机构", "grey"] };
+// CleanTalk reports country names in English; translate the common ones
+const COUNTRY_ZH = { US: "美国", CN: "中国", JP: "日本", GB: "英国", DE: "德国", FR: "法国", SG: "新加坡", HK: "香港", TW: "台湾", KR: "韩国", AU: "澳大利亚", CA: "加拿大", NL: "荷兰", RU: "俄罗斯", IN: "印度", BR: "巴西", IT: "意大利", ES: "西班牙", SE: "瑞典", CH: "瑞士", PL: "波兰", TR: "土耳其", TH: "泰国", VN: "越南", MY: "马来西亚", ID: "印尼", PH: "菲律宾", MX: "墨西哥", AR: "阿根廷", ZA: "南非", EG: "埃及", UA: "乌克兰", IE: "爱尔兰", AT: "奥地利", BE: "比利时", DK: "丹麦", FI: "芬兰", NO: "挪威", PT: "葡萄牙", CZ: "捷克", RO: "罗马尼亚", HU: "匈牙利", GR: "希腊", IL: "以色列", AE: "阿联酋", SA: "沙特阿拉伯", NZ: "新西兰" };
+const l3TypeTone = (t) => (t === "residential" || t === "isp" ? "green" : t === "hosting" || t === "datacenter" || t === "isp_proxy" ? "red" : t ? "amber" : "grey");
+
 // ---------- verdicts ----------
 const L3_TYPE = {
   residential: "住宅宽带", isp: "住宅宽带", business: "商业宽带",
@@ -372,11 +443,22 @@ module.exports = async function handler(req, res) {
   const pdb = pdbRec ? { name: str(pdbRec.name), infoType: str(pdbRec.info_type), prefixes4: num(pdbRec.info_prefixes4), scope: str(pdbRec.info_scope) } : null;
   const layers = buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw });
 
+  // ---- plain-language per-source summaries (chip + one sentence) ----
+  const l3Score = num(l3Risk?.score);
+  const l3TypeZh = l3r ? L3_TYPE[str(l3r.type)] || str(l3r.type) : null;
+  const pcT = pc?.type ? PC_TYPE[pc.type] : null;
+  // ipapi.is returns company as an object on some egresses, a bare string on others
+  const isComp = rec(isRaw?.company);
+  const isCompName = str(isRaw?.company) || str(isComp?.name);
+  const isTypeZh = isComp?.type ? IS_TYPE[isComp.type] : null;
+  const rdapYear = rdapEvent ? String(rdapEvent.eventDate).slice(0, 4) : null;
+
   const body = JSON.stringify({
     ip,
     queriedAt: new Date().toISOString(),
     degraded: !(l3r && scamScore !== null && pc),
     scores: { purity, risk, lowShare },
+    factors: buildFactors({ scamFactors, pc, ipApi, isRaw, l3Flags, l3Type: str(l3r?.type) }),
     residential: verdict,
     scenes: scenes(verdict, risk, l3Flags),
     blacklist: { hits: blacklistHits, lists: scamLists },
@@ -398,14 +480,30 @@ module.exports = async function handler(req, res) {
       registered: gRegistered, rpki: str(l3Net?.rpki),
     },
     sources: [
-      { id: "layer3", name: "layer3intel", ok: !!l3r, score: num(l3Risk?.score), main: l3r ? `${L3_TYPE[str(l3r.type)] || l3r.type}` : null, note: l3Risk ? `Risk ${l3Risk.score} · ${l3Risk.level || ""}` : null, group: "risk" },
-      { id: "scam", name: "Scamalytics", ok: scamScore !== null, score: scamScore, main: scamScore !== null ? `欺诈分 ${scamScore}` : null, note: scamLevel ? `Fraud Risk ${scamLevel}` : null, group: "risk", factors: scamFactors },
-      { id: "proxycheck", name: "proxycheck", ok: !!pc, score: num(pc?.risk), main: pc ? `risk ${pc.risk}` : null, note: pc ? `${pc.type || ""}${pc.proxy === "yes" ? " · 代理" : ""}` : null, group: "risk" },
-      { id: "ipapi", name: "ip-api", ok: !!ipApi, score: null, main: ipApi ? (ipApi.hosting ? "托管标记" : "无托管标记") : null, note: ipApi ? (ipApi.proxy ? "代理标记" : "无代理标记") : null, group: "type" },
-      { id: "ipapiis", name: "ipapi.is", ok: !!rec(isRaw)?.company, score: null, main: rec(isRaw)?.company ? str(isRaw.company.name) : null, note: rec(isRaw)?.asn ? str(isRaw.asn) : null, group: "type" },
-      { id: "cleantalk", name: "CleanTalk", ok: !!ct, score: null, main: ct ? str(ct.country_name) || str(ct.country_code) : null, note: ct ? "地理交叉校验" : null, group: "type" },
-      { id: "rdap", name: "RDAP", ok: !!rdap, score: null, main: rdap ? str(rdap.name) : null, note: rdap ? [str(rdap.country), rdapEvent ? `注册 ${String(rdapEvent.eventDate).slice(0, 10)}` : null].filter(Boolean).join(" · ") : null, group: "reg" },
-      { id: "ripe", name: "RIPEstat", ok: !!ripeData, score: null, main: ripeData?.prefix ? str(ripeData.prefix) : null, note: Array.isArray(ripeData?.asns) && ripeData.asns.length ? `源 ASN ${ripeData.asns.join(", ")}` : null, group: "reg" },
+      { id: "layer3", name: "layer3intel", ok: !!l3r, score: l3Score, group: "risk",
+        chip: l3Score !== null ? levelChip(l3Score) : l3TypeZh ? { label: l3TypeZh, tone: l3TypeTone(str(l3r.type)) } : { label: "无评分", tone: "grey" },
+        say: l3r ? [l3Score !== null ? `风险分 ${l3Score}，${levelWord(l3Score)}` : null, l3TypeZh ? `它把这个 IP 归为「${l3TypeZh}」` : null].filter(Boolean).join("；") || "只返回了基础信息" : null },
+      { id: "scam", name: "Scamalytics", ok: scamScore !== null, score: scamScore, group: "risk",
+        chip: scamScore !== null ? levelChip(scamScore) : { label: "无评分", tone: "grey" },
+        say: scamScore !== null ? `欺诈风险 ${scamScore} 分，${SCAM_LEVEL_ZH[scamLevel] || levelWord(scamScore)}` : null },
+      { id: "proxycheck", name: "proxycheck", ok: !!pc, score: num(pc?.risk), group: "risk",
+        chip: pcT ? { label: pcT.label, tone: pcT.tone } : (num(pc?.risk) !== null ? levelChip(pc.risk) : { label: "无数据", tone: "grey" }),
+        say: pc ? [num(pc.risk) !== null ? `风险分 ${pc.risk}` : null, pcT ? `认为这是${pcT.sentence}` : null, pc.proxy === "yes" ? "并标记为代理" : "没标代理"].filter(Boolean).join("，") : null },
+      { id: "ipapi", name: "ip-api", ok: !!ipApi, score: null, group: "type",
+        chip: ipApi ? (ipApi.hosting ? { label: "机房", tone: "red" } : ipApi.proxy ? { label: "代理", tone: "red" } : ipApi.mobile ? { label: "移动网络", tone: "amber" } : { label: "普通网络", tone: "grey" }) : { label: "无数据", tone: "grey" },
+        say: ipApi ? [ipApi.hosting ? "标记为机房托管" : "没标机房托管", ipApi.proxy ? "标记为代理" : "没标代理", ipApi.mobile ? "属于移动网络" : null].filter(Boolean).join("，") : null },
+      { id: "ipapiis", name: "ipapi.is", ok: !!(isCompName || isComp), score: null, group: "type",
+        chip: isTypeZh ? { label: isTypeZh[0], tone: isTypeZh[1] } : { label: "运营方", tone: "grey" },
+        say: isCompName ? `登记的运营方是 ${isCompName}${isTypeZh ? `，类型是${isTypeZh[0]}` : ""}` : isComp ? "未给出运营方名称与类型" : null },
+      { id: "cleantalk", name: "CleanTalk", ok: !!ct, score: null, group: "type",
+        chip: { label: "归属校验", tone: "grey" },
+        say: ct ? `归属地校验：它说这个 IP 在${COUNTRY_ZH[str(ct.country_code)] || str(ct.country_name) || str(ct.country_code) || "未知地区"}` : null },
+      { id: "rdap", name: "RDAP", ok: !!rdap, score: null, group: "reg",
+        chip: { label: "注册信息", tone: "grey" },
+        say: rdap ? `注册信息：${str(rdap.name) || "未具名网络"}${rdapYear ? `，${rdapYear} 年注册${Number(rdapYear) <= 2005 ? "的老网段" : ""}` : ""}${str(rdap.country) ? `，注册国家 ${str(rdap.country)}` : ""}` : null },
+      { id: "ripe", name: "RIPEstat", ok: !!ripeData, score: null, group: "reg",
+        chip: { label: "BGP 宣告", tone: "grey" },
+        say: ripeData?.prefix ? `这个 IP 所在的宣告网段是 ${ripeData.prefix}${Array.isArray(ripeData.asns) && ripeData.asns.length ? `，由 ${ripeData.asns.map((a) => "AS" + a).join("、")} 宣告` : ""}` : null },
     ],
     layer3: l3r ? {
       type: str(l3r.type), riskReasons: Array.isArray(l3Risk?.reasons) ? l3Risk.reasons : [],

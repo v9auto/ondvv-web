@@ -109,7 +109,6 @@ button{font-family:inherit}
 .k-bottom{margin-top:auto;padding-top:12px;font-size:12.5px;line-height:1.6;color:var(--ink-dim)}
 .k-bottom b{color:var(--ink);font-weight:700}
 .k-bottom .org{font-size:13px;font-weight:600;color:var(--ink)}
-.k-bottom .ev1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .k-bottom .sub{font-size:11.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
 /* compact red-needle gauge */
 .gauge{position:relative;height:34px;margin-top:12px}
@@ -304,9 +303,9 @@ button{font-family:inherit}
           <span class="ndot l" aria-hidden="true"></span><span class="ndot r" aria-hidden="true"></span>
           <div class="k-top"><span class="k-label">家宽判定</span></div>
           <div class="k-value verdict" id="v-resi">—</div>
+          <ul class="evlist" id="kpi-ev"></ul>
           <div class="k-bottom">
             <div class="org" id="v-org"></div>
-            <div class="ev1" id="v-ev-first"></div>
           </div>
         </article>
 
@@ -366,8 +365,6 @@ button{font-family:inherit}
       <div id="basic-rows"></div>
       <div class="subhead">LAYER3 细节</div>
       <div id="l3-rows"></div>
-      <div class="subhead">判定证据</div>
-      <ul class="evlist" id="ev-list"></ul>
       <div class="prow">
         <div class="meta"><span class="k">低风险源占比</span><span class="v" id="p-low">—</span></div>
         <div class="ptrack"><div class="pfill" id="p-fill"></div></div>
@@ -396,9 +393,9 @@ function riskTone(score) { return score === null || score === undefined ? "#cbb4
 const TONE = { green: "var(--ok)", red: "var(--bad)", amber: "var(--warn)", grey: "var(--grey)" };
 function srow(k, v, sans) { return `<div class="srow"><span class="k">${esc(k)}</span><span class="v${sans ? " sans" : ""}">${esc(v)}</span></div>`; }
 
-const LAYER_NAMES = [["RDAP 注册", "REGISTRY"], ["RIPEstat BGP 宣告", "BGP"], ["PeeringDB 自报", "PEERINGDB"], ["rDNS 反解", "PTR"], ["商业库共识", "CONSENSUS"]];
+const LAYER_NAMES = [["RDAP 注册", "REGISTRY"], ["RIPEstat BGP 宣告", "BGP"], ["PeeringDB 自报", "PEERINGDB"], ["rDNS 反解", "DNS"], ["商业库共识", "CONSENSUS"]];
 const BASIC_FIELDS = ["被查 IP", "国家", "地区", "城市", "时区", "ISP / 组织", "ASN", "网段前缀", "rDNS 反解", "主机名", "注册日期", "RPKI 状态"];
-const SIG = { resi: ["住宅向", "resi"], host: ["机房向", "host"], neutral: ["中性", ""], na: ["无数据", ""] };
+const SIG = { resi: ["像住宅", "resi"], host: ["像机房", "host"], neutral: ["看不出来", ""], na: ["没数据", ""] };
 const SRC_PLACEHOLDERS = [["layer3intel", "risk"], ["Scamalytics", "risk"], ["proxycheck", "risk"], ["ip-api", "type"], ["ipapi.is", "type"], ["CleanTalk", "type"], ["RDAP", "reg"], ["RIPEstat", "reg"]];
 
 function placeholdersLayers() {
@@ -406,13 +403,12 @@ function placeholdersLayers() {
   badge.querySelector(".cdot2").style.background = "#d8c6b6";
   const bt = $("#layers-badge-t"); bt.textContent = "待查询"; bt.style.color = "";
   $("#layers-table").innerHTML = LAYER_NAMES.map(([n, s]) =>
-    `<div class="lrow"><div class="lname">${n}<span>${s}</span></div><div class="lclaim">—</div><div class="lev">待查询</div><div class="lsig"><span class="sig">无数据</span></div></div>`).join("");
+    `<div class="lrow"><div class="lname">${n}<span>${s}</span></div><div class="lclaim">—</div><div class="lev">待查询</div><div class="lsig"><span class="sig">没数据</span></div></div>`).join("");
   $("#layers-reasons").textContent = "";
 }
 function placeholdersBasic() {
   $("#basic-rows").innerHTML = BASIC_FIELDS.map((k) => srow(k, "—")).join("");
   $("#l3-rows").innerHTML = `<div class="mutedline">待查询</div>`;
-  $("#ev-list").innerHTML = "";
   $("#p-low").textContent = "—"; $("#p-fill").style.width = "0%";
 }
 function placeholders(ip) {
@@ -423,7 +419,7 @@ function placeholders(ip) {
   $("#v-ip").textContent = ip || "—"; $("#v-time").textContent = "—";
   $("#marker").style.opacity = "0";
   $("#v-resi").textContent = "—"; $("#v-resi").style.color = "";
-  $("#v-org").textContent = ""; $("#v-ev-first").textContent = "";
+  $("#v-org").textContent = ""; $("#kpi-ev").innerHTML = "";
   $("#v-sc-ai-icons").className = "sc-icons dim";
   $("#v-sc-stream-icons").className = "sc-icons dim";
   $("#p-black").textContent = "—"; $("#blist").innerHTML = "";
@@ -451,7 +447,7 @@ function renderLayers(L) {
   $("#layers-reasons").textContent = (L.conclusion.reasons || []).join("；");
 }
 
-function renderBasic(b, layer3, evidence, scores) {
+function renderBasic(b, layer3, scores) {
   if (!b) { placeholdersBasic(); return; }
   const vals = [b.ip, b.country, b.region, b.city, b.timezone, b.org, b.asn, b.prefix, b.rdns, b.hostname, b.registered, b.rpki];
   $("#basic-rows").innerHTML = BASIC_FIELDS.map((k, i) => srow(k, vals[i] || "—")).join("");
@@ -469,10 +465,6 @@ function renderBasic(b, layer3, evidence, scores) {
     }
   }
   $("#l3-rows").innerHTML = l3.length ? l3.join("") : `<div class="mutedline">layer3intel 本次未返回</div>`;
-  // full evidence list
-  $("#ev-list").innerHTML = evidence && evidence.length
-    ? evidence.map((e) => `<li>${esc(e)}</li>`).join("")
-    : `<li class="none">无类型证据返回</li>`;
   $("#p-low").textContent = scores.lowShare === null ? "—" : `${scores.lowShare}%`;
   $("#p-fill").style.width = scores.lowShare === null ? "0%" : `${scores.lowShare}%`;
 }
@@ -494,7 +486,7 @@ function renderFactors(factors) {
 function render(d) {
   const { scores, residential: r, scenes, blacklist, geo, sources, layer3 } = d;
   renderLayers(d.layers);
-  renderBasic(d.basic, layer3, r.evidence, scores);
+  renderBasic(d.basic, layer3, scores);
   renderFactors(d.factors);
   // ---- KPI 1 · score ----
   const verdictWord = scores.purity === null ? "无法评分" : scores.purity >= 85 ? "很纯净" : scores.purity >= 65 ? "较纯净" : scores.purity >= 45 ? "有风险" : "很脏";
@@ -508,12 +500,14 @@ function render(d) {
   $("#v-low").textContent = scores.lowShare === null ? "—" : `${scores.lowShare}%`;
   $("#v-ip").textContent = d.ip;
   $("#v-time").textContent = new Date(d.queriedAt).toLocaleString("zh-CN", { hour12: false });
-  // ---- KPI 2 · residential: big word + org + first evidence (full list lives in the right column) ----
+  // ---- KPI 2 · residential: big word + full evidence list in the middle, org at the bottom ----
   const resiEl = $("#v-resi");
   resiEl.textContent = r.label;
   resiEl.style.color = TONE[r.tone] || "";
   $("#v-org").textContent = geo.org || "";
-  $("#v-ev-first").textContent = r.evidence.length ? r.evidence[0] : "";
+  $("#kpi-ev").innerHTML = r.evidence.length
+    ? r.evidence.map((e) => `<li>${esc(e)}</li>`).join("")
+    : `<li class="none">无类型证据返回</li>`;
   // ---- KPI 3 · scenes: no verdict words — icon brightness carries the verdict ----
   const scTone = (v) => ["较友好", "通常可解锁"].includes(v) ? "var(--ok)" : ["易触发风控", "常被识别 / 限制"].includes(v) ? "var(--bad)" : "var(--warn)";
   const icState = (t) => t === "var(--ok)" ? "" : t === "var(--bad)" ? " unlit" : " dim";

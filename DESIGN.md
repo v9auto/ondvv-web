@@ -1,99 +1,74 @@
-# DESIGN.md — ondvv.com
+# DESIGN.md — ondvv.com（2026-12-04 重建版）
 
-Design system for ondvv.com, extracted from the live homepage (`index.html`,
-uwu-style, deployed 2026-11-08). The homepage is the source of truth and is
-**never edited**; every other page (`about / works / log / links`, sharing
-`styles.css`) is built from the tokens below so the whole site reads as one.
+2026-12-04 用户拍板全站重建：根页改为 IP 体检工具，旧深色 CRT 令牌
+（`#030403` / `#ceff1c`）就此退役，本文件是重建后唯一的视觉法。
+旧首页保留在 `index-old.html` 仅作回滚，不再维护。
 
-Method (per the Refero DESIGN.md approach): tokens first, one accent, real
-product restraint — no neon wash, no decorative gradients, no AI-slop chrome.
+视觉法 = 用户提供的订阅 App 截图（冻结规格，逐区照做，不 reinterpret）：
+暖陶土渐变机身、扇形票据卡堆、红色针刻度尺、日历式圆角格、
+浅桃汇总面板、底部毛玻璃栏。色值全部从原图采样，不是估的。
 
-## Colour tokens
+## Colour tokens（采样自参考图）
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg` | `#030403` | Page ground — near-black with a green tint |
-| `--bg-raise` | `#0a0e04` | Raised ground |
-| `--card` | `rgba(10,14,4,.72)` | Card fill over `--bg` (effective `#080b04`) |
-| `--paper` | `#f4ffd6` | Primary text — warm paper white |
-| `--paper-dim` | `#cfd9b2` | Secondary body text |
-| `--muted` | `#8a927a` | Meta labels, dates' neighbours, footer small print |
-| `--acid` | `#ceff1c` | **THE accent** — links, headings, active nav, the one signal colour |
-| `--acid-dim` | `#9dc400` | Dim acid — log dates, quiet accents |
-| `--line` | `rgba(206,255,28,.22)` | Hairline borders on dark (replaces shadows) |
-| `--line-soft` | `rgba(255,255,255,.14)` | Secondary hairlines, dashed separators |
+| `--terra-deep` | `#7e3f27` | 渐变顶（标题区） |
+| `--terra` | `#99533a` | 渐变上段 |
+| `--terra-mid` | `#ca826a` | 渐变中段（扇形卡背后） |
+| `--terra-soft` | `#de9981` | 渐变下段（刻度尺区） |
+| `--cream` | `#f9efe9` | 票据卡面 |
+| `--panel-1` | `#ffe3d3` | 汇总面板渐变起 |
+| `--panel-2` | `#ffd7c5` | 汇总面板渐变止 |
+| `--ink` | `#2b1a12` | 主文字（深棕） |
+| `--ink-dim` | `#8a6a58` | 次文字 |
+| `--needle` | `#d93a2b` | 刻度尺红针、全页唯一强调 |
+| `--pill` | `#dde0f2` | 药丸（浅紫蓝） |
+| `--royal` | `#394b9d` | 深蓝卡（家宽判定） |
+| `--pale` | `#f0f4f9` | 浅卡（场景可用） |
+| `--track` | `#f4f0ec` | 斜纹轨道底 |
+| `--ok` | `#3e9e5f` | 语义：正常 |
+| `--warn` | `#d9932c` | 语义：注意 |
+| `--bad` | `#cf3a30` | 语义：异常 |
+| `--info` | `#7d94b8` | 语义：信息 |
 
-Rules: `--acid` is the only saturated colour on any page. Body text is always
-`--paper` / `--paper-dim`; `--muted` is for small meta text only. No gradients
-except the homepage's own (which stays untouched); separation is by hairline,
-never by shadow.
+扇形背卡粉彩（原图实有）：`#f6e3dc` 粉 / `#dfe9f2` 蓝 / `#f3edd7` 奶黄 / `#eef4f2` 薄荷。
 
-## Contrast (WCAG, computed 2026-11-30)
+## Shape & type
 
-All pairings used by `styles.css`, verified programmatically — body text
-floor is 4.5:1, and every pairing in use clears it:
-
-| Pairing | Ratio |
-|---|---|
-| paper on bg | 19.68:1 |
-| paper on card | 18.98:1 |
-| paper-dim on bg | 13.91:1 |
-| paper-dim on card | 13.42:1 |
-| muted on bg | 6.33:1 |
-| muted on card | 6.11:1 |
-| acid on bg | 17.55:1 |
-| acid-dim on bg | 10.10:1 |
-| white on bg | 20.54:1 |
-
-## Typography
-
-| Role | Font | Notes |
-|---|---|---|
-| Display / headings | `"Noto Sans SC"` 900 | Page titles `clamp(40px,7vw,64px)`, line-height 1.05 |
-| Body | `"Noto Sans SC"` 400/500/700 | 16px base, line-height 1.8–1.9 |
-| Mono / meta | `"IBM Plex Mono"` 400/500/600 | Eyebrows, nav meta, dates, tags, footer; letter-spacing .14–.28em for labels |
-
-Same two Google Fonts as the homepage, same weights. Mono is for labels and
-data, never for body copy.
-
-## Spacing & shape
-
-- Base unit 4px; content wrap **980px** (the homepage's `.main-inner` width).
-- Section gap ≈ 30px (hairline divider), card padding 22px, card gap 16px.
-- Radius: cards and panels are **square (0)** — matching the homepage's
-  cards. Nothing on the site exceeds 12px; the only round element is the
-  footer status dot.
-- Borders: 1px hairlines (`--line` / `--line-soft`), dashed for in-card
-  separators. Cards carry the homepage's signature: a 28×2px acid tick at
-  the top-left corner.
+- 机身：普通网站横版构图，内容铺满视口宽度（见 Layout 一节）。
+  参考图只定风格与质感，不定版式形态——不是手机 App 的等比放大。
+- 圆角：票据卡 22px、汇总面板 28px、格子 16px、药丸/底栏 full。
+- 票据卡带左右半圆缺口 + 中部虚线打孔线（原图标志件，不许省）。
+- 字体：Noto Sans SC（400/500/700/900），数字 tabular；大数字 44px/900。
+- 阴影只给扇形卡堆与底栏（原图本身就是软阴影语言）；其余靠明度段差。
 
 ## Components
 
-- **Navbar** (navbar.gallery pattern — slim static bar): sticky, `--bg` at
-  88% + blur, hairline bottom border. Left: `◆ ONDVV .COM` wordmark linking
-  to `index.html`. Right: 首页 / 关于 / 作品 / 日志 / 链接. The current page is
-  acid with a 2px acid underline (`aria-current="page"`). On ≤760px it stacks:
-  wordmark row, then a wrapped link row.
-- **Footer** (footer.design pattern): three columns — 站点 (the five pages),
-  外部 (X, GitHub, vov.cat, 邮箱), 状态 (`STATUS — ONLINE` + the site's
-  disclaimer) — then a mono status line, a giant `ONDVV` wordmark in acid at
-  13% opacity, and the © line carried over from the homepage:
-  “© 2026 ONDVV.COM — All things belong to dreams & packets”.
-- **Cards**: `--card` fill, `--line` border, acid corner tick, mono section
-  heading (`01 / 简介 INTRO` style, acid with muted English suffix).
-- **CTA cards**: black fill, hairline border, acid arrow; hover raises the
-  border to full acid — the homepage's `.cta` behaviour.
-- **Log entries**: mono acid-dim date column (118px) + title + one-line note,
-  dashed hairline separators, reverse chronological.
+- **扇形卡堆**：4 张票据卡（纯净度/家宽/风险/归属），正卡直立，背卡以
+  -14°/-7°/+8° 扇开、粉彩底；点背卡转正，450ms ease-out。
+- **刻度尺**：0–100 细刻度 + 每 10 标数，红针从卡堆底部垂下指到综合分。
+- **汇总面板**：浅桃面板压住渐变区下沿；大结论数字 + 药丸行
+  （左药丸 + 斜纹轨道右对齐百分比）+ 深蓝/浅色双卡。
+- **数据源格**：面板内白色圆角块，4 列圆角格 = 日历格语言，
+  一格一源：名 + 值 + 语义色点。
+- **毛玻璃模式栏**：backdrop blur；左分段（全部/纯净度/家宽），
+  右独立圆形查询钮。桌面端是在流内的 sticky 顶部工具条（永不压内容），
+  移动端回落为底部 fixed 悬浮栏。
 
-## Do / Don't
+## Layout（2026-12-04 用户反馈定版）
 
-- DO reuse the homepage's own words before writing new copy; the site speaks
-  Chinese first, mono English only as labels.
-- DO keep every page one click from 首页, and 首页 one click from every page.
-- DON'T add a second accent colour, decorative gradients, drop shadows, or
-  rounded "SaaS" cards.
-- DON'T touch `index.html` — new pages link to it; it never links back by
-  being edited (the navbar wordmark and 首页 item do the wayfinding).
-- DON'T publish private infrastructure (no IPs, panels, or node details) —
-  public projects and public links only.
+- 桌面（≥1024px）全宽构图：顶部横幅一条线（标题 + 查询框 + 圆钮），
+  其下毛玻璃工具条；主体两栏——左栏 470px 放扇形卡堆 + 刻度尺
+  （sticky 跟随），右栏依次放汇总面板与数据源大板。
+- 数据源格像参考图日历那样把整块板铺满：4 列宽格、格高 ≥118px，
+  每格有呼吸空间，不许缩成手机格等比放大。
+- 各区按桌面页面的比例占位：强（卡堆）/ 中（汇总面板）/ 静（口径注），
+  宽屏不许出现居中窄列 + 两侧死白。
+- 移动端（<1024px）同一套块纵向堆叠，底栏 fixed 悬浮，页面底留白避让。
+
+## 口径（页面必须明示）
+
+综合分 = 纯净度 = 100 − 风险分；风险分是 layer3intel / Scamalytics /
+proxycheck 三家风险信号的加权均值（权重 3/3/2），只按实际返回的源归一。
+纯净度与家宽判定是两套口径，不可直接比较。场景可用是基于类型与风险
+信号的经验判定，不是实测。

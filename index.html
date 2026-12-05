@@ -843,13 +843,13 @@ function collectSignals(){
     var b=S.api;
     /* 一致性核对：某来源自己的说法明确否认这一项时，不把它算进 factor 的支持方 */
     var sayMap={};
-    (b.sources||[]).forEach(function(s){ if(s && s.ok) sayMap[s.name]=String(s.say||""); });
+    (b.sources||[]).forEach(function(s){ if(s && s.ok){ var t=String(s.say||""); if(s.name) sayMap[s.name]=t; if(s.id) sayMap[s.id]=t; } });
     var denies=function(name,label){
       var s=sayMap[name]||"";
       if(!s || !negSay(s)) return false;
       if(/网络类型/.test(label)) return false;
       if(/机房|托管/.test(label)) return /机房|托管/.test(s);
-      if(/住宅代理/.test(label)) return /住宅代理/.test(s);
+      if(/住宅代理/.test(label)) return /住宅代理/.test(s) || /proxy=no/i.test(s) || /未标记代理|没标代理|未标记机房/.test(s);
       if(/代理/.test(label)) return /代理/.test(s) || /proxy=no/i.test(s);
       if(/VPN|匿名/.test(label)) return /VPN|匿名/i.test(s);
       if(/Tor/.test(label)) return /Tor/i.test(s);

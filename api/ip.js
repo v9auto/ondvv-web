@@ -1,23 +1,20 @@
-/**
- * GET /api/ip?ip=<IPv4|IPv6>
- *
- * 重做后的数据层：只保留可以核对来源的检测项。
- *  - proxycheck.io  代理 / VPN / Tor 标记与风险分（免费层无需 key，可选 PROXYCHECK_KEY 提高额度）
- *  - ip-api.com     机房 / 代理 / 移动标记（免费层仅 HTTP，服务端调用不受混合内容限制）
- *  - RDAP           注册事实（RIR 官方）
- *  - RIPEstat       BGP 宣告前缀与 ASN
- *  - PeeringDB      运营方自报的网络类型
- *  - DoH            rDNS 反解
- *  - ipwho.is       地理 / ISP / ASN / 时区
- *
- * 不再做的事：
- *  - 不合成「纯净度总分」（各来源口径不同，合成后不可复算）
- *  - 不做「五层对质」四档结论
- *  - 不查询 DNSBL 黑名单（Spamhaus 等禁止经公共解析器查询，且用途与通用封禁不同）
- */
+/* ============================================================
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.0
+   目标：只取可核实的字段，把「是哪一类网络」与「有没有风险」分开取证，
+        并输出归一化证据（evidence/votes/facts/coverage），由前端算分。
+   兼容：仍然输出 factors / sources(say) / blacklist / geo / basic，
+        只把前端换成旧版也不会坏。
+   无密钥来源（默认启用）：proxycheck.io、ip-api、ipapi.is、ipwho.is、ip.sb、
+        RDAP（RIR 注册库）、RIPEstat（BGP / ASN / RPKI）、PeeringDB、rDNS(DoH)
+   需密钥来源（配置环境变量才启用，未配置自动跳过并在 notes 说明）：
+        IPinfo、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
+   IPv4 / IPv6 均支持。
+   ============================================================ */
 
-const UA = 'ondvv-ipcheck/2.0 (+https://ondvv.com)';
+const UA = 'ondvv-ipcheck/3.0 (+https://ondvv.com)';
+const V = '3.0';
 
+/* ---------------- 输入校验 ---------------- */
 function isIPv4(s) {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(p => {
     const n = Number(p);
@@ -25,21 +22,28 @@ function isIPv4(s) {
   });
 }
 function isIPv6(s) {
-  return /^[0-9a-fA-F:]+$/.test(s) && s.includes(':') && s.split(':').length <= 9;
+  if (!/^[0-9a-fA-F:]+$/.test(s) || s.indexOf(':') < 0) return false;
+  const head = s.split('::');
+  if (head.length > 2) return false;
+  const parts = s.split(':');
+  if (head.length === 1 && parts.length !== 8) return false;
+  return parts.every(p => p === '' || /^[0-9a-fA-F]{1,4}$/.test(p));
 }
 function isPrivate(s) {
   if (isIPv4(s)) {
-    const p = s.split('.').map(Number);
-    if (p[0] === 10 || p[0] === 127 || p[0] === 0) return true;
-    if (p[0] === 169 && p[1] === 254) return true;
-    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
-    if (p[0] === 192 && p[1] === 168) return true;
-    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
-    if (p[0] >= 224) return true;
+    const [a, b] = s.split('.').map(Number);
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 169 && b === 254) return true;
+    if (a >= 224) return true;
     return false;
   }
   const l = s.toLowerCase();
-  return l === '::1' || l === '::' || /^f[cd]/.test(l) || /^fe80/.test(l);
+  if (l === '::1' || l === '::') return true;
+  if (/^f[cd]/.test(l)) return true;          /* fc00::/7 唯一本地地址 */
+  if (/^fe80/.test(l)) return true;           /* 链路本地 */
+  return false;
 }
 function ptrName(ip) {
   if (isIPv4(ip)) return ip.split('.').reverse().join('.') + '.in-addr.arpa';
@@ -48,229 +52,635 @@ function ptrName(ip) {
   const tail = parts[1] ? parts[1].split(':') : [];
   const fill = 8 - head.length - tail.length;
   const full = head.concat(Array(Math.max(0, fill)).fill('0'), tail);
-  return full.map(h => { h = h || '0'; while (h.length < 4) h = '0' + h; return h; })
-             .join('').split('').reverse().join('.') + '.ip6.arpa';
+  return full.map(h => h.padStart(4, '0')).reverse().join('').split('').reverse().join('.') + '.ip6.arpa';
 }
 
-async function getJSON(url, ms = 9000, headers = {}) {
+/* ---------------- HTTP ---------------- */
+async function getJSON(url, ms = 6500, headers = {}) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': UA, ...headers } });
+    const r = await fetch(url, {
+      signal: ctl.signal,
+      headers: Object.assign({ 'user-agent': UA, accept: 'application/json' }, headers)
+    });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
+    const txt = await r.text();
+    try { return JSON.parse(txt); } catch (e) { throw new Error('返回非 JSON'); }
   } finally { clearTimeout(t); }
 }
 
-async function proxycheck(ip) {
-  const key = process.env.PROXYCHECK_KEY ? `&key=${encodeURIComponent(process.env.PROXYCHECK_KEY)}` : '';
-  const d = await getJSON(`https://proxycheck.io/v2/${encodeURIComponent(ip)}?vpn=1&asn=1&risk=1${key}`, 9000);
-  if (!d || d.status !== 'ok') throw new Error(d && d.message ? d.message : 'status ' + (d && d.status));
-  const rec = d[ip];
-  if (!rec) throw new Error('no record');
-  return rec;
+/* ---------------- 无密钥来源 ---------------- */
+
+/* proxycheck.io：代理 / VPN / Tor 标记 + 类型 + 风险分（0–100）
+   注意：type=Residential 只说明「这段地址属于住宅宽带」，不等于「住宅代理」。 */
+async function s_proxycheck(ip, key) {
+  const d = await getJSON('https://proxycheck.io/v2/' + encodeURIComponent(ip) +
+    '?vpn=1&asn=1&risk=1' + (key ? '&key=' + encodeURIComponent(key) : ''), 9000);
+  if (!d || d.status !== 'ok') throw new Error('状态 ' + ((d && d.status) || '未知'));
+  const r = d[ip] || {};
+  const type = String(r.type || '');
+  const isProxy = String(r.proxy || '').toLowerCase() === 'yes';
+  const risk = (r.risk == null ? null : Number(r.risk));
+  const ev = [];
+  if (isProxy) ev.push({ k: 'proxy', txt: 'proxy=yes，标记为代理', grade: 'C' });
+  if (/vpn/i.test(type)) ev.push({ k: 'vpn', txt: 'type=' + type + '，标记为 VPN', grade: 'C' });
+  if (/tor/i.test(type)) ev.push({ k: 'tor', txt: 'type=' + type + '，标记为 Tor 出口', grade: 'C' });
+  if (/hosting|datacenter|server/i.test(type)) ev.push({ k: 'hosting', txt: 'type=' + type + '，标记为机房 / 托管', grade: 'C' });
+  if (/residential/i.test(type)) ev.push({ k: 'residential', txt: 'type=Residential：该段属于住宅宽带用户线路', grade: 'C' });
+  else if (/^isp$/i.test(type)) ev.push({ k: 'residential', txt: 'type=ISP：该段属于 ISP 用户线路', grade: 'C' });
+  if (/business|commercial/i.test(type)) ev.push({ k: 'business', txt: 'type=' + type + '，属于企业网段', grade: 'C' });
+  if (/mobile|cellular/i.test(type)) ev.push({ k: 'mobile', txt: 'type=' + type + '，属于移动网络', grade: 'C' });
+  return {
+    id: 'proxycheck', name: 'proxycheck.io', group: 'type', keyless: true,
+    say: (isProxy ? 'proxy=yes，标记为代理' : 'proxy=no，未标记代理') +
+         '；类型 ' + (type || '未知') + (risk != null ? '；风险分 ' + risk : ''),
+    score: risk,
+    fields: {
+      proxy: isProxy ? 'yes' : 'no', type: type || null, risk,
+      provider: r.provider || null, isp: r.isp || null, org: r.organisation || null,
+      asn: r.asn || null, range: r.range || null, last_seen: r['last seen'] || null,
+      detection_engines: r.detections != null ? r.detections : null
+    },
+    ev, vote: { v: isProxy },
+    risk: { name: 'proxycheck.io', score: risk, say: '风险分 ' + (risk == null ? '—' : risk) + '/100（自有情报 + 众包，口径不公开）' },
+    facts: { proxycheckType: type || null }
+  };
 }
-async function ipapi(ip) {
-  const f = 'status,message,country,countryCode,region,regionName,city,timezone,isp,org,as,asname,mobile,proxy,hosting,query';
-  const d = await getJSON(`http://ip-api.com/json/${ip}?fields=${f}`, 12000);
-  if (!d || d.status !== 'success') throw new Error(d && d.message ? d.message : 'status ' + (d && d.status));
-  return d;
+
+/* ip-api 免费版：代理 / 机房 / 移动布尔标记 + ISP / ASN / 地理（非商业免费，45 次/分钟） */
+async function s_ipapi(ip) {
+  const f = 'status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting,query';
+  const d = await getJSON('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=' + f, 7000);
+  if (!d || d.status !== 'success') throw new Error(d && d.message ? d.message : '查询失败');
+  const ev = [];
+  if (d.proxy) ev.push({ k: 'proxy', txt: 'proxy=true，标记为代理', grade: 'C' });
+  if (d.hosting) ev.push({ k: 'hosting', txt: 'hosting=true，标记为机房 / 托管', grade: 'C' });
+  if (d.mobile) ev.push({ k: 'mobile', txt: 'mobile=true，属于移动网络', grade: 'C' });
+  const neg = [];
+  if (!d.proxy) neg.push('未标记代理');
+  if (!d.hosting) neg.push('未标记机房托管');
+  if (!d.mobile) neg.push('不是移动网络');
+  return {
+    id: 'ipapi', name: 'ip-api', group: 'type', keyless: true,
+    say: neg.join('，') + (d.isp ? '；ISP ' + d.isp : '') + (d.as ? '；' + d.as : ''),
+    score: null,
+    fields: {
+      proxy: !!d.proxy, hosting: !!d.hosting, mobile: !!d.mobile,
+      isp: d.isp || null, org: d.org || null, as: d.as || null, asname: d.asname || null,
+      reverse: d.reverse || null, country: d.country || null, countryCode: d.countryCode || null,
+      region: d.regionName || null, city: d.city || null, timezone: d.timezone || null,
+      lat: d.lat != null ? d.lat : null, lon: d.lon != null ? d.lon : null
+    },
+    ev, vote: { v: !!d.proxy },
+    geo: {
+      country: d.countryCode || null, countryName: d.country || null, region: d.regionName || null,
+      city: d.city || null, timezone: d.timezone || null, org: d.isp || d.org || null,
+      asn: d.as ? String(d.as).split(' ')[0] : null, lat: d.lat, lon: d.lon
+    }
+  };
 }
-async function rdap(ip) {
-  return getJSON('https://rdap.org/ip/' + ip, 12000);
+
+/* ipapi.is：机房 / 代理 / VPN / Tor / 滥用 / 移动 / Anycast + ASN 类型 + ASN 滥用分 */
+async function s_ipapis(ip, key) {
+  const d = await getJSON('https://api.ipapi.is/?q=' + encodeURIComponent(ip) + (key ? '&key=' + encodeURIComponent(key) : ''), 9000);
+  if (!d || d.error) throw new Error((d && d.error) || '查询失败');
+  const ev = [];
+  if (d.is_datacenter) ev.push({ k: 'hosting', txt: 'is_datacenter=true，属于数据中心 / 机房', grade: 'B' });
+  if (d.is_proxy) ev.push({ k: 'proxy', txt: 'is_proxy=true，标记为代理', grade: 'B' });
+  if (d.is_vpn) ev.push({ k: 'vpn', txt: 'is_vpn=true，标记为 VPN', grade: 'B' });
+  if (d.is_tor) ev.push({ k: 'tor', txt: 'is_tor=true，标记为 Tor 出口', grade: 'B' });
+  if (d.is_abuser) ev.push({ k: 'proxy', txt: 'is_abuser=true，该地址有滥用记录', grade: 'B' });
+  if (d.is_mobile) ev.push({ k: 'mobile', txt: 'is_mobile=true，属于移动网络', grade: 'B' });
+  const comp = d.company || {}, asn = d.asn || {}, loc = d.location || {};
+  const ct = String(comp.type || '');
+  if (ct && !d.is_datacenter && !d.is_proxy && !d.is_vpn && !d.is_tor) {
+    if (/isp/i.test(ct)) ev.push({ k: 'residential', txt: 'company.type=isp：运营方是宽带运营商', grade: 'C' });
+    else if (/hosting/i.test(ct)) ev.push({ k: 'hosting', txt: 'company.type=' + ct, grade: 'C' });
+  }
+  const abuserRaw = asn.abuser_score != null ? String(asn.abuser_score) : null;
+  const abuserNum = abuserRaw ? Number(String(abuserRaw).split(' ')[0]) : null;
+  const riskArr = [];
+  if (abuserNum != null && !isNaN(abuserNum)) {
+    riskArr.push({
+      name: 'ipapi.is ASN 滥用分',
+      score: Math.max(0, Math.min(100, Math.round(abuserNum * 100))),
+      say: 'ASN 滥用评分 ' + abuserRaw + '（原始 0–1，本页 ×100 后与其它 0–100 风险分并列）'
+    });
+  }
+  return {
+    id: 'ipapis', name: 'ipapi.is', group: 'type', keyless: !key,
+    say: '机房 ' + (d.is_datacenter ? '是' : '否') + '；代理 ' + (d.is_proxy ? '是' : '否') +
+         '；VPN ' + (d.is_vpn ? '是' : '否') + '；Tor ' + (d.is_tor ? '是' : '否') +
+         '；移动 ' + (d.is_mobile ? '是' : '否') + (asn.org ? '；AS' + (asn.asn || '') + ' ' + asn.org : ''),
+    score: riskArr.length ? riskArr[0].score : null,
+    fields: {
+      is_datacenter: !!d.is_datacenter, is_proxy: !!d.is_proxy, is_vpn: !!d.is_vpn,
+      is_tor: !!d.is_tor, is_abuser: !!d.is_abuser, is_mobile: !!d.is_mobile, is_anycast: !!d.is_anycast,
+      asn: asn.asn || null, asn_org: asn.org || null, asn_type: asn.type || null,
+      asn_abuser_score: abuserRaw, asn_netname: asn.netname || null,
+      company: comp.name || null, company_type: ct || null, company_abuser_score: comp.abuser_score != null ? String(comp.abuser_score) : null,
+      country: loc.country || null, country_code: loc.country_code || null, city: loc.city || null,
+      timezone: loc.timezone || null, rir: d.rir || null
+    },
+    ev, vote: { v: !!(d.is_proxy || d.is_vpn || d.is_tor) },
+    risks: riskArr,
+    facts: { asnType: asn.type || null, usage: null, datacenter: !!d.is_datacenter, anycast: !!d.is_anycast, abuser: !!d.is_abuser },
+    geo: {
+      country: loc.country_code || null, countryName: loc.country || null, city: loc.city || null,
+      timezone: loc.timezone || null, org: asn.org || null, asn: asn.asn ? 'AS' + asn.asn : null
+    }
+  };
 }
-async function ripeNet(ip) {
+
+/* ipwho.is：地理 / ASN / 运营商交叉（无密钥） */
+async function s_ipwho(ip) {
+  const d = await getJSON('https://ipwho.is/' + encodeURIComponent(ip), 9000);
+  if (!d || d.success === false) throw new Error((d && d.message) || '查询失败');
+  const c = d.connection || {};
+  return {
+    id: 'who', name: 'ipwho.is', group: 'type', keyless: true,
+    say: (d.country || '未知') + ' / ' + (d.city || '未知') + '；ISP ' + (c.isp || '未知') +
+         (c.asn ? '；AS' + c.asn : '') + (d.timezone && d.timezone.id ? '；时区 ' + d.timezone.id : ''),
+    score: null,
+    fields: {
+      country: d.country || null, country_code: d.country_code || null, region: d.region || null,
+      city: d.city || null, isp: c.isp || null, org: c.org || null, asn: c.asn || null,
+      domain: c.domain || null, timezone: d.timezone && d.timezone.id ? d.timezone.id : null
+    },
+    ev: [],
+    geo: {
+      country: d.country_code || null, countryName: d.country || null, region: d.region || null,
+      city: d.city || null, timezone: d.timezone && d.timezone.id ? d.timezone.id : null,
+      org: c.isp || c.org || null, asn: c.asn ? 'AS' + c.asn : null
+    }
+  };
+}
+
+/* ip.sb：地理 / ASN 交叉，原生支持 IPv6 */
+async function s_ipsb(ip) {
+  const d = await getJSON('https://api.ip.sb/geoip/' + encodeURIComponent(ip), 9000);
+  if (!d || d.ip == null) throw new Error('查询失败');
+  return {
+    id: 'ipsb', name: 'ip.sb', group: 'type', keyless: true,
+    say: (d.country || '未知') + ' / ' + (d.city || '未知') + '；组织 ' + (d.organization || d.isp || '未知') +
+         (d.asn ? '；AS' + d.asn : ''),
+    score: null,
+    fields: {
+      country: d.country || null, country_code: d.country_code || null, region: d.region || null,
+      city: d.city || null, isp: d.isp || null, org: d.organization || null, asn: d.asn || null,
+      timezone: d.timezone || null
+    },
+    ev: [],
+    geo: {
+      country: d.country_code || null, countryName: d.country || null, region: d.region || null,
+      city: d.city || null, timezone: d.timezone || null,
+      org: d.organization || d.isp || null, asn: d.asn ? 'AS' + d.asn : null
+    }
+  };
+}
+
+/* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR） */
+async function s_rdap(ip) {
+  const d = await getJSON('https://rdap.org/ip/' + encodeURIComponent(ip), 7500);
+  if (!d || (!d.name && !d.handle && !d.startAddress)) throw new Error('无注册记录');
+  let holder = null;
+  (d.entities || []).forEach(e => {
+    if (holder) return;
+    const v = (e.vcardArray && e.vcardArray[1]) || [];
+    v.forEach(x => {
+      if (x && x[0] === 'fn' && x[3] && !holder) holder = String(x[3]);
+    });
+  });
+  const events = {};
+  (d.events || []).forEach(e => { if (e && e.eventAction) events[e.eventAction] = e.eventDate; });
+  return {
+    id: 'rdap', name: 'RDAP 注册库', group: 'reg', keyless: true,
+    say: '地址块 ' + (d.name || d.handle || '—') + (d.country ? '（' + d.country + '）' : '') +
+         (d.startAddress ? '；范围 ' + d.startAddress + ' – ' + (d.endAddress || '') : '') +
+         (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : ''),
+    score: null,
+    fields: {
+      name: d.name || null, handle: d.handle || null, type: d.type || null, country: d.country || null,
+      startAddress: d.startAddress || null, endAddress: d.endAddress || null,
+      parentHandle: d.parentHandle || null, holder,
+      registration: events.registration || null, lastChanged: events.lastChanged || null,
+      rir: (d.port43 || '').replace('whois.', '') || null
+    },
+    ev: [],
+    facts: { rdapName: d.name || null, rdapCountry: d.country || null, rdapHolder: holder, registered: events.registration || null }
+  };
+}
+
+/* RIPEstat：BGP 宣告 + ASN 概览 + RPKI（RIPE NCC 一手采集） */
+async function s_ripenet(ip) {
   const d = await getJSON('https://stat.ripe.net/data/network-info/data.json?resource=' + encodeURIComponent(ip), 9000);
-  return d && d.data;
+  const data = (d && d.data) || {};
+  if (!data.prefix && !(data.asns || []).length) throw new Error('无 BGP 数据');
+  return {
+    id: 'ripe', name: 'RIPEstat BGP', group: 'reg', keyless: true,
+    say: '已宣告前缀 ' + (data.prefix || '—') + '；起源 AS ' + ((data.asns || []).join(', ') || '—'),
+    score: null,
+    fields: { prefix: data.prefix || null, asns: data.asns || [], source: (d.data && d.data.source) || null },
+    ev: [],
+    facts: { bgpPrefix: data.prefix || null, bgpAsns: data.asns || [] }
+  };
 }
-async function peeringdb(asn) {
+async function s_ripeas(asn) {
+  if (!asn) throw new Error('无 ASN');
+  const d = await getJSON('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + asn, 9000);
+  const data = (d && d.data) || {};
+  return {
+    id: 'ripeas', name: 'RIPEstat AS 概览', group: 'reg', keyless: true,
+    say: 'AS' + asn + ' 持有人：' + (data.holder || '未登记') + (data.announced ? '；宣告前缀 ' + String(data.announced) : ''),
+    score: null,
+    fields: { asn: 'AS' + asn, holder: data.holder || null, announced: data.announced != null ? String(data.announced) : null },
+    ev: [],
+    facts: { asHolder: data.holder || null }
+  };
+}
+async function s_rpki(asn, prefix) {
+  if (!asn || !prefix) throw new Error('无 ASN / 前缀');
+  const d = await getJSON('https://stat.ripe.net/data/rpki-validation/data.json?resource=AS' + asn + '&prefix=' + encodeURIComponent(prefix), 9000);
+  const data = (d && d.data) || {};
+  return {
+    id: 'rpki', name: 'RIPEstat RPKI', group: 'reg', keyless: true,
+    say: 'RPKI 校验状态：' + (data.status || '未知') + (data.validating_roas ? '；匹配 ROA ' + data.validating_roas.length + ' 条' : ''),
+    score: null,
+    fields: { status: data.status || null, roas: (data.validating_roas || []).length, description: data.description || null },
+    ev: [],
+    facts: { rpki: data.status || null }
+  };
+}
+
+/* PeeringDB：运营方在库里的自报网络类型 */
+async function s_pdb(asn) {
+  if (!asn) throw new Error('无 ASN');
   const d = await getJSON('https://www.peeringdb.com/api/net?asn=' + asn, 9000);
-  return d && d.data && d.data[0] ? d.data[0] : null;
+  const n = d && d.data && d.data[0];
+  if (!n) throw new Error('未登记');
+  const ev = [];
+  const it = String(n.info_type || '');
+  if (/cable|dsl|isp|nsp/i.test(it) && !/content/i.test(it)) {
+    ev.push({ k: 'residential', txt: 'PeeringDB 自报类型：' + it + '（消费级宽带 / ISP）', grade: 'B' });
+  } else if (/content/i.test(it)) {
+    ev.push({ k: 'hosting', txt: 'PeeringDB 自报类型：' + it + '（内容 / 托管侧）', grade: 'B' });
+  }
+  return {
+    id: 'pdb', name: 'PeeringDB', group: 'type', keyless: true,
+    say: '自报类型：' + (n.info_type || '未填') + (n.name ? '；网络名 ' + n.name : '') +
+         (n.policy_general ? '；路由策略 ' + n.policy_general : ''),
+    score: null,
+    fields: {
+      name: n.name || null, info_type: n.info_type || null, policy_general: n.policy_general || null,
+      ratio: n.ratio || null, irr_as_set: n.irr_as_set || null, traffic: n.info_traffic || null,
+      looking_glass: n.looking_glass || null, updated: n.updated || null
+    },
+    ev,
+    facts: { pdbType: n.info_type || null },
+    pdb: { info_type: n.info_type || null, name: n.name || null }
+  };
 }
-async function ipwhois(ip) {
-  return getJSON('https://ipwho.is/' + encodeURIComponent(ip) +
-    '?fields=ip,type,success,country,country_code,region,city,timezone,connection', 9000);
-}
-async function ptr(ip) {
+
+/* rDNS：DoH 查 PTR（Cloudflare 主、Google 备） */
+async function s_ptr(ip) {
   const name = ptrName(ip);
   const eps = [
-    'https://dns.google/resolve?name=' + encodeURIComponent(name) + '&type=PTR',
-    'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(name) + '&type=PTR'
+    'https://cloudflare-dns.com/dns-query?name=' + name + '&type=PTR',
+    'https://dns.google/resolve?name=' + name + '&type=PTR'
   ];
-  for (const u of eps) {
+  let last = null;
+  for (const url of eps) {
     try {
-      const d = await getJSON(u, 6000, { accept: 'application/dns-json' });
-      const a = d && d.Answer;
-      if (a && a.length) return String(a[0].data).replace(/\.$/, '');
-      return '';
-    } catch (_) { /* 试下一个 */ }
+      const d = await getJSON(url, 6000, { accept: 'application/dns-json' });
+      const ans = (d && d.Answer) || [];
+      const rec = ans.filter(a => a && (a.type === 12));
+      if (rec.length) return { ptr: String(rec[0].data || '').replace(/\.$/, ''), err: null };
+      if (d && d.Status === 0) return { ptr: null, err: null };  /* 明确无 PTR */
+      last = new Error('DoH Status ' + ((d && d.Status) || '?'));
+    } catch (e) { last = e; }
   }
-  return null;
+  throw (last || new Error('DoH 不可达'));
 }
 
-module.exports = async function handler(req, res) {
-  const ip = String((req.query && req.query.ip) || '').trim().replace(/^\[|\]$/, '');
-  res.setHeader('content-type', 'application/json; charset=utf-8');
-  res.setHeader('cache-control', 'public, max-age=60, stale-while-revalidate=300');
+/* ---------------- 需密钥来源（未配置则跳过） ---------------- */
+async function s_ipinfo(ip, token) {
+  const d = await getJSON('https://ipinfo.io/' + encodeURIComponent(ip) + '/json?token=' + encodeURIComponent(token), 9000);
+  const priv = d.privacy || {};
+  const ev = [];
+  if (priv.vpn) ev.push({ k: 'vpn', txt: 'privacy.is_vpn=true，标记为 VPN', grade: 'B' });
+  if (priv.proxy) ev.push({ k: 'proxy', txt: 'privacy.is_proxy=true，标记为代理', grade: 'B' });
+  if (priv.tor) ev.push({ k: 'tor', txt: 'privacy.is_tor=true，标记为 Tor 出口', grade: 'B' });
+  if (priv.relay) ev.push({ k: 'vpn', txt: 'privacy.is_relay=true，标记为匿名中继', grade: 'B' });
+  if (priv.hosting) ev.push({ k: 'hosting', txt: 'privacy.is_hosting=true，属于托管 / 机房', grade: 'B' });
+  if (priv.service) ev.push({ k: 'vpn', txt: 'privacy.service=' + priv.service, grade: 'B' });
+  const at = d.asn && d.asn.type ? String(d.asn.type) : null;
+  if (at === 'isp') ev.push({ k: 'residential', txt: 'asn.type=isp（ipinfo）', grade: 'B' });
+  else if (at === 'hosting') ev.push({ k: 'hosting', txt: 'asn.type=hosting（ipinfo）', grade: 'B' });
+  else if (at === 'business' || at === 'education' || at === 'government') ev.push({ k: 'business', txt: 'asn.type=' + at + '（ipinfo）', grade: 'B' });
+  return {
+    id: 'ipinfo', name: 'IPinfo', group: 'type', keyless: false,
+    say: 'ASN ' + ((d.org) || '—') + (at ? '；asn.type=' + at : '') +
+         (priv.vpn ? '；隐私：VPN' : '') + (priv.proxy ? '；隐私：代理' : '') + (priv.tor ? '；隐私：Tor' : ''),
+    score: null,
+    fields: {
+      org: d.org || null, asn: (d.asn && d.asn.asn) || null, asn_type: at,
+      asn_name: (d.asn && d.asn.name) || null, asn_domain: (d.asn && d.asn.domain) || null,
+      country: d.country || null, city: d.city || null, timezone: d.timezone || null,
+      privacy: priv, hostname: d.hostname || null
+    },
+    ev,
+    facts: { asnType: at, ipinfoType: at }
+  };
+}
+async function s_abuseipdb(ip, key) {
+  const d = await getJSON('https://api.abuseipdb.com/api/v2/check?ipAddress=' + encodeURIComponent(ip) + '&maxAgeInDays=365', 9000, {
+    key: key, accept: 'application/json'
+  });
+  const r = (d && d.data) || {};
+  const conf = Number(r.abuseConfidenceScore || 0);
+  return {
+    id: 'abuseipdb', name: 'AbuseIPDB', group: 'risk', keyless: false,
+    say: '滥用置信度 ' + conf + '/100；举报 ' + (r.totalReports || 0) + ' 次' +
+         (r.lastReportedAt ? '；最近 ' + r.lastReportedAt : '') + (r.usageType ? '；用途 ' + r.usageType : ''),
+    score: conf,
+    fields: {
+      abuseConfidenceScore: conf, totalReports: r.totalReports || 0, lastReportedAt: r.lastReportedAt || null,
+      usageType: r.usageType || null, isp: r.isp || null, domain: r.domain || null,
+      countryCode: r.countryCode || null, isTor: !!r.isTor, isWhitelisted: r.isWhitelisted
+    },
+    ev: conf >= 50 ? [{ k: 'proxy', txt: 'AbuseIPDB 滥用置信度 ' + conf + '，有较多举报', grade: 'C' }] : [],
+    risk: { name: 'AbuseIPDB', score: conf, say: '滥用置信度 ' + conf + '/100（众包举报）' },
+    facts: { abuse: { confidence: conf, reports: r.totalReports || 0, lastReported: r.lastReportedAt || null, usageType: r.usageType || null }, usage: r.usageType ? mapUsage(r.usageType) : null }
+  };
+}
+async function s_ipqs(ip, key) {
+  const d = await getJSON('https://ipqualityscore.com/api/json/ip/' + encodeURIComponent(key) + '/' + encodeURIComponent(ip) + '?strictness=1', 9000);
+  if (!d || d.success === false) throw new Error((d && d.message) || '查询失败');
+  const ev = [];
+  if (d.proxy) ev.push({ k: 'proxy', txt: 'proxy=true（IPQS）', grade: 'C' });
+  if (d.vpn) ev.push({ k: 'vpn', txt: 'vpn=true（IPQS）', grade: 'C' });
+  if (d.tor) ev.push({ k: 'tor', txt: 'tor=true（IPQS）', grade: 'C' });
+  if (d.recent_abuse) ev.push({ k: 'proxy', txt: 'recent_abuse=true，近期有滥用记录（IPQS）', grade: 'C' });
+  return {
+    id: 'ipqs', name: 'IPQualityScore', group: 'risk', keyless: false,
+    say: '欺诈分 ' + (d.fraud_score != null ? d.fraud_score : '—') + '/100；proxy=' + (d.proxy ? 'yes' : 'no') +
+         '；vpn=' + (d.vpn ? 'yes' : 'no') + '；tor=' + (d.tor ? 'yes' : 'no') +
+         '；connection_type=' + (d.connection_type || '—') + (d.recent_abuse ? '；近期滥用' : ''),
+    score: d.fraud_score != null ? Number(d.fraud_score) : null,
+    fields: {
+      fraud_score: d.fraud_score, proxy: !!d.proxy, vpn: !!d.vpn, tor: !!d.tor, active_vpn: !!d.active_vpn,
+      recent_abuse: !!d.recent_abuse, bot_status: !!d.bot_status, connection_type: d.connection_type || null,
+      isp: d.ISP || null, organization: d.organization || null, abuse_velocity: d.abuse_velocity || null
+    },
+    ev,
+    risk: { name: 'IPQualityScore', score: d.fraud_score != null ? Number(d.fraud_score) : null, say: '欺诈分 ' + (d.fraud_score != null ? d.fraud_score : '—') + '/100（官方经验阈值：≥75 极可能代理，≥90 近期高频滥用）' },
+    facts: { usage: d.connection_type ? mapUsage(d.connection_type) : null }
+  };
+}
+async function s_ip2location(ip, key) {
+  const d = await getJSON('https://api.ip2location.io/?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip), 9000);
+  if (!d || d.error) throw new Error((d && d.error && d.error.error_message) || '查询失败');
+  const usage = d.usage_type || (d.usage && d.usage.type) || null;
+  const ptype = d.proxy && (d.proxy.proxy_type || d.proxy.type) || null;
+  const fraud = d.fraud_score != null ? Number(d.fraud_score) : (d.proxy && d.proxy.fraud_score != null ? Number(d.proxy.fraud_score) : null);
+  const ev = [];
+  const pt = String(ptype || '').toUpperCase();
+  if (/RES/.test(pt)) ev.push({ k: 'residentialProxy', txt: 'IP2Proxy proxy_type=' + ptype + '（住宅代理）', grade: 'B' });
+  if (/VPN/.test(pt)) ev.push({ k: 'vpn', txt: 'IP2Proxy proxy_type=' + ptype + '（VPN）', grade: 'B' });
+  if (/TOR/.test(pt)) ev.push({ k: 'tor', txt: 'IP2Proxy proxy_type=' + ptype + '（Tor）', grade: 'B' });
+  if (/PUB|WEB/.test(pt)) ev.push({ k: 'proxy', txt: 'IP2Proxy proxy_type=' + ptype + '（公开代理）', grade: 'B' });
+  if (/DCH|SES/.test(pt)) ev.push({ k: 'hosting', txt: 'IP2Proxy proxy_type=' + ptype + '（数据中心 / 搜索引擎）', grade: 'B' });
+  return {
+    id: 'ip2location', name: 'IP2Location.io / IP2Proxy', group: 'risk', keyless: false,
+    say: '使用类型 ' + (usage || '—') + '；代理类型 ' + (ptype || '未标代理') + '；欺诈分 ' + (fraud == null ? '—' : fraud) + '/99',
+    score: fraud,
+    fields: {
+      usage_type: usage, proxy_type: ptype, fraud_score: fraud, country_code: d.country_code || null,
+      asn: d.asn || null, as_name: d.as || null, isp: d.isp || null, domain: d.domain || null,
+      city: d.city || null, timezone: d.time_zone || null, is_proxy: !!d.is_proxy
+    },
+    ev,
+    risk: fraud != null ? { name: 'IP2Location 欺诈分', score: fraud, say: '欺诈分 ' + fraud + '/99（商业库，口径不公开）' } : null,
+    facts: { usage: usage ? mapUsage(usage) : null }
+  };
+}
+async function s_scamalytics(ip, key, user) {
+  const url = 'https://api11.scamalytics.com/v3/' + encodeURIComponent(user || 'ondvv') + '/?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip);
+  const d = await getJSON(url, 9000);
+  const s = d && (d.score != null ? d.score : (d.scamalytics && d.scamalytics.score));
+  if (s == null) throw new Error('无评分');
+  const num = Number(s);
+  return {
+    id: 'scamalytics', name: 'Scamalytics', group: 'risk', keyless: false,
+    say: '欺诈风险分 ' + num + '/100（' + (d.risk || (num >= 60 ? '高' : num >= 20 ? '中' : '低')) + '）；代理 ' + (d.proxy || '—'),
+    score: num,
+    fields: { score: num, risk: d.risk || null, proxy: d.proxy || null, status: d.status || null, external_ip: d.external_ip || null },
+    ev: [],
+    risk: { name: 'Scamalytics', score: num, say: '欺诈风险分 ' + num + '/100（0–19 低 / 20–59 中 / 60+ 高）' }
+  };
+}
+async function s_greynoise(ip, key) {
+  const d = await getJSON('https://api.greynoise.io/v3/community/' + encodeURIComponent(ip), 9000, { key: key });
+  const cls = String(d.classification || 'unknown');
+  const ev = [];
+  if (cls === 'malicious') ev.push({ k: 'proxy', txt: 'GreyNoise 判定 malicious（恶意扫描 / 攻击）', grade: 'B' });
+  return {
+    id: 'greynoise', name: 'GreyNoise', group: 'risk', keyless: false,
+    say: '分类 ' + cls + (d.noise ? '；noise=true（被扫到）' : '；noise=false') + (d.riot ? '；riot=true（常见良性服务）' : '') +
+         (d.last_seen ? '；最近 ' + d.last_seen : '') + (d.name ? '；' + d.name : ''),
+    score: null,
+    fields: { classification: cls, noise: !!d.noise, riot: !!d.riot, name: d.name || null, last_seen: d.last_seen || null, message: d.message || null },
+    ev,
+    facts: { abuse: { scanner: cls === 'malicious', confidence: null } }
+  };
+}
 
-  if (!ip || (!isIPv4(ip) && !isIPv6(ip))) {
-    res.statusCode = 400;
-    return res.end(JSON.stringify({ error: 'invalid_ip', message: '请提供合法的 IPv4 或 IPv6 地址' }));
-  }
-  if (isPrivate(ip)) {
-    res.statusCode = 400;
-    return res.end(JSON.stringify({ error: 'private_ip', message: '私有 / 保留地址不在公网上，没有可查信息' }));
+/* 用途字段归一化（IP2Location / IPQS 的枚举 → ISP / MOB / COM / DCH / SES / RES） */
+function mapUsage(u) {
+  const s = String(u || '').toLowerCase();
+  if (!s) return null;
+  if (/isp|fixed line|residential|res|broadband|dsl|cable/.test(s)) return 'ISP';
+  if (/mob|cellular|wireless/.test(s)) return 'MOB';
+  if (/dch|data ?cent|hosting/.test(s)) return 'DCH';
+  if (/ses|search engine/.test(s)) return 'SES';
+  if (/gov|mil|edu|org|com|business/.test(s)) return 'COM';
+  return s.toUpperCase().slice(0, 6);
+}
+
+/* ---------------- 主函数 ---------------- */
+module.exports = async function (req, res) {
+  const started = Date.now();
+  const q = (req.query && req.query.ip) || '';
+  const xff = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim();
+  const ip = String(q || xff).trim().replace(/^\[|\]$/, '');
+
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('access-control-allow-origin', '*');
+
+  if (!ip || (!isIPv4(ip) && !isIPv6(ip)) || isPrivate(ip)) {
+    res.statusCode = 200;
+    return res.end(JSON.stringify({ ip: ip || null, ok: false, error: '请传入一个公网 IPv4 / IPv6 地址（?ip=）', apiVersion: V }));
   }
 
   const out = {
-    ip,
-    queriedAt: new Date().toISOString(),
-    degraded: false,
-    factors: [],
-    sources: [],
-    blacklist: null,
-    geo: {},
-    basic: { ip },
-    notes: []
+    ip, ok: true, apiVersion: V, queriedAt: new Date().toISOString(),
+    degraded: false, factors: [], sources: [], blacklist: null,
+    evidence: [], votes: { proxy: { yes: [], no: [] } }, riskScores: [],
+    facts: {}, intel: { sources: [] },
+    geo: {}, basic: { ip }, coverage: { ok: 0, total: 0 }, notes: [], errors: []
   };
-  const errors = [];
-  const src = (id, name, group, ok, extra) => {
-    out.sources.push(Object.assign({ id, name, group, ok }, extra || {}));
-    if (!ok) out.degraded = true;
-  };
+  const errors = out.errors;
+  const notes = out.notes;
 
-  const [pc, ia, rd, rp, wh, pt] = await Promise.all([
-    proxycheck(ip).then(v => v).catch(e => { errors.push('proxycheck: ' + e.message); return null; }),
-    ipapi(ip).then(v => v).catch(e => { errors.push('ip-api: ' + e.message); return null; }),
-    rdap(ip).then(v => v).catch(e => { errors.push('rdap: ' + e.message); return null; }),
-    ripeNet(ip).then(v => v).catch(e => { errors.push('ripestat: ' + e.message); return null; }),
-    ipwhois(ip).then(v => v).catch(e => { errors.push('ipwho.is: ' + e.message); return null; }),
-    ptr(ip).catch(e => { errors.push('ptr: ' + e.message); return null; })
+  /* 并发查无密钥来源 */
+  /* 第一层：无密钥来源全部并发 */
+  const pPc = s_proxycheck(ip, process.env.PROXYCHECK_KEY).catch(e => ({ __err: 'proxycheck.io: ' + e.message }));
+  const pIa = s_ipapi(ip).catch(e => ({ __err: 'ip-api: ' + e.message }));
+  const pIis = s_ipapis(ip, process.env.IPAPIIS_KEY).catch(e => ({ __err: 'ipapi.is: ' + e.message }));
+  const pWh = s_ipwho(ip).catch(e => ({ __err: 'ipwho.is: ' + e.message }));
+  const pSb = s_ipsb(ip).catch(e => ({ __err: 'ip.sb: ' + e.message }));
+  const pRd = s_rdap(ip).catch(e => ({ __err: 'RDAP: ' + e.message }));
+  const pNet = s_ripenet(ip).catch(e => ({ __err: 'RIPEstat BGP: ' + e.message }));
+  const pPtr = s_ptr(ip).catch(e => ({ __err: 'rDNS: ' + e.message }));
+
+  function asnFrom(r) {
+    if (!r || r.__err) return null;
+    if (r.fields && r.fields.asn) return String(r.fields.asn).replace(/^AS/i, '');
+    if (r.facts && r.facts.bgpAsns && r.facts.bgpAsns[0]) return String(r.facts.bgpAsns[0]).replace(/^AS/i, '');
+    return null;
+  }
+  /* ASN 一旦从任一来源拿到，立刻并行发起依赖它的三个查询，不等最慢的那个源 */
+  const asnP = new Promise(resolve => {
+    let done = false;
+    const take = a => { if (!done && a) { done = true; resolve(a); } };
+    [pPc, pIa, pIis, pWh, pSb, pNet].forEach(p => p.then(r => take(asnFrom(r))).catch(() => {}));
+    setTimeout(() => { if (!done) { done = true; resolve(null); } }, 7000);
+  });
+  const prefixP = pNet.then(r => (r && r.facts && r.facts.bgpPrefix) || null).catch(() => null);
+  const asn = await asnP;
+  const [asOv, rpki, pdb, prefix] = await Promise.all([
+    asn ? s_ripeas(asn).catch(e => ({ __err: 'RIPEstat AS: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
+    prefixP.then(pf => (asn && pf) ? s_rpki(asn, pf).catch(e => ({ __err: 'RIPEstat RPKI: ' + e.message })) : { __err: '未取得 ASN / 前缀，已跳过' }),
+    asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
+    prefixP
   ]);
+  const [pc, ia, iis, wh, sb, rd, net, ptr] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr]);
 
-  const asn = rp && rp.asns && rp.asns[0] ? String(rp.asns[0]).replace(/^AS/i, '') : null;
-  const pdb = asn ? await peeringdb(asn).catch(e => { errors.push('peeringdb: ' + e.message); return null; }) : null;
+  /* 可选的密钥来源 */
+  const opt = [];
+  const tasks = [];
+  if (process.env.IPINFO_TOKEN) tasks.push(['IPinfo', s_ipinfo(ip, process.env.IPINFO_TOKEN)]);
+  if (process.env.ABUSEIPDB_KEY) tasks.push(['AbuseIPDB', s_abuseipdb(ip, process.env.ABUSEIPDB_KEY)]);
+  if (process.env.IPQS_KEY) tasks.push(['IPQualityScore', s_ipqs(ip, process.env.IPQS_KEY)]);
+  if (process.env.IP2LOCATION_KEY) tasks.push(['IP2Location.io', s_ip2location(ip, process.env.IP2LOCATION_KEY)]);
+  if (process.env.SCAMALYTICS_KEY) tasks.push(['Scamalytics', s_scamalytics(ip, process.env.SCAMALYTICS_KEY, process.env.SCAMALYTICS_USER)]);
+  if (process.env.GREYNOISE_KEY) tasks.push(['GreyNoise', s_greynoise(ip, process.env.GREYNOISE_KEY)]);
+  if (tasks.length) {
+    const got = await Promise.all(tasks.map(t => t[1].catch(e => ({ __err: t[0] + ': ' + e.message }))));
+    got.forEach(g => opt.push(g));
+  } else {
+    notes.push('未配置任何密钥来源（IPinfo / AbuseIPDB / IPQualityScore / IP2Location.io / Scamalytics / GreyNoise）。' +
+      '配置对应环境变量后会自动启用；未配置时这些项在页面上标为「未配置」，不会伪造数据。');
+  }
 
-  /* ---------- proxycheck ---------- */
-  if (pc) {
-    const t = String(pc.type || '');
-    out.sources.push({
-      id: 'proxycheck', name: 'proxycheck.io', group: 'risk', ok: true,
-      score: typeof pc.risk === 'number' ? pc.risk : null,
-      say: `风险分 ${pc.risk}；类型「${t || '未知'}」；proxy=${pc.proxy}` + (pc.provider ? `；运营方 ${pc.provider}` : '')
-    });
-    if (String(pc.proxy).toLowerCase() === 'yes') {
-      out.factors.push({ label: '代理', value: '是', hit: true, bad: true, sources: ['proxycheck'] });
+  /* ---------- 汇总 ---------- */
+  const all = [pc, ia, iis, wh, sb, rd, net, asOv, rpki, pdb].concat(opt);
+
+  function absorb(r) {
+    if (!r || r.__err) return false;
+    if (r.geo) {
+      Object.keys(r.geo).forEach(k => {
+        const v = r.geo[k];
+        if (v == null || v === '') return;
+        if (out.geo[k] == null) out.geo[k] = v;
+      });
     }
-    if (/vpn/i.test(t)) out.factors.push({ label: 'VPN / 匿名服务', value: '是', hit: true, bad: true, sources: ['proxycheck'] });
-    if (/tor/i.test(t)) out.factors.push({ label: 'Tor 出口', value: '是', hit: true, bad: true, sources: ['proxycheck'] });
-    if (/residential/i.test(t)) out.factors.push({ label: '住宅代理', value: '是', hit: true, bad: true, sources: ['proxycheck'] });
-    if (/public proxy|socks|compromised/i.test(t)) {
-      out.factors.push({ label: '公共代理', value: '是', hit: true, bad: true, sources: ['proxycheck'] });
+    if (r.facts) {
+      Object.keys(r.facts).forEach(k => {
+        const v = r.facts[k];
+        if (v == null) return;
+        if (k === 'abuse') {
+          out.facts.abuse = Object.assign({}, out.facts.abuse || {}, v);
+          return;
+        }
+        if (k === 'usage' && out.facts.usage) return;
+        if (k === 'asnType' && out.facts.asnType) return;
+        out.facts[k] = v;
+      });
     }
-    out.factors.push({ label: '网络类型', value: t || '未知', hit: null, bad: false, sources: ['proxycheck'] });
-    out.geo.country = out.geo.country || pc.isocode;
-    out.geo.region = out.geo.region || pc.region;
-    out.geo.city = out.geo.city || pc.city;
-    out.geo.timezone = out.geo.timezone || pc.timezone;
-    out.geo.org = out.geo.org || pc.provider;
-    out.geo.asn = out.geo.asn || pc.asn;
-    out.geo.prefix = out.geo.prefix || pc.range;
-  } else {
-    src('proxycheck', 'proxycheck.io', 'risk', false, { say: '未取得数据' });
-  }
-
-  /* ---------- ip-api ---------- */
-  if (ia) {
-    const tags = [];
-    if (ia.hosting) tags.push('机房托管');
-    if (ia.proxy) tags.push('代理');
-    if (ia.mobile) tags.push('移动网络');
-    out.sources.push({
-      id: 'ipapi', name: 'ip-api', group: 'type', ok: true, score: null,
-      say: tags.length ? '标记为' + tags.join('、') : '未标记机房 / 代理 / 移动'
+    (r.ev || []).forEach(e => {
+      out.evidence.push({ k: e.k, src: r.name, txt: e.txt, grade: e.grade || 'C' });
     });
-    if (ia.hosting) out.factors.push({ label: '服务器 / 机房托管', value: '是', hit: true, bad: true, sources: ['ip-api'] });
-    if (ia.proxy) out.factors.push({ label: '代理', value: '是', hit: true, bad: true, sources: ['ip-api'] });
-    if (ia.mobile) out.factors.push({ label: '移动网络', value: '是', hit: true, bad: false, sources: ['ip-api'] });
-    out.geo.country = out.geo.country || ia.countryCode;
-    out.geo.region = out.geo.region || ia.regionName;
-    out.geo.city = out.geo.city || ia.city;
-    out.geo.timezone = out.geo.timezone || ia.timezone;
-    out.geo.org = out.geo.org || ia.isp || ia.org;
-    out.geo.asn = out.geo.asn || ia.as;
-  } else {
-    src('ipapi', 'ip-api', 'type', false, { say: '未取得数据' });
+    if (r.risk && r.risk.score != null) out.riskScores.push(r.risk);
+    else if (r.risk) out.riskScores.push(r.risk);
+    (r.risks || []).forEach(x => out.riskScores.push(x));
+    if (r.vote) {
+      if (r.vote.v) out.votes.proxy.yes.push(r.name);
+      else out.votes.proxy.no.push(r.name);
+    }
+    if (r.pdb) out.pdb = r.pdb;
+    return true;
   }
-  out.notes.push('ip-api 的 proxy 标记存在已知误报（例如公共 DNS 与大型云出口），只作 C 级参考。');
 
-  /* ---------- RDAP ---------- */
-  if (rd) {
-    const reg = (rd.events || []).find(e => e.eventAction === 'registration');
+  all.forEach(r => {
+    if (r && r.__err) { errors.push(r.__err); out.sources.push({ id: null, name: r.__err.split(':')[0], group: 'other', ok: false, say: r.__err }); return; }
+  });
+  /* 逐源登记（保持顺序稳定） */
+  const named = [[pc, 'proxycheck', 'proxycheck.io', 'type'], [ia, 'ipapi', 'ip-api', 'type'], [iis, 'ipapis', 'ipapi.is', 'type'],
+    [wh, 'who', 'ipwho.is', 'type'], [sb, 'ipsb', 'ip.sb', 'type'], [rd, 'rdap', 'RDAP 注册库', 'reg'],
+    [net, 'ripe', 'RIPEstat BGP', 'reg'], [asOv, 'ripeas', 'RIPEstat AS 概览', 'reg'], [rpki, 'rpki', 'RIPEstat RPKI', 'reg'],
+    [pdb, 'pdb', 'PeeringDB', 'type']];
+  opt.forEach(o => {
+    if (o && !o.__err) named.push([o, o.id, o.name, o.group]);
+  });
+
+  named.forEach(([r, id, name, group]) => {
+    if (!r) return;
+    if (r.__err) { out.sources.push({ id, name, group, ok: false, keyless: true, say: r.__err }); return; }
     out.sources.push({
-      id: 'rdap', name: 'RDAP', group: 'reg', ok: true, score: null,
-      say: '注册信息：' + (rd.name || rd.handle || '未知') + (reg ? '，' + String(reg.eventDate).slice(0, 10) + ' 注册' : '')
+      id, name, group: r.group || group, ok: true, keyless: r.keyless !== false,
+      ms: null, say: r.say || '', score: r.score == null ? null : r.score, fields: r.fields || {}
     });
-    out.basic.registered = reg ? reg.eventDate : null;
-    out.basic.rdapName = rd.name || null;
-    out.basic.rdapHandle = rd.handle || null;
-    out.basic.rdapStatus = (rd.status || []).join(', ') || null;
-  } else {
-    src('rdap', 'RDAP', 'reg', false, { say: '未取得数据' });
+  });
+  /* rDNS 单独登记（返回结构不同） */
+  if (ptr && ptr.__err) {
+    out.sources.push({ id: 'ptr', name: 'rDNS (DoH)', group: 'reg', ok: false, keyless: true, say: ptr.__err });
+    errors.push(ptr.__err);
+  } else if (ptr) {
+    out.sources.push({ id: 'ptr', name: 'rDNS (DoH)', group: 'reg', ok: true, keyless: true, say: ptr.ptr ? ('PTR ' + ptr.ptr) : '该地址没有 PTR 记录', fields: { ptr: ptr.ptr } });
+    out.basic.hostname = ptr.ptr || null;
   }
 
-  /* ---------- RIPEstat ---------- */
-  if (rp) {
-    out.sources.push({
-      id: 'ripe', name: 'RIPEstat', group: 'reg', ok: true, score: null,
-      say: '宣告网段 ' + (rp.prefix || '未知') + '，由 ' + ((rp.asns || []).join(', ') || '未知') + ' 宣告'
-    });
-    out.basic.prefix = rp.prefix || null;
-    out.basic.asn = (rp.asns || []).join(', ') || null;
-  } else {
-    src('ripe', 'RIPEstat', 'reg', false, { say: '未取得数据' });
-  }
+  all.concat([ptr]).forEach(absorb);
 
-  /* ---------- PeeringDB ---------- */
-  if (pdb) {
-    out.sources.push({
-      id: 'pdb', name: 'PeeringDB', group: 'type', ok: true, score: null,
-      say: `${pdb.name || '未知'} · 自报类型 ${pdb.info_type || '未知'}`
-    });
-    out.basic.peeringdbType = pdb.info_type || null;
-    out.basic.peeringdbName = pdb.name || null;
-  } else {
-    src('pdb', 'PeeringDB', 'type', false, { say: asn ? '该 ASN 未登记' : '无 ASN，无法查询' });
-  }
-
-  /* ---------- PTR ---------- */
-  if (pt !== null) {
-    out.sources.push({ id: 'ptr', name: 'rDNS', group: 'reg', ok: true, score: null, say: pt ? '反向域名 ' + pt : '无 PTR 记录' });
-    out.basic.rdns = pt || null;
-    out.basic.hostname = pt || null;
-  } else {
-    src('ptr', 'rDNS', 'reg', false, { say: 'DoH 不可达' });
-  }
-
-  /* ---------- ipwho.is ---------- */
-  if (wh && wh.success !== false) {
-    out.sources.push({
-      id: 'who', name: 'ipwho.is', group: 'type', ok: true, score: null,
-      say: `${wh.country || '未知'} / ${wh.city || '未知'}；ISP ${(wh.connection && wh.connection.isp) || '未知'}`
-    });
-    out.geo.country = out.geo.country || wh.country_code;
-    out.geo.region = out.geo.region || wh.region;
-    out.geo.city = out.geo.city || wh.city;
-    out.geo.timezone = out.geo.timezone || (wh.timezone && wh.timezone.id);
-    out.geo.org = out.geo.org || (wh.connection && (wh.connection.isp || wh.connection.org));
-    out.geo.asn = out.geo.asn || (wh.connection && wh.connection.asn ? 'AS' + wh.connection.asn : null);
-  } else {
-    src('who', 'ipwho.is', 'type', false, { say: '未取得数据' });
-  }
-
-  out.errors = errors;
+  /* ---------- 兼容字段 ---------- */
+  out.basic.asn = asn ? 'AS' + asn : null;
+  out.basic.hostname = out.basic.hostname || null;
   out.blacklist = null;
-  out.notes.push('本页不查询 DNSBL 黑名单：Spamhaus 等列表禁止经公共解析器查询，且邮件投递类黑名单与通用封禁口径不同。请到官方工具自查。');
+  notes.push('本页不查询 DNSBL 邮件黑名单：Spamhaus 等列表禁止经公共解析器查询，邮件投递类黑名单与通用封禁口径也不同。' +
+    '滥用维度的证据来自 AbuseIPDB / ipapi.is（配置密钥后启用），未配置时该项按「没有可用数据源」保守计分。');
+
+  /* factors 兼容旧前端 */
+  const f = out.facts;
+  out.factors.push({ label: '网络类型', value: (f.proxycheckType || f.pdbType || '未知'), hit: null, bad: false, sources: [] });
+  if (f.datacenter) out.factors.push({ label: '服务器 / 机房托管', value: '是', hit: true, bad: true, sources: ['ipapis'] });
+  if (out.votes.proxy.yes.length) out.factors.push({ label: '代理', value: '是', hit: true, bad: true, sources: out.votes.proxy.yes });
+  if ((out.evidence || []).some(e => e.k === 'vpn')) out.factors.push({ label: 'VPN / 匿名服务', value: '是', hit: true, bad: true, sources: out.evidence.filter(e => e.k === 'vpn').map(e => e.src) });
+  if ((out.evidence || []).some(e => e.k === 'tor')) out.factors.push({ label: 'Tor 出口', value: '是', hit: true, bad: true, sources: out.evidence.filter(e => e.k === 'tor').map(e => e.src) });
+  if ((out.evidence || []).some(e => e.k === 'residentialProxy')) out.factors.push({ label: '住宅代理', value: '是', hit: true, bad: true, sources: out.evidence.filter(e => e.k === 'residentialProxy').map(e => e.src) });
+  if ((out.evidence || []).some(e => e.k === 'mobile')) out.factors.push({ label: '移动网络', value: '是', hit: true, bad: false, sources: out.evidence.filter(e => e.k === 'mobile').map(e => e.src) });
+
+  /* ---------- 覆盖度 ---------- */
+  const kk = out.sources.filter(s => s.ok).length;
+  out.coverage = { ok: kk, total: out.sources.length };
+  out.degraded = kk < 6;
+  if (out.degraded) notes.push('可用来源偏少（' + kk + '/' + out.sources.length + '），结论按更保守一侧给出。');
+
+  /* intel.sources：归一化「来源 → 取到的字段」，供页面来源清单直接展示 */
+  out.intel.sources = out.sources.filter(s => s.ok).map(s => ({ id: s.id, name: s.name, fields: Object.keys(s.fields || {}) }));
+  out.elapsedMs = Date.now() - started;
 
   res.statusCode = 200;
   return res.end(JSON.stringify(out));

@@ -450,6 +450,47 @@ details>div,details>ul{font-size:11.8px}
 .methgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:900px){.methgrid{grid-template-columns:1fr}}
 ul.tight{font-size:11.6px;line-height:1.7}
+
+/* —— 服务可用性：紧凑图标行 + 渐变状态色（能用高亮 / 受限变暗 / 不能用变灰） —— */
+.svcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:6px;margin-top:8px}
+.svc{display:grid;grid-template-columns:24px minmax(104px,auto) 60px auto minmax(0,1fr) auto;align-items:center;gap:9px;
+  border-radius:12px;padding:6px 9px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
+.svc .ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center}
+.svc .ic svg{width:13px;height:13px}
+.svc .snm{font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap}
+.svc .sw{font-size:11.5px;font-weight:700;white-space:nowrap}
+.svc .schip{font:600 10px/1 var(--mono);color:var(--dim);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:3px 5px;white-space:nowrap;justify-self:start}
+.svc .swhy{font-size:10.6px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svc .slink{font-size:10.5px;font-weight:600;color:var(--dim);text-decoration:none;white-space:nowrap;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:3px 6px}
+.svc .slink:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.svc.yes{background:linear-gradient(115deg,rgba(55,224,160,.26),rgba(55,224,160,.05) 60%,rgba(56,189,248,.13));border-color:rgba(55,224,160,.5);box-shadow:inset 0 0 24px rgba(55,224,160,.12)}
+.svc.yes .sw{color:#4CEFA9}
+.svc.mid{background:linear-gradient(115deg,rgba(255,197,61,.18),rgba(255,197,61,.03));border-color:rgba(255,197,61,.34)}
+.svc.mid .sw{color:#FFC53D}
+.svc.q{background:linear-gradient(115deg,rgba(94,162,255,.15),rgba(94,162,255,.03));border-color:rgba(94,162,255,.3)}
+.svc.q .sw{color:#83B9FF}
+.svc.no{background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.07)}
+.svc.no .sw{color:rgba(255,255,255,.42)}
+.svc.no .snm{color:rgba(255,255,255,.52)}
+.svc.no .ic{filter:grayscale(1) opacity(.5)}
+.svc.no .slink{opacity:.6}
+@media(max-width:1100px){.svc{grid-template-columns:24px minmax(0,auto) 58px auto;gap:7px}.svc .swhy,.svc .schip{display:none}}
+
+/* —— 排版再收紧：卡片留白压掉，行高贴近（io：空白太多） —— */
+.grid{gap:8px}
+.card{border-radius:16px;padding:10px 11px 11px}
+.card+.card{margin-top:8px}
+.verdict{gap:9px}
+.vcum dt,.vcum dd{padding:3.4px 0}
+dl.kv dt,dl.kv dd{padding:4.2px 0}
+.sitems{margin:6px 0 0;gap:2px}
+.sitems li{padding:2.8px 0}
+.score{padding:10px 11px 11px}
+.score .snote{margin:6px 0 0}
+.band{margin:7px 0 3px}
+.fitblock{margin-top:9px;padding-top:8px}
+.tiles{gap:7px}
+.card h2,.sec-h{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -535,8 +576,8 @@ ul.tight{font-size:11.6px;line-height:1.7}
   </div>
   <div class="fitblock">
     <div class="fithead"><span class="flab">AI 与流媒体可用性</span><span class="fn">判定规则：只有「家宽或移动网络 + 低风险 + 地区支持」才标可用</span></div>
-    <div class="tiles fit" id="ai-rows"></div>
-    <div class="tiles fit" id="stream-rows"></div>
+    <div class="svcgrid" id="ai-rows"></div>
+    <div class="svcgrid" id="stream-rows" style="margin-top:6px"></div>
     <div id="ai-note"></div>
   </div>
   <div class="vfoot">
@@ -896,10 +937,13 @@ function collectSignals(){
   /* --- B 级：PeeringDB 自报的网络类型 --- */
   if(S.pdb && S.pdb.info_type){
     var t=S.pdb.info_type;
-    if(/cable|dsl|isp/i.test(t)) push("residential","PeeringDB","自报类型："+t+"（消费级宽带 / ISP）","B");
+    /* 只有明确的消费级接入类型才算住宅证据；NSP（骨干 / 转接）、IXP、Route Server、
+       Content、Facility 说的是「运营方属于哪一类网络」，不等于「这条地址是住宅还是企业」，
+       因此不参与属性投票 —— 之前把 AT&T 的 NSP 当成企业，真家宽被误判。 */
+    if(/cable|dsl/i.test(t) || /^isp$/i.test(t)) push("residential","PeeringDB","自报类型："+t+"（消费级宽带 / ISP）","B");
     else if(/content/i.test(t)) push("hosting","PeeringDB","自报类型："+t+"（内容分发 / 托管类）","B");
-    else if(/nsp|route server/i.test(t)) push("business","PeeringDB","自报类型："+t+"（骨干 / 转接）","B");
-    else push("business","PeeringDB","自报类型："+t,"B");
+    else if(/enterprise|network services reseller/i.test(t)) push("business","PeeringDB","自报类型："+t+"（企业 / 转售网络）","B");
+    else sig.pdbNote="PeeringDB 自报类型 "+t+" 只说明运营方的网络类别（骨干 / 转接 / 接入商），不构成「这条地址是住宅还是企业」的证据，本页不作为属性投票。";
   }
 
   /* --- 后端（若存在）带来的商业源标记 --- */
@@ -1066,8 +1110,12 @@ function decideType(sig){
   else if(nP>0){ kind="proxy"; label="代理（Proxy）"; tone="bad"; sup=srcNames(sig.proxy); opp=[]; }
   else if(nH>0){ kind="hosting"; label="机房 / 托管"; tone="bad"; sup=srcNames(sig.hosting); opp=srcNames(sig.residential); }
   else if(nM>0){ kind="mobile"; label="移动网络"; tone="ok"; sup=srcNames(sig.mobile); opp=[]; }
-  else if(nB>0){ kind="business"; label="企业 / 机构网络"; tone="warn"; sup=srcNames(sig.business); opp=[]; }
-  else if(nR>0){ kind="residential"; label="家宽 / 住宅 ISP"; tone="ok"; sup=srcNames(sig.residential); opp=[]; }
+  else if(nB>=2){ kind="business"; label="企业 / 机构网络"; tone="warn"; sup=srcNames(sig.business); opp=nR>0? srcNames(sig.residential):[]; }
+  else if(nR>0){
+    kind="residential"; label="家宽 / 住宅 ISP"; tone="ok";
+    sup=srcNames(sig.residential); opp=nB>0? srcNames(sig.business):[];
+  }
+  else if(nB===1){ kind="business"; label="企业 / 机构网络（单一来源）"; tone="warn"; sup=srcNames(sig.business); opp=[]; }
   else if(!anySolid && (hH>0 || hR>0)){
     kind="heur"; tone="warn";
     label = hH>=hR ? "疑似机房 / 托管（仅名称启发式）" : "疑似家宽（仅名称启发式）";
@@ -1175,7 +1223,7 @@ function homeColor(v){ return v>=80?"#34D399":(v>=60?"#A3E635":(v>=40?"#FFC53D":
 
 /* —— 纯净度风险评分：0–100，越高越干净 —— */
 function scorePurity(sig,t,r){
-  var items=[], sc=55;
+  var items=[], sc=58;
   function add(p,label,src){ sc+=p; items.push({p:p,label:label,src:src||""}); }
   var bl=blInfo(), blHits=(bl? (bl.hits||0):null), blNames=((bl&&bl.names)||[]);
   var f=iFacts(), abuse=(f&&f.abuse)?f.abuse:null;
@@ -1186,6 +1234,8 @@ function scorePurity(sig,t,r){
   Object.keys(SRC).forEach(function(k){ totN++; if(SRC[k] && SRC[k].state==="ok") okN++; });
   var rc=rdnsClass();
 
+  if(!sig.proxy.length && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length)
+    add(6,"全程没有被任何来源标记代理 / VPN / Tor / 住宅代理","已取得结果的来源");
   if(blHits===0) add(6,"未被任何黑名单命中",(blNames.length? blNames.join("、") : "黑名单查询"));
   if(abuse){ if((abuse.confidence||0)===0) add(4,"无滥用举报记录","AbuseIPDB"); }
   else if(blHits===0) add(2,"没有可用的滥用数据源，按黑名单结果保守计","—");
@@ -1293,7 +1343,7 @@ function scoreCard(which,o,t){
   var snote;
   if(isP){
     snote='分档：≥85 极度纯净 · 70–84 纯净 · 50–69 一般 · 25–49 高风险 · &lt;25 极高风险。'
-      +(o.capped? ' <b style="color:var(--warn)">已触顶</b>：「'+esc(t.label)+'」的结构上限 '+o.cap+' 分（未触顶前 '+o.raw+' 分）。' : ' 基础分 55，加减分项见下。');
+      +(o.capped? ' <b style="color:var(--warn)">已触顶</b>：「'+esc(t.label)+'」的结构上限 '+o.cap+' 分（未触顶前 '+o.raw+' 分）。' : ' 基础分 58，加减分项见下。');
   } else {
     snote='属性结论：<b style="color:var(--ink)">'+esc(t.label)+'</b> —— '+t.sup.length+' 个来源支持'
       +(t.sup.length? '（'+esc(t.sup.slice(0,5).join("、"))+(t.sup.length>5?' 等':'')+'）' : '')
@@ -1574,59 +1624,64 @@ function checksDots(sig,t,r,cc,regionOk){
   var pass=items.filter(function(x){return x.v===true;}).length;
   return {html:'<div class="dotrow">'+dots+'</div><div class="dotlab">'+pass+"/"+items.length+" 项通过</div>", pass:pass, total:items.length, items:items};
 }
+function svcRow(o){
+  var t=String(o.why||"").replace(/<[^>]*>/g,"").replace(/"/g,"");
+  return '<div class="svc '+o.cls+'">'
+    +'<span class="ic" style="--a:'+o.bg+'">'+ic(o.ic)+'</span>'
+    +'<span class="snm">'+esc(o.nm)+'</span>'
+    +'<span class="sw">'+esc(o.w)+'</span>'
+    +(o.chip!=null? '<span class="schip">'+esc(o.chip)+'</span>' : '<span></span>')
+    +'<span class="swhy" title="'+t+'">'+o.why+'</span>'
+    +(o.url? '<a class="slink" href="'+o.url+'" target="_blank" rel="noopener" title="官方自查入口">官方 ↗</a>' : '<span></span>')
+    +'</div>';
+}
+var AI_ICON={openai:["spark","#10A37F"],anthropic:["chat","#D97757"],google:["gem","#4285F4"]};
+/* 同一套门槛给三家 AI 用：地区支持 + 属性可用 + 低风险 + 两个评分过线 */
+function aiVerdict(sig,t,r,cc,ok){
+  if(ok===null) return {cls:"q", w:"未知", why:"未取到国家代码，无法比对官方名单"};
+  if(ok===false) return {cls:"no", w:"不可用", why:esc(cc)+" 不在官方支持名单内"};
+  if(r.level==="高") return {cls:"no", w:"不建议", why:"高风险（"+esc(trigText(r,2))+"）"};
+  if(attrIsBad(t)) return {cls:"no", w:"不建议", why:"属性为「"+esc(t.label)+"」，这类出口会被限制或封禁"};
+  if(r.level==="中") return {cls:"no", w:"不建议", why:"中风险（"+esc(trigText(r,2))+"）"};
+  if(t.kind==="heur"||t.kind==="none"||r.level==="未知") return {cls:"q", w:"待确认", why:"属性证据不足，无法判断"};
+  if(!scoreOk()) return {cls:"mid", w:"不建议", why:"评分未达门槛：纯净度 "+(SCORE.purity?SCORE.purity.score:"—")+"（需 ≥70）· 家宽认定 "+(SCORE.home?SCORE.home.score:"—")+"（需 ≥60）"};
+  return {cls:"yes", w:"可用", why:"纯净度 "+SCORE.purity.score+" · 家宽认定 "+SCORE.home.score+" · 未被标记代理"};
+}
 function renderAI(sig,t,r,cc){
-  var attrBad=attrIsBad(t);
-  var icons={openai:["spark","#10A37F"],anthropic:["chat","#D97757"],google:["gem","#4285F4"]};
+  var dots=checksDots(sig,t,r,cc,null);
   $("ai-rows").innerHTML=AI_META.map(function(m){
     var ok=cc? AI_LISTS[m.key].indexOf(cc)>-1 : null;
-    var dd=checksDots(sig,t,r,cc,ok);
-    var cls, big, st;
-    if(ok===null){ cls="info"; big="未知"; st="未取得国家代码，无法比对官方名单"; }
-    else if(ok===false){ cls="bad"; big="不可用"; st=esc(cc)+" 不在官方支持名单内"; }
-    else if(r.level==="高"){ cls="bad"; big="不建议"; st="高风险（"+esc(trigText(r,2))+"）"; }
-    else if(attrBad){ cls="bad"; big="不建议"; st="该 IP 是"+esc(t.label)+"，AI 服务会限制或封禁这类出口"; }
-    else if(r.level==="中"){ cls="warn"; big="不建议"; st="中风险（"+esc(trigText(r,2))+"）"; }
-    else if(t.kind==="heur"||t.kind==="none"||r.level==="未知"){ cls="info"; big="待确认"; st="属性证据不足，无法判断"; }
-    else if(!scoreOk()){ cls="warn"; big="不建议"; st="评分未达门槛：纯净度 "+(SCORE.purity?SCORE.purity.score:"—")+"（需 ≥70）· 家宽认定 "+(SCORE.home?SCORE.home.score:"—")+"（需 ≥60）"; }
-    else { cls="ok"; big="可用"; st="家宽 / 移动网络 · 纯净度 "+SCORE.purity.score+" · 家宽认定 "+SCORE.home.score+"，未被标记代理"; }
-    var col=cls==="ok"?"#37E0A0":(cls==="bad"?"#FF5A4D":(cls==="warn"?"#FFC53D":"#5EA2FF"));
-    return '<div class="tile"><div class="hd">'+tileIcon(icons[m.key][0],icons[m.key][1])+
-      '<span class="nm">'+esc(m.name)+'</span></div>'+
-      '<div class="big" style="color:'+col+'">'+big+'</div>'+
-      '<div class="st">'+st+'</div>'+dd.html+
-      '<div class="bar"><i style="width:'+Math.round(dd.pass/dd.total*100)+'%;background:'+col+'"></i></div>'+
-      '<div class="st"><a href="'+m.url+'" target="_blank" rel="noopener" style="color:var(--dim)">官方名单 →</a></div></div>';
+    var v=aiVerdict(sig,t,r,cc,ok);
+    return svcRow({ic:AI_ICON[m.key][0], bg:AI_ICON[m.key][1], nm:m.name, w:v.w, cls:v.cls, why:v.why, url:m.url});
   }).join("");
-  var note = attrBad
-    ? "这个 IP 的属性是「"+t.label+"」。OpenAI、Anthropic、Google 都对数据中心、代理与 VPN 出口做限制：注册或登录时容易触发风控、要求验证，严重的会封号。所以本页对这类 IP 一律给「不建议」，不会因为地区支持就标成可用。"
-    : (r.level==="中" ? "这个 IP 评级为中风险（"+trigText(r,3)+"）。AI 服务对这类出口更敏感，本页给「不建议」。"
-      : "只有「家宽 / 移动网络 + 低风险 + 地区支持」才标可用；本页未做实际调用验证。");
-  $("ai-note").innerHTML = cc ? '<p class="footnote"><b style="color:var(--ink2)">判定说明：</b>'+esc(note)+'</p>' : "";
+  var note = attrIsBad(t)
+    ? "这个 IP 的属性是「"+t.label+"」。OpenAI、Anthropic、Google 都对数据中心、代理与 VPN 出口做限制：注册或登录时容易触发风控、要求验证，严重的会封号，所以这类 IP 一律「不建议」。"
+    : (r.level==="中" ? "这个 IP 评级为中风险（"+trigText(r,3)+"），AI 服务对这类出口更敏感，本页给「不建议」。"
+      : "只有「家宽 / 移动网络 + 低风险 + 地区支持 + 两个评分过线」才标可用；本页未做实际调用验证。");
+  $("ai-note").innerHTML = cc ? '<p class="footnote"><b style="color:var(--ink2)">判定说明：</b>'+esc(note)
+    +' 检查点：<b style="color:'+(dots.pass===dots.total?"var(--ok)":"var(--warn)")+'">'+dots.pass+"/"+dots.total+"</b> 项通过（机房托管 / 代理 / VPN / Tor / 国家代码）。</p>" : "";
 }
 
+function streamVerdict(sig,t,r){
+  if(r.level==="高") return {cls:"no", w:"不建议", why:"高风险（"+esc(trigText(r,2))+"）"};
+  if(attrIsBad(t)) return {cls:"no", w:"不建议", why:"属性为「"+esc(t.label)+"」，流媒体普遍识别并拒绝这类出口"};
+  if(r.level==="中") return {cls:"warn", w:"不建议", why:"中风险（"+esc(trigText(r,2))+"）"};
+  if(t.kind==="residential"||t.kind==="mobile"){
+    if(scoreOk()) return {cls:"yes", w:"预期顺利", why:"家宽 / 移动网络 · 纯净度 "+SCORE.purity.score+" · 家宽认定 "+SCORE.home.score};
+    return {cls:"mid", w:"不建议", why:"评分未达门槛：纯净度 "+(SCORE.purity?SCORE.purity.score:"—")+" · 家宽认定 "+(SCORE.home?SCORE.home.score:"—")};
+  }
+  return {cls:"q", w:"无法评估", why:"属性证据不足"};
+}
 function renderStream(sig,t,r,cc){
-  var attrBad=attrIsBad(t);
-  var cls, big, st;
-  if(r.level==="高"){ cls="bad"; big="不建议"; st="高风险（"+trigText(r,2)+"）"; }
-  else if(attrBad){ cls="bad"; big="不建议"; st="该 IP 是"+t.label+"，流媒体普遍识别并拒绝这类出口"; }
-  else if(r.level==="中"){ cls="warn"; big="不建议"; st="中风险（"+trigText(r,2)+"）"; }
-  else if(r.level==="低" && (t.kind==="residential"||t.kind==="mobile") && scoreOk()){ cls="ok"; big="预期顺利"; st="家宽 / 移动网络 · 纯净度 "+SCORE.purity.score+" · 家宽认定 "+SCORE.home.score; }
-  else if(r.level==="低"){ cls="warn"; big="不建议"; st="评分未达门槛：纯净度 "+(SCORE.purity?SCORE.purity.score:"—")+" · 家宽认定 "+(SCORE.home?SCORE.home.score:"—"); }
-  else { cls="info"; big="无法评估"; st="属性证据不足"; }
-  var col=cls==="ok"?"#37E0A0":(cls==="bad"?"#FF5A4D":(cls==="warn"?"#FFC53D":"#5EA2FF"));
-  var d=checksDots(sig,t,r,cc,null);
-  var items=[
-    {n:"整体判断", ic:"gauge", bg:"#38BDF8", big:big, col:col, st:st, url:null, dots:true, note:null},
-    {n:"Netflix", ic:"film", bg:"#E50914", big:big, col:col, st:st, url:"https://help.netflix.com/en/node/26100", note:"官方建议：若内容与所在地区不符，请关闭 VPN 或代理后重试。"},
-    {n:"Disney+", ic:"play", bg:"#4F7BFF", big:big, col:col, st:st, url:"https://help.disneyplus.com/article/disneyplus-error-73", note:"官方把「使用 VPN 或 IP 匿名器」列为错误码 73 的成因。"},
-    {n:"YouTube Premium", ic:"play", bg:"#FF4D4D", big:big, col:col, st:st, url:"https://support.google.com/youtube/answer/6307365?hl=en", note:"官方公布了付费会员可用国家列表，部分省份 / 属地除外。"}
+  var v=streamVerdict(sig,t,r), d=checksDots(sig,t,r,cc,null);
+  var rows=[
+    {ic:"gauge", bg:"#38BDF8", nm:"整体判断", v:v, chip:d.pass+"/"+d.total, url:null},
+    {ic:"film", bg:"#E50914", nm:"Netflix", v:v, url:"https://help.netflix.com/en/node/26100"},
+    {ic:"play", bg:"#4F7BFF", nm:"Disney+", v:v, url:"https://help.disneyplus.com/article/disneyplus-error-73"},
+    {ic:"play", bg:"#FF4D4D", nm:"YouTube Premium", v:v, url:"https://support.google.com/youtube/answer/6307365?hl=en"}
   ];
-  $("stream-rows").innerHTML=items.map(function(it){
-    return '<div class="tile"><div class="hd">'+tileIcon(it.ic,it.bg)+'<span class="nm">'+esc(it.n)+'</span></div>'+
-      '<div class="big" style="color:'+it.col+'">'+esc(it.big)+'</div>'+
-      '<div class="st">'+esc(it.st)+'</div>'+
-      (it.dots? d.html+'<div class="bar"><i style="width:'+Math.round(d.pass/d.total*100)+'%;background:'+col+'"></i></div>' : '<div class="dotlab">'+esc(it.note||"")+'</div>')+
-      (it.url?'<div class="st"><a href="'+it.url+'" target="_blank" rel="noopener" style="color:var(--dim)">官方自查入口 →</a></div>':'')+'</div>';
+  $("stream-rows").innerHTML=rows.map(function(o){
+    return svcRow({ic:o.ic, bg:o.bg, nm:o.nm, w:o.v.w, cls:o.v.cls, why:o.v.why, chip:o.chip, url:o.url});
   }).join("");
 }
 
@@ -1858,16 +1913,16 @@ function probeWebRTC(){
 }
 
 /* ================= 交互 ================= */
-var LOOP_START=0.80, LOOP_END=3.40, XFADE=0.50, TAIL_T=3.55, BURST_START=4.6, FILL_T=8.5;
+var LOOP_START=0.85, LOOP_END=3.85, XFADE=0.50, TAIL_T=3.55, BURST_START=4.6, FILL_T=8.5;
 /* 悬停段每个循环微调速率：扇翅节奏更长，各圈长度不同，看不出固定重复 */
-var LOOP_RATES=[0.72,0.66,0.78,0.70], loopCycles=0;
+var LOOP_RATES=[1.08,1.00,1.16,1.04], loopCycles=0;
 /* 鹦鹉出画点：素材归一化坐标（量测自 flyout.mp4 片尾），运行时逐帧重采样 */
 var exitPt={x:0.36,y:0.51}, exitScr={x:36,y:51}, exitSamples=0;
 var homeEl=$("home"), vid=$("flyvid"), vidB=$("flyvid2"), sceneWrap=$("sceneWrap"), resEl=$("results"), flightEl=$("flight");
 var homeCardEl=document.querySelector?document.querySelector("#home .home-card"):null;
 var V={cur:vid, other:vidB, parked:null};
 var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
-var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false;
+var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false, vidStall=0, vidTries=0, vidReadyT=0;
 var burstAt=0, burstPrimed=false, burstFx=false, vidBbroken=false, px=0, py=0, tx=0, ty=0, shakeUntil=0, irisOn=false, irisT=0, hasMouse=false;
 var fgEl=$("fg"), spotEl=$("spot");
 var introOn=true, introT=0, entS=0.25, whiteFired=false;
@@ -1900,6 +1955,7 @@ function setActive(v){
   V.cur=v; V.other=(v===vid?vidB:vid);
   if(vid) vid.classList.toggle("on", v===vid);
   if(vidB) vidB.classList.toggle("on", v===vidB);
+  try{ v.style.opacity="1"; if(V.other && V.other!==v) V.other.style.opacity=""; }catch(e){}
 }
 function playSafe(v){
   if(!v || typeof v.play!=="function") return;
@@ -1922,7 +1978,8 @@ function swapLoop(){
     setTimeout(function(){ try{ v.pause(); }catch(e){} }, XFADE*1000+20);
     setTimeout(function(){ try{ v.currentTime=LOOP_START; V.parked=v; }catch(e){} }, XFADE*1000+260);
   } else {
-    try{ v.currentTime=LOOP_START; }catch(e){}
+    if(o && o.load && o.readyState<2){ try{ o.load(); }catch(e){} }
+    if(!v || v.currentTime>=LOOP_END+0.45){ try{ v.currentTime=LOOP_START; }catch(e){} }
     playSafe(v);
   }
 }
@@ -1959,13 +2016,13 @@ function fireBurstFx(){
 }
 function idleHover(){
   if(detecting || revealed) return;
-  if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function") return;
-  flightPhase="idle"; burstFx=false;
+  if(!vid || videoBroken || typeof vid.play!=="function") return;
+  flightPhase="idle"; burstFx=false; vidStall=0; vidTries=0;
   setActive(vid);
   try{ vid.currentTime=LOOP_START; }catch(e){}
   if(vidB){ try{ vidB.currentTime=LOOP_START; }catch(e){} V.parked=vidB; }
   var p=vid.play();
-  if(p && p.catch) p.catch(function(){ videoBroken=true; vid.classList.remove("on"); });
+  if(p && p.catch) p.catch(function(){});
 }
 function startFlight(){
   flightPhase="loop";
@@ -2066,7 +2123,7 @@ function logicTick(){
     if(flightPhase==="loop"){
       var okN=0, totN=0;
       try{ for(var sk in SRC){ if(SRC.hasOwnProperty(sk)){ totN++; if(SRC[sk] && SRC[sk].state==="ok") okN++; } } }catch(_){}
-      rate=LOOP_RATES[loopCycles%LOOP_RATES.length]*(1+0.20*(totN?okN/totN:0));
+      rate=Math.min(1.35, LOOP_RATES[loopCycles%LOOP_RATES.length]*(1+0.15*(totN?okN/totN:0)));
     } else if(flightPhase==="takeoff" || flightPhase==="burst"){
       if(t<BURST_START) rate=1;
       else if(t<7.6) rate=1+0.8*Math.min(1,(t-BURST_START)/1.5);
@@ -2074,6 +2131,25 @@ function logicTick(){
       else rate=1.25;
     }
     try{ if(Math.abs(v.playbackRate-rate)>0.01) v.playbackRate=rate; }catch(_){}
+  }
+  /* 播放看门狗：视频卡住先自救（重新 play / 重新 load），救不回来就直接出结果，
+     绝不把「静止的鹦鹉」留给访问者 */
+  if(v && !revealed && flightPhase!=="plain"){
+    if(!v.paused){ vidStall=0; vidTries=0; }
+    else {
+      vidStall++;
+      if(vidStall>34){
+        vidStall=0;
+        if(vidTries<3){
+          vidTries++;
+          try{ if(v.readyState<2 && v.load) v.load(); var pp=v.play(); if(pp&&pp.catch) pp.catch(function(){}); }catch(_){}
+        } else {
+          videoBroken=true;
+          try{ vid.classList.remove("on"); vid.style.opacity=""; }catch(_){}
+          if(fetchState && fetchState.ok && !revealed) reveal();
+        }
+      }
+    }
   }
   if(flightPhase==="burst" && t>=7.1 && t<=8.45){ var sp=sampleExitPoint(); if(sp){ exitPt=sp; exitSamples++; } }
   if(detecting && flightPhase==="loop" && fetchState && fetchState.ok && !burstPrimed) primeBurst();

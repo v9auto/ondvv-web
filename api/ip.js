@@ -321,15 +321,23 @@ async function s_pdb(asn) {
   if (!n) throw new Error('未登记');
   const ev = [];
   const it = String(n.info_type || '');
-  if (/cable|dsl|isp|nsp/i.test(it) && !/content/i.test(it)) {
+  /* 只有明确的消费级接入类型才是住宅证据。NSP（骨干 / 转接）、IXP、Route Server、Content、
+     Facility 描述的是「运营方属于哪一类网络」，不等于「这条地址是住宅还是企业」——
+     把 NSP 当住宅（旧版）会把 AT&T 这类真家宽算成企业/机构，属判定错误。 */
+  if (/^isp$/i.test(it) || /cable|dsl/i.test(it)) {
     ev.push({ k: 'residential', txt: 'PeeringDB 自报类型：' + it + '（消费级宽带 / ISP）', grade: 'B' });
   } else if (/content/i.test(it)) {
     ev.push({ k: 'hosting', txt: 'PeeringDB 自报类型：' + it + '（内容 / 托管侧）', grade: 'B' });
+  } else if (/enterprise|network services reseller/i.test(it)) {
+    ev.push({ k: 'business', txt: 'PeeringDB 自报类型：' + it + '（企业 / 转售网络）', grade: 'B' });
+  } else if (it) {
+    ev.push({ k: 'info', txt: 'PeeringDB 自报类型：' + it + '（只说明运营方网络类别，不作为住宅 / 企业属性证据）', grade: 'C' });
   }
   return {
     id: 'pdb', name: 'PeeringDB', group: 'type', keyless: true,
     say: '自报类型：' + (n.info_type || '未填') + (n.name ? '；网络名 ' + n.name : '') +
-         (n.policy_general ? '；路由策略 ' + n.policy_general : ''),
+         (n.policy_general ? '；路由策略 ' + n.policy_general : '') +
+         (ev.length ? '' : '；该类别只描述运营方，不构成本条地址的属性证据'),
     score: null,
     fields: {
       name: n.name || null, info_type: n.info_type || null, policy_general: n.policy_general || null,

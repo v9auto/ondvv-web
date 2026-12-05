@@ -436,8 +436,8 @@ details>div,details>ul{font-size:11.8px}
 .sitems li.fold{grid-column:1/-1;color:var(--faint);font-size:10px;text-align:center;border-top:1px solid rgba(255,255,255,.06)}
 .verdict-note{font-size:10.5px;color:var(--faint);margin:3px 0 0;line-height:1.55}
 .fitblock{margin-top:12px;border-top:1px solid rgba(255,255,255,.10);padding-top:10px}
-.fithead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.fithead .flab{font-size:12px;font-weight:700}
+.fithead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.fithead .flab{font-size:11.5px;font-weight:700}
 .fithead .fn{font-size:10.5px;color:var(--dim)}
 .tiles.fit{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
 .tiles.fit .tile{border-radius:13px;padding:9px 10px;gap:4px}
@@ -488,7 +488,7 @@ dl.kv dt,dl.kv dd{padding:4.2px 0}
 .score{padding:10px 11px 11px}
 .score .snote{margin:6px 0 0}
 .band{margin:7px 0 3px}
-.fitblock{margin-top:9px;padding-top:8px}
+.fitblock{margin-top:7px;padding-top:6px}
 .tiles{gap:7px}
 .card h2,.sec-h{margin-bottom:6px}
 
@@ -736,6 +736,185 @@ html{--hg:#A3E635;--he:#34D399;--hs:#38BDF8;--ha:#FFC53D;--hr:#FF5A4D}
   #home .sgrid{display:block}
   #home.intro .center,#home.intro #stageCv{animation:none;opacity:1;transform:none}
 }
+
+/* ================= 紧凑小卡片语言（io 2026-12-05：七项压成小卡片、可用性渐变只落在图标上、全页收紧） ================= */
+.grid{gap:7px}
+.card{border-radius:14px;padding:9px 10px 10px}
+.card+.card{margin-top:6px}
+.card::before{height:2px;opacity:.7}
+.card::after{width:170px;height:170px;opacity:.10}
+.chead{margin:0 0 6px!important;gap:7px;align-items:center}
+.chead h2{font-size:13px!important;font-weight:700!important;letter-spacing:.01em}
+.chead .en{font-size:8.6px!important;letter-spacing:.12em}
+.chead .stamp{margin-left:auto;font-size:8.8px!important;padding:2px 7px!important}
+.icobox{width:22px!important;height:22px!important;border-radius:7px!important}
+.icobox .ico.lg{width:12.5px!important;height:12.5px!important}
+p.sub,.sub{font-size:10.8px!important;margin:0 0 6px!important;line-height:1.5}
+.footnote{font-size:9.8px!important;margin:6px 0 0!important;line-height:1.5;color:var(--faint)}
+/* —— 服务：小卡片（图标 + 名称 + 一行状态）；可用性渐变只做在图标上，不做大块彩色底 —— */
+.svcgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;gap:6px!important;margin-top:6px!important}
+.svc{display:grid!important;grid-template-columns:26px minmax(0,1fr)!important;
+  grid-template-areas:"ic nm" "ic w"!important;gap:1px 8px!important;align-items:center!important;
+  padding:7px 9px 8px!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;
+  border:1px solid rgba(255,255,255,.085)!important;box-shadow:none!important;position:relative}
+.svc .swhy,.svc .schip{display:none!important}
+.svc .ic{grid-area:ic!important;width:26px!important;height:26px!important;border-radius:8px!important;
+  display:grid!important;place-items:center!important;color:#04130D!important;
+  background:linear-gradient(140deg,#E6EBE7,#A9B3AC)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.svc .ic svg{width:14px!important;height:14px!important}
+.svc .snm{grid-area:nm!important;font-size:11.5px!important;font-weight:650!important;color:var(--ink)!important;
+  line-height:1.25!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc .sw{grid-area:w!important;font-size:10.5px!important;font-weight:700!important;line-height:1.35!important}
+.svc .slink{position:absolute;right:5px;top:4px;font-size:10px;line-height:1;color:var(--faint);
+  text-decoration:none;border:0!important;padding:0!important;opacity:.75}
+.svc .slink:hover{color:var(--ink);opacity:1}
+.svc.yes{border-color:rgba(55,224,160,.32)!important}
+.svc.yes .ic{background:linear-gradient(140deg,#7CF3C0,#12B981)!important;color:#03160F!important}
+.svc.yes .sw{color:#4CEFA9!important}
+.svc.mid{border-color:rgba(255,197,61,.28)!important}
+.svc.mid .ic{background:linear-gradient(140deg,#FFD98A,#DF9F1C)!important;color:#1A1200!important}
+.svc.mid .sw{color:#FFC53D!important}
+.svc.q{border-color:rgba(94,162,255,.26)!important}
+.svc.q .ic{background:linear-gradient(140deg,#BFD8FF,#4E8BE8)!important;color:#041226!important}
+.svc.q .sw{color:#83B9FF!important}
+.svc.no{border-color:rgba(255,255,255,.07)!important}
+.svc.no .ic{background:linear-gradient(140deg,#79857F,#39423D)!important;color:rgba(255,255,255,.5)!important;
+  filter:grayscale(1) opacity(.75)!important}
+.svc.no .sw{color:rgba(255,255,255,.45)!important}
+.svc.no .snm{color:rgba(255,255,255,.55)!important}
+/* —— 其他卡片：同一套「紧凑卡片行」（表格行 / 键值行都变成圆角小条） —— */
+table{width:100%;border-collapse:separate!important;border-spacing:0 3px!important;font-size:11.2px!important}
+table thead th{font-size:9.4px!important;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);
+  font-weight:700;padding:2px 8px 3px!important;border:0!important}
+table tbody td{padding:5px 8px!important;background:rgba(255,255,255,.032);vertical-align:top;
+  border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05)}
+table tbody tr:hover td{background:rgba(255,255,255,.055)}
+table tbody td:first-child{border-left:1px solid rgba(255,255,255,.05);border-radius:9px 0 0 9px}
+table tbody td:last-child{border-right:1px solid rgba(255,255,255,.05);border-radius:0 9px 9px 0}
+dl.kv{grid-template-columns:100px minmax(0,1fr)!important;font-size:11.5px!important;border-spacing:0 3px}
+dl.kv dt,dl.kv dd{padding:4.4px 8px!important;border-bottom:0!important}
+dl.kv dt{background:rgba(255,255,255,.028);border-radius:9px 0 0 9px;color:var(--faint)!important}
+dl.kv dd{background:rgba(255,255,255,.034);border-radius:0 9px 9px 0}
+.tiles{gap:6px!important}
+.tile{border-radius:12px!important;padding:9px 10px!important;gap:5px!important}
+.tile .ic{width:25px!important;height:25px!important;border-radius:8px!important}
+.tile .ic .ico{width:13px!important;height:13px!important}
+.tile .nm{font-size:11.5px!important}
+.tile .big{font-size:16.5px!important;margin:0!important}
+.tile .st{font-size:10px!important}
+.score{padding:9px 10px!important;border-radius:13px!important}
+.score .snum{font-size:clamp(26px,2.5vw,34px)!important}
+.score .slab{font-size:10.8px!important}
+.score .snote{font-size:9.6px!important}
+.sitems li{padding:2.3px 0!important;font-size:10.5px!important}
+.sitems li em{font-size:9.4px!important}
+.badge{font-size:10.4px!important;padding:3px 8px!important}
+.sigbars{margin-top:5px!important}
+#sec-src table{font-size:10.6px!important}
+#sec-src table tbody td{padding:3.6px 7px!important}
+#sec-src table thead th{font-size:9px!important}
+.navrow{gap:5px!important}
+.pill{font-size:11px!important;padding:5px 9px!important}
+
+/* ================= 小卡网格定宽 + 消掉结论卡底部空洞（io 2026-12-05 反馈） ================= */
+.svcgrid{display:grid!important;grid-template-columns:repeat(4,164px)!important;justify-content:start!important;
+  align-content:start!important;align-items:start!important;gap:6px!important;margin-top:6px!important}
+.svc{align-self:start!important;height:auto!important;min-height:0!important;width:164px!important;box-sizing:border-box!important}
+@media (max-width:900px){.svcgrid{grid-template-columns:repeat(2,minmax(0,164px))!important}.svc{width:100%!important;max-width:164px!important}}
+/* 结论卡底部：去掉 align-items:center 撑出的上下空洞，圆环缩到内容尺寸 */
+.vfoot{align-items:flex-start!important;gap:10px!important;margin-top:9px!important;padding-top:8px!important}
+.vfoot .checks{flex:1 1 auto!important;min-width:0!important}
+
+/* ================= 小卡与右侧四行信息两列紧凑排布（io 2026-12-05 第二次反馈） ================= */
+.fitblock{display:grid!important;grid-template-columns:auto minmax(240px,1fr)!important;
+  column-gap:12px!important;row-gap:6px!important;align-items:start!important}
+.fitblock .fithead{grid-column:1/-1!important;margin-bottom:3px!important}
+#ai-rows,#stream-rows{grid-column:1!important;margin-top:0!important}
+.fitinfo{grid-column:2!important;grid-row:2/span 4!important;display:flex!important;flex-direction:column!important;
+  gap:5px!important;align-self:start!important;min-width:0!important}
+.fitinfo #ai-note{font-size:10.4px!important;line-height:1.42!important;color:var(--dim)!important;margin:0!important}
+.fitinfo .checks{margin:0!important;font-size:11.5px!important;flex-wrap:wrap!important}
+.vfoot{display:none!important}
+@media (max-width:1080px){
+  .fitblock{grid-template-columns:minmax(0,1fr)!important}
+  .fitinfo{grid-column:1!important;grid-row:auto!important}
+}
+
+/* ================= AI 与流媒体：品牌方形图标为主体，可用性只调图标亮度/饱和度（io 2026-12-05 第四次反馈） ================= */
+.fitcards{grid-column:1!important;align-self:stretch!important;display:grid!important;grid-template-columns:repeat(5,190px)!important;
+  border-right:1px solid rgba(255,255,255,.09)!important;padding-right:12px!important;
+  grid-template-rows:auto auto!important;gap:5px!important;align-items:stretch!important}
+.fitcards #ai-rows,.fitcards #stream-rows{display:contents!important}
+/* 卡体一律中性：不用底色 / 边框 / 色块表达可用性 */
+.fitcards .svc{width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;align-self:stretch!important;
+  background:rgba(4,12,9,.5)!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:12px!important;
+  position:relative!important;overflow:hidden!important;box-shadow:none!important}
+/* AI 组＝评分卡那种 3px 左侧强调线（鼠尾草绿，统一色，不表达可用性） */
+.fitcards #ai-rows > .svc:not(.maincard)::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--em);opacity:.42}
+/* 主卡与流媒体组＝区块卡那种顶部 2px 渐隐强调线 */
+.fitcards #stream-rows > .svc::before,.fitcards .svc.maincard::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,var(--em),transparent 72%);opacity:.6}
+.fitcards .svc.maincard{border-radius:16px!important}
+.fitcards .svc .snm{color:rgba(255,255,255,.94)!important}
+.fitcards .svc .sw{color:rgba(255,255,255,.7)!important;font-weight:600!important}
+/* 图标＝各家品牌方形底 + 品牌标记；可用性只改这条 */
+.fitcards .svc .ic{background:var(--a)!important;overflow:hidden!important;display:grid!important;place-items:center!important;
+  box-shadow:none!important;color:inherit!important}
+.fitcards .svc .ic svg{width:22px!important;height:22px!important;display:block!important}
+.fitcards .svc.yes .ic{filter:none!important;box-shadow:0 0 11px -3px rgba(255,255,255,.34)!important}
+.fitcards .svc.mid .ic{filter:saturate(.58) brightness(.74) hue-rotate(-10deg)!important}
+.fitcards .svc.q .ic{filter:saturate(.42) brightness(.82)!important}
+.fitcards .svc.no .ic{filter:grayscale(1) brightness(.58)!important}
+/* 主卡 整体判断：2 列 × 2 行，大图标 + 大字结论 */
+.fitcards .svc.maincard{grid-column:1/3!important;grid-row:1/3!important;
+  grid-template-columns:52px minmax(0,1fr)!important;gap:1px 10px!important;padding:9px 11px!important;
+  border-radius:15px!important;align-content:center!important}
+.fitcards .svc.maincard .ic{width:48px!important;height:48px!important;border-radius:13px!important}
+.fitcards .svc.maincard .ic svg{width:26px!important;height:26px!important}
+.fitcards .svc.maincard .snm{font-size:12px!important}
+.fitcards .svc.maincard .sw{font-size:16.5px!important;line-height:1.15!important;color:rgba(255,255,255,.93)!important}
+.fitcards .svc.maincard .slink{right:9px;top:8px;font-size:11px}
+/* 三家 AI：矮卡（46px 方形品牌图标） */
+.fitcards #ai-rows > .svc:not(.maincard){padding:6px 8px!important;border-radius:11px!important;min-height:54px!important;
+  grid-template-columns:38px minmax(0,1fr)!important;gap:0 7px!important}
+.fitcards #ai-rows > .svc:not(.maincard) .ic{width:38px!important;height:38px!important;border-radius:11px!important}
+/* 流媒体：高卡（50px 方形品牌图标，与上一行错落） */
+.fitcards #stream-rows > .svc{padding:7px 9px!important;border-radius:12px!important;min-height:60px!important;
+  grid-template-columns:40px minmax(0,1fr)!important;gap:0 8px!important}
+.fitcards #stream-rows > .svc .ic{width:40px!important;height:40px!important;border-radius:11px!important}
+.fitcards #stream-rows > .svc .ic svg{width:22px!important;height:22px!important}
+/* 右列信息：撑满卡片块高度、竖向居中，一道细分隔线 */
+.fitinfo{align-self:center!important;justify-content:center!important;gap:3px!important}
+@media (max-width:1080px){
+  .fitcards{grid-template-columns:repeat(5,minmax(0,1fr))!important;border-right:0!important;padding-right:0!important}
+}
+
+/* ---------- 首页：鹦鹉主视觉版式（左标题/输入框 · 右鹦鹉舞台） ---------- */
+.hwrap{position:absolute;left:0;right:0;top:0;bottom:0;z-index:4;
+  display:grid;grid-template-columns:minmax(300px,545px) minmax(0,1fr);
+  align-items:center;gap:clamp(10px,2vw,34px);padding:clamp(14px,3.4vh,40px) clamp(18px,5vw,84px)}
+.hleft{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1.5vh,16px);
+  max-width:545px;background:none!important;border:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;padding:0!important;margin:0!important}
+.hleft .tagline{margin:0;font-size:clamp(23px,2.85vw,42px);line-height:1.2;letter-spacing:-.02em}
+.hleft .qbox{width:min(430px,100%)!important;margin:0!important}
+.hleft .home-hint{margin:0!important}
+.hleft .chips{margin:0!important}
+.hperch{position:relative;height:min(74vh,760px);min-height:300px}
+.hpv{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:6%;width:min(74%,430px);height:auto;opacity:.94}
+#home.sg .hpv,#home.nocv .hpv,body.plain .hpv{display:block}
+@media (prefers-reduced-motion:reduce){.hpv{display:block}}
+@media (max-width:980px){
+  .hwrap{grid-template-columns:1fr;align-content:center;gap:6px;padding:22px 20px}
+  .hperch{height:min(33vh,290px);min-height:190px;order:-1}
+  .hleft{max-width:none}
+  .hleft .tagline{font-size:clamp(21px,5.6vw,30px)}
+  .hleft .qbox{width:100%!important}
+  .hpv{bottom:2%;width:min(78%,310px)}
+}
+#home.arm .hleft{opacity:.66;transform:translateX(-10px);transition:opacity .3s,transform .3s}
+#home.leaving .hleft{opacity:0;transition:opacity .22s}
 </style>
 </head>
 <body>
@@ -747,15 +926,15 @@ html{--hg:#A3E635;--he:#34D399;--hs:#38BDF8;--ha:#FFC53D;--hr:#FF5A4D}
   <div class="scrim" aria-hidden="true"></div>
   <div class="white" id="veil" aria-hidden="true"></div>
 
-  <div class="center">
-    <div class="home-card hero-card center-card">
+    <div class="hwrap">
+    <div class="hleft home-card hero-card center-card">
       <div class="brandrow">
         <span class="bdot" aria-hidden="true"></span>
         <span class="bname">ondvv.com</span>
         <span class="bline" aria-hidden="true"></span>
         <span class="bmeta">IP 纯净度 · 属性 · AI 与流媒体适用性</span>
       </div>
-      <h1 class="tagline">查一个 IP，看清它到底是家宽、机房还是代理</h1>
+      <h1 class="tagline">它替你盯住这个 IP<br>看它是家宽、机房还是代理</h1>
       <div class="qbox" id="qbox">
         <input id="hip" class="hip" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入 IPv4 / IPv6" aria-label="IP 地址">
         <span class="caret" id="caret" aria-hidden="true"></span>
@@ -768,6 +947,52 @@ html{--hg:#A3E635;--he:#34D399;--hs:#38BDF8;--ha:#FFC53D;--hr:#FF5A4D}
         <button class="chip" data-ip="23.236.71.20">23.236.71.20</button>
         <button class="chip" id="hme">本机出口</button>
       </div>
+    </div>
+    <div class="hperch" id="perch" aria-hidden="true">
+      <svg class="hpv" viewBox="0 0 300 300" role="img" aria-label="落在枝上的鹦鹉">
+        <defs>
+          <linearGradient id="pgBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2f6b4a"/><stop offset=".5" stop-color="#1e4a34"/><stop offset="1" stop-color="#0e2a1e"/>
+          </linearGradient>
+          <linearGradient id="pgWing" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1b4433"/><stop offset="1" stop-color="#0b2419"/>
+          </linearGradient>
+          <linearGradient id="pgTail" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#123425"/><stop offset="1" stop-color="#3f8157"/>
+          </linearGradient>
+          <linearGradient id="pgCrest" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#2a6446"/><stop offset="1" stop-color="#a3e635"/>
+          </linearGradient>
+          <linearGradient id="pgBeak" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ece8d6"/><stop offset="1" stop-color="#96927e"/>
+          </linearGradient>
+          <radialGradient id="pgChest" cx=".35" cy=".45" r=".6">
+            <stop offset="0" stop-color="#9edeae" stop-opacity=".28"/><stop offset="1" stop-color="#9edeae" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <path d="M6 246 Q150 268 294 240" stroke="#1e4230" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M6 243 Q150 264 294 237" stroke="#a2e0b2" stroke-opacity=".26" stroke-width="2" fill="none"/>
+        <g>
+          <ellipse cx="150" cy="150" rx="150" ry="150" fill="url(#pgChest)"/>
+          <path d="M186 196 q46 34 66 76 q-40-10 -62-40Z" fill="url(#pgTail)"/>
+          <path d="M176 200 q40 30 56 68 q-32-14 -52-42Z" fill="#123425"/>
+          <path d="M96 168 q-8-58 34-84 q42-26 62 20 q16 44-12 78 q-34 34-84-14Z" fill="url(#pgBody)"/>
+          <path d="M104 172 q-6-46 30-70 q34-22 52 16 q14 34-10 62 q-30 26-72-8Z" fill="url(#pgWing)"/>
+          <path d="M112 60 q-22-30-6-44 q16-12 30 12 q10 18 6 34Z" fill="url(#pgCrest)"/>
+          <path d="M126 58 q-14-34 4-46 q18-10 26 16 q6 18 0 32Z" fill="url(#pgCrest)"/>
+          <path d="M142 60 q-4-32 14-40 q18-6 18 20 q0 16-8 26Z" fill="url(#pgCrest)"/>
+          <ellipse cx="140" cy="86" rx="40" ry="38" fill="url(#pgBody)"/>
+          <path d="M120 96 q-6-16 10-24 q18-8 26 8" stroke="#9edeae" stroke-opacity=".3" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="122" cy="86" rx="9" ry="10" fill="#e8f0e8"/>
+          <circle cx="121" cy="87" r="6" fill="#5c4220"/>
+          <circle cx="121" cy="87" r="3.2" fill="#080a09"/>
+          <circle cx="119.4" cy="85" r="1.8" fill="#fff"/>
+          <path d="M112 78 q-20 2-26 14 q-4 10 6 12 q10 2 16-8Z" fill="url(#pgBeak)"/>
+          <path d="M108 102 q-12 2-14 10 q-2 8 8 8 q10 0 10-10Z" fill="#b2ae9a"/>
+          <path d="M138 232 l-2-34 M162 232 l2-34" stroke="#b0d6a8" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M132 238 q6-6 8 0 M160 238 q6-6 8 0" stroke="#b0d6a8" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+        </g>
+      </svg>
     </div>
   </div>
 
@@ -813,14 +1038,13 @@ html{--hg:#A3E635;--he:#34D399;--hs:#38BDF8;--ha:#FFC53D;--hr:#FF5A4D}
     <div class="scol" id="scoregrid"></div>
   </div>
   <div class="fitblock">
-    <div class="fithead"><span class="flab">AI 与流媒体可用性</span><span class="fn">判定规则：只有「家宽或移动网络 + 低风险 + 地区支持」才标可用</span></div>
+    <div class="fithead"><span class="flab">AI 与流媒体可用性</span></div>
     <div class="svcgrid" id="ai-rows"></div>
     <div class="svcgrid" id="stream-rows" style="margin-top:6px"></div>
     <div id="ai-note"></div>
   </div>
   <div class="vfoot">
     <div class="checks" id="v-checks"></div>
-    <div id="v-move"><div class="ringcell"><div class="ring" id="v-ring"></div><div class="ringlabel" id="v-ringlabel"></div></div></div>
   </div>
   <details><summary>这个结论是怎么推导出来的</summary><div id="v-why"></div></details>
 </section>
@@ -932,9 +1156,9 @@ var AI_LISTS = {
   google: ["AD", "AE", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BW", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CO", "CR", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GQ", "GR", "GS", "GT", "GU", "GW", "HM", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MG", "MH", "MK", "ML", "MN", "MP", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RW", "SA", "SC", "SD", "SE", "SG", "SH", "SI", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SY", "SZ", "TC", "TD", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "XK", "YE", "ZA", "ZM", "ZW"]
 };
 var AI_META = [
-  {key:"openai", name:"ChatGPT / OpenAI API", url:"https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories"},
-  {key:"anthropic", name:"Claude / Anthropic", url:"https://www.anthropic.com/supported-countries"},
-  {key:"google", name:"Gemini API / AI Studio", url:"https://aistudio.google.com/docs/available-regions"}
+  {key:"openai", name:"ChatGPT", full:"ChatGPT / OpenAI API", url:"https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories"},
+  {key:"anthropic", name:"Claude", full:"Claude / Anthropic API", url:"https://www.anthropic.com/supported-countries"},
+  {key:"google", name:"Gemini", full:"Gemini API / AI Studio", url:"https://aistudio.google.com/docs/available-regions"}
 ];
 
 
@@ -970,7 +1194,13 @@ var ICONS={
  flag:'<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
  refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
- question:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
+ question:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+ oai:'<g fill="none" stroke="#161616" stroke-width="2.1"><rect x="4.6" y="4.6" width="14.8" height="14.8" rx="4.6" transform="rotate(30 12 12)"/><rect x="4.6" y="4.6" width="14.8" height="14.8" rx="4.6" transform="rotate(-30 12 12)"/></g>',
+ claude:'<path fill="#FFFFFF" d="M12 2.4l1.5 5.7 4.8-3.4-3.4 4.8 5.7 1.5-5.7 1.5 3.4 4.8-4.8-3.4-1.5 5.7-1.5-5.7-4.8 3.4 3.4-4.8L3 12l5.7-1.5L5.3 5.7l4.8 3.4z"/>',
+ gemstar:'<defs><linearGradient id="gGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285F4"/><stop offset=".45" stop-color="#9B72CB"/><stop offset=".75" stop-color="#D96570"/><stop offset="1" stop-color="#F2C94C"/></linearGradient></defs><path fill="url(#gGem)" d="M12 2l2.7 6.8L21.5 12l-6.8 2.7L12 22l-2.7-7.3L2.5 12l6.8-3.2z"/>',
+ netflix:'<g fill="#FFFFFF"><rect x="6.2" y="4" width="3" height="16" rx="1.1"/><rect x="14.8" y="4" width="3" height="16" rx="1.1"/><path d="M9.2 4h3.4l5.2 16h-3.4z"/></g>',
+ dplus:'<g fill="#FFFFFF"><path d="M6.4 4.4h4.4a6.1 6.1 0 0 1 0 12.2H6.4z" opacity=".96"/><rect x="15.2" y="10.2" width="5.9" height="2" rx="1"/><rect x="17.2" y="8.2" width="2" height="5.9" rx="1"/></g>',
+ ytplay:'<path fill="#FFFFFF" d="M9.6 6.6l8.4 5.4-8.4 5.4z"/>',
 };
 function ic(k, cls){ return '<svg class="ico'+(cls?" "+cls:"")+'" viewBox="0 0 24 24">'+(ICONS[k]||ICONS.question)+'</svg>'; }
 
@@ -1804,11 +2034,6 @@ $("v-badges").innerHTML =
   $("v-checks").innerHTML=chk.map(function(x){return "<span>"+esc(x)+"</span>";}).join('<span class="sep" style="color:var(--faint)">·</span>')+
     '<span class="sep" style="color:var(--faint)">·</span><b>'+okSrc+"/"+allSrc+" 个数据源取到数据</b>";
 
-  var pct=Math.round(okSrc/allSrc*100);
-  $("v-ring").innerHTML=ringSVG(pct, pct>=80?"ok":(pct>=50?"warn":"bad"))+
-    '<div class="mid"><div><div class="num">'+okSrc+'<span style="font-size:16px;color:var(--dim)">/'+allSrc+'</span></div>'+
-    '<div class="cap">数据源</div></div></div>';
-  $("v-ringlabel").textContent="数据完整度 "+pct+"%";
 
   var why=[];
   why.push("属性依据：机房 / 托管 "+t.nH+" 个来源、住宅 / 家宽 "+t.nR+" 个、企业 / 机构 "+t.nB+" 个、移动 "+t.nM+" 个、代理 "+t.nP+" 个、VPN "+t.nV+" 个、Tor "+t.nT+" 个、住宅代理 "+t.nRP+" 个。结论取其中最保守的一类。");
@@ -1868,17 +2093,16 @@ function checksDots(sig,t,r,cc,regionOk){
   return {html:'<div class="dotrow">'+dots+'</div><div class="dotlab">'+pass+"/"+items.length+" 项通过</div>", pass:pass, total:items.length, items:items};
 }
 function svcRow(o){
+  /* 小卡片：图标（可用性渐变做在图标本身）+ 名称 + 一行状态；原因放进悬停提示，官方入口缩成角标 */
   var t=String(o.why||"").replace(/<[^>]*>/g,"").replace(/"/g,"");
-  return '<div class="svc '+o.cls+'">'
+  return '<div class="svc '+o.cls+'" title="'+esc(o.full||o.nm)+"："+t+'">'
     +'<span class="ic" style="--a:'+o.bg+'">'+ic(o.ic)+'</span>'
     +'<span class="snm">'+esc(o.nm)+'</span>'
     +'<span class="sw">'+esc(o.w)+'</span>'
-    +(o.chip!=null? '<span class="schip">'+esc(o.chip)+'</span>' : '<span></span>')
-    +'<span class="swhy" title="'+t+'">'+o.why+'</span>'
-    +(o.url? '<a class="slink" href="'+o.url+'" target="_blank" rel="noopener" title="官方自查入口">官方 ↗</a>' : '<span></span>')
+    +(o.url? '<a class="slink" href="'+o.url+'" target="_blank" rel="noopener" title="官方自查入口">↗</a>' : '')
     +'</div>';
 }
-var AI_ICON={openai:["spark","#10A37F"],anthropic:["chat","#D97757"],google:["gem","#4285F4"]};
+var AI_ICON={openai:["oai","#F5F5F5"],anthropic:["claude","#D97757"],google:["gemstar","#FFFFFF"]};
 /* 同一套门槛给三家 AI 用：地区支持 + 属性可用 + 低风险 + 两个评分过线 */
 function aiVerdict(sig,t,r,cc,ok){
   if(ok===null) return {cls:"q", w:"未知", why:"未取到国家代码，无法比对官方名单"};
@@ -1895,7 +2119,7 @@ function renderAI(sig,t,r,cc){
   $("ai-rows").innerHTML=AI_META.map(function(m){
     var ok=cc? AI_LISTS[m.key].indexOf(cc)>-1 : null;
     var v=aiVerdict(sig,t,r,cc,ok);
-    return svcRow({ic:AI_ICON[m.key][0], bg:AI_ICON[m.key][1], nm:m.name, w:v.w, cls:v.cls, why:v.why, url:m.url});
+    return svcRow({ic:AI_ICON[m.key][0], bg:AI_ICON[m.key][1], nm:m.name, full:m.full||m.name, w:v.w, cls:v.cls, why:v.why, url:m.url});
   }).join("");
   var note = attrIsBad(t)
     ? "这个 IP 的属性是「"+t.label+"」。OpenAI、Anthropic、Google 都对数据中心、代理与 VPN 出口做限制：注册或登录时容易触发风控、要求验证，严重的会封号，所以这类 IP 一律「不建议」。"
@@ -1915,17 +2139,41 @@ function streamVerdict(sig,t,r){
   }
   return {cls:"q", w:"无法评估", why:"属性证据不足"};
 }
+function tidyFit(){
+  try{
+    var fb=document.querySelector(".fitblock");
+    if(!fb||fb.__tidy) return;
+    var host=document.getElementById("ai-rows"), str=document.getElementById("stream-rows");
+    if(host&&str&&!fb.querySelector(".fitcards")){
+      var wrap=document.createElement("div"); wrap.className="fitcards";
+      fb.insertBefore(wrap, host); wrap.appendChild(host); wrap.appendChild(str);
+    }
+    var info=document.createElement("div"); info.className="fitinfo";
+    var note=document.getElementById("ai-note"); if(note) info.appendChild(note);
+    var vf=document.querySelector(".vfoot");
+    if(vf){
+      var ck=vf.querySelector(".checks"); if(ck) info.appendChild(ck);
+    }
+    fb.appendChild(info); fb.__tidy=1;
+  }catch(e){}
+}
 function renderStream(sig,t,r,cc){
   var v=streamVerdict(sig,t,r), d=checksDots(sig,t,r,cc,null);
   var rows=[
-    {ic:"gauge", bg:"#38BDF8", nm:"整体判断", v:v, chip:d.pass+"/"+d.total, url:null},
-    {ic:"film", bg:"#E50914", nm:"Netflix", v:v, url:"https://help.netflix.com/en/node/26100"},
-    {ic:"play", bg:"#4F7BFF", nm:"Disney+", v:v, url:"https://help.disneyplus.com/article/disneyplus-error-73"},
-    {ic:"play", bg:"#FF4D4D", nm:"YouTube Premium", v:v, url:"https://support.google.com/youtube/answer/6307365?hl=en"}
+    {ic:"gauge", bg:"linear-gradient(140deg,#8BE3FF,#22A2F2)", nm:"整体判断", v:v, chip:d.pass+"/"+d.total, url:null},
+    {ic:"netflix", bg:"#E50914", nm:"Netflix", v:v, url:"https://help.netflix.com/en/node/26100"},
+    {ic:"dplus", bg:"#113CCF", nm:"Disney+", v:v, url:"https://help.disneyplus.com/article/disneyplus-error-73"},
+    {ic:"ytplay", bg:"#FF0033", nm:"YouTube Premium", v:v, url:"https://support.google.com/youtube/answer/6307365?hl=en"}
   ];
   $("stream-rows").innerHTML=rows.map(function(o){
     return svcRow({ic:o.ic, bg:o.bg, nm:o.nm, w:o.v.w, cls:o.v.cls, why:o.v.why, chip:o.chip, url:o.url});
   }).join("");
+  /* 排版：把「整体判断」小卡移到第一组第 4 位，桌面正好 4 列 × 2 行，不留半行空档 */
+  try{
+    var host=document.getElementById("ai-rows"), mv=document.querySelector("#stream-rows > div");
+    if(host && mv){ mv.classList.add("maincard"); host.insertBefore(mv, host.firstChild); }
+  }catch(e){}
+  tidyFit();
 }
 
 
@@ -2227,11 +2475,9 @@ function cvResize(){
   if(!CV.off){ CV.off=document.createElement("canvas"); CV.off.width=64; CV.off.height=36; CV.og=CV.off.getContext("2d"); }
   cvCenter(); cvSeed(); parrotPlace();
 }
-function cvCenter(){
-  var b=$("qbox"); if(!b) return;
-  var r=b.getBoundingClientRect();
-  if(r.width) { CV.cx=r.left+r.width/2; CV.cy=r.top+r.height/2; }
-  else { CV.cx=CV.W/2; CV.cy=CV.H*0.46; }
+function cvCenter(){                 /* 锚点＝鹦鹉面部（开洞 / 光带 / 坍缩都对准它） */
+  parrotPlace();
+  var f=pvFace(); CV.cx=f.x; CV.cy=f.y;
 }
 
 /* ================= 首页里的动物：剪影鸟群 + 停栏鹦鹉（纯 canvas 2D 路径，不用视频也不用素材） ================= */
@@ -2305,60 +2551,273 @@ function birdDraw(g,b,pull){
   }
   g.restore();
 }
+/* ============ 首页主角：自绘矢量鹦鹉（多层渐变羽毛 / 场景互动 / 冲镜揭示） ============ */
+var PV_CREST=7, PV_PRIM=7, PV_COV=5, PV_TAIL=5;
+function pvRand(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
+function pvEnsure(p){
+  if(p.gaze) return p;
+  p.gaze={x:0,y:0}; p.blink=0; p.blinkT=2.2+Math.random()*2.6;
+  p.breath=0; p.focus=0; p.focusOn=null; p.ruffle=0; p.crestB=0;
+  p.spread=0; p.tailEv=0; p.turnEv=0; p.refl=0; p.wing=0; p.fly=0;
+  p.face={x:0,y:0};
+  if(p.x==null) p.x=CV.W*0.70; if(p.y==null) p.y=CV.H*0.66;
+  if(p.r==null) p.r=64; if(p.nextEv==null) p.nextEv=3;
+  return p;
+}
+function pvHooks(){
+  var i=$("hip"); if(!i||i.__pv) return; i.__pv=1;
+  i.addEventListener("focus",function(){ var p=CV.par; if(p){ pvEnsure(p); p.focusOn=1; } });
+  i.addEventListener("blur",function(){ var p=CV.par; if(p){ pvEnsure(p); p.focusOn=0; } });
+}
 function parrotPlace(){
-  var q=$("qbox"); if(!q||!CV.par) return;
-  var r=q.getBoundingClientRect();
-  CV.par.x=r.width?r.right+15:CV.W*0.5+400;
-  CV.par.y=r.height?r.bottom-1:CV.H*0.5+30;
-  CV.par.r=Math.max(26,Math.min(42,(r.height||56)*0.78));
+  var p=CV.par; if(!p) p=CV.par={};
+  pvEnsure(p); pvHooks();
+  var h=$("perch"), r=h?h.getBoundingClientRect():null;
+  if(r&&r.width>80&&r.height>80){
+    p.r=Math.max(40,Math.min(132,r.height*0.26));
+    p.x=r.left+r.width*0.50; p.y=r.top+r.height*0.70;
+  }else{
+    p.r=Math.max(38,Math.min(96,CV.H*0.095));
+    p.x=CV.W*0.70; p.y=CV.H*0.66;
+  }
+  p.sc=p.r/40;
+  p.face.x=p.x-p.r*0.225; p.face.y=p.y-p.r*1.75;
+}
+function pvFace(){ var p=CV.par; if(!p||!p.face||!p.face.y) return {x:CV.W*0.62,y:CV.H*0.42}; return {x:p.face.x,y:p.face.y}; }
+/* 一片羽毛：根部宽 wid、沿 +x 长 len 的锥形叶 + 渐变 + 亮边 */
+function pvLeaf(g,len,wid,c0,c1,edge){
+  g.beginPath(); g.moveTo(0,0);
+  g.bezierCurveTo(len*0.30,-wid, len*0.72,-wid*0.62, len,0);
+  g.bezierCurveTo(len*0.72, wid*0.62, len*0.30, wid, 0,0);
+  var lg=g.createLinearGradient(0,0,len,0);
+  lg.addColorStop(0,c0); lg.addColorStop(1,c1);
+  g.fillStyle=lg; g.fill(); CV.calls++;
+  if(edge>0.02){ g.strokeStyle="rgba(214,255,190,"+edge.toFixed(3)+")"; g.lineWidth=0.75; g.stroke(); }
+}
+function pvLeafAt(g,ang,len,wid,c0,c1,edge){ g.save(); g.rotate(ang); pvLeaf(g,len,wid,c0,c1,edge); g.restore(); }
+/* 翅膀：覆羽层 + 飞羽层；open=0 收拢 / 1 全展（冲镜时展开） */
+function pvWing(g,p,side,al,ph){
+  var open=p.spread||0, i, t;
+  g.save(); g.translate(side*4.0,-40);
+  g.rotate(side*0.10 - open*0.62 + Math.sin(ph*6.2832)*0.16*(0.35+open));
+  for(i=0;i<PV_COV;i++){                     /* 覆羽层：贴体侧，短 */
+    t=i/(PV_COV-1);
+    g.save(); g.translate(t*7.0, t*2.0);
+    pvLeafAt(g, 1.26+t*0.16+side*0.02, 13+t*3.5, 5.3-t*0.6,
+      "rgba(20,52,38,.96)","rgba(60,120,84,.92)", al*0.22);
+    g.restore();
+  }
+  for(i=0;i<PV_PRIM;i++){                    /* 飞羽层：长、逐根分开、深色压住躯干 */
+    t=i/(PV_PRIM-1);
+    g.save(); g.translate(-2.2+t*5.0, 3.0+t*4.0);
+    pvLeafAt(g, 1.44+t*0.32+open*(-0.55+t*0.9), 22+t*17+open*10, 5.6-t*0.9,
+      "rgba(8,24,18,.97)","rgba(66,134,92,.88)",
+      al*(0.16+0.26*Math.sin(Math.PI*Math.min(1,Math.max(0,t)))));
+    g.restore();
+  }
+  g.strokeStyle="rgba(216,255,198,"+(0.34*al).toFixed(3)+")"; g.lineWidth=1.6;
+  g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(9,7,20,12); g.stroke(); CV.calls++;
+  g.restore();
+}
+/* 身体：尾羽 + 躯干渐变 + 腹部暗部 + 脊背高光 + 胸口受光 + 颈部羽片 */
+function pvBody(g,p,al){
+  var refl=p.refl||0, glow=0.34+refl*0.60, br=p.breath*0.8, i, t;
+  g.save(); g.translate(8.0,-42); g.rotate(0.10+(p.tailEv||0)*0.012+(p.turnEv||0)*0.006);
+  for(i=0;i<PV_TAIL;i++){
+    t=i/(PV_TAIL-1);
+    g.save(); g.translate(i*2.2, t*1.0-1.6); g.rotate(0.12+t*0.26);
+    pvLeaf(g, 40-t*7, 5.6-t*1.1, "rgba(9,26,19,.98)","rgba(54,112,80,.86)", al*(0.12+t*0.20));
+    g.restore();
+  }
+  g.restore();
+  g.beginPath();                                   /* 躯干 */
+  g.moveTo(11.5,-42+br);
+  g.bezierCurveTo(6.5,-58, 3.0,-72, -7.5,-80+br);
+  g.bezierCurveTo(-17.5,-88, -20,-70, -18.5,-56);
+  g.bezierCurveTo(-17,-42, -10.5,-31.5, -0.5,-32.5);
+  g.bezierCurveTo(6.5,-33.5, 11.5,-38, 11.5,-42+br);
+  g.closePath();
+  var bg=g.createLinearGradient(0,-86,0,-30);
+  bg.addColorStop(0,"rgba(78,148,102,"+al+")"); bg.addColorStop(.42,"rgba(45,104,72,"+al+")"); bg.addColorStop(1,"rgba(13,34,25,"+al+")");
+  g.fillStyle=bg; g.fill(); CV.calls++;
+  var bl=g.createRadialGradient(-5,-47,1,-6,-50,27);   /* 腹部暗部 */
+  bl.addColorStop(0,"rgba(5,16,12,"+(0.40*al).toFixed(3)+")"); bl.addColorStop(1,"rgba(5,16,12,0)");
+  g.fillStyle=bl; g.beginPath(); g.ellipse(-5,-48,14,16,0,0,6.2832); g.fill(); CV.calls++;
+  var ch=g.createRadialGradient(-14,-57,1,-14,-55,21); /* 胸口受光 */
+  ch.addColorStop(0,"rgba(158,220,174,"+(0.22*al*glow).toFixed(3)+")"); ch.addColorStop(1,"rgba(158,220,174,0)");
+  g.fillStyle=ch; g.beginPath(); g.arc(-14,-56,21,0,6.2832); g.fill(); CV.calls++;
+  var be=g.createLinearGradient(-16,-30,-6,-62);          /* 亮腹：不再是一团暗块 */
+  be.addColorStop(0,"rgba(154,216,152,"+(0.30*al).toFixed(3)+")"); be.addColorStop(1,"rgba(154,216,152,0)");
+  g.fillStyle=be; g.beginPath(); g.ellipse(-9,-42,11.5,15.5,-0.22,0,6.2832); g.fill(); CV.calls++;
+  g.strokeStyle="rgba(206,255,170,"+(0.42*al+glow*0.40*refl).toFixed(3)+")"; g.lineWidth=2.1; g.lineCap="round";
+  g.beginPath(); g.moveTo(-3,-77); g.bezierCurveTo(2.5,-65, 6,-54, 8.5,-43); g.stroke(); CV.calls++;
+  for(i=0;i<5;i++){                                     /* 胸腹羽片：一层压一层 */
+    t=i/4;
+    g.save(); g.translate(-17.0+t*9.5,-43-t*12.5);
+    pvLeafAt(g, 1.32+t*0.28, 11.5-t*1.6, 4.8-t*0.7, "rgba(26,64,46,.95)","rgba(108,182,128,.88)", al*(0.22+t*0.10));
+    g.restore();
+  }
+  for(i=0;i<6;i++){                                     /* 颈部羽片 */
+    t=i/5;
+    g.save(); g.translate(-15.5+t*9.5,-77-t*4.5);
+    pvLeafAt(g, 2.02+t*0.44, 9.5-t*1.3, 3.3-t*0.4, "rgba(17,45,33,.92)","rgba(84,152,106,.82)", al*0.20);
+    g.restore();
+  }
+}
+/* 头：颅 + 颊 + 眼（会眨/追光标）+ 喙 + 冠羽（每根独立摆动，朝光标偏） */
+function pvHead(g,p,t,al){
+  var p2=p.gaze||{x:0,y:0}, i, t2, tilt=((p.turn||0)*0.0055)+(p.focus||0)*0.15+(p.turnEv||0)*0.004;
+  g.save(); g.translate(-9,-92); g.rotate(tilt);
+  var hg=g.createRadialGradient(-13,-97,2,-9,-94,26);
+  hg.addColorStop(0,"rgba(74,150,104,"+al+")"); hg.addColorStop(.62,"rgba(36,84,58,"+al+")"); hg.addColorStop(1,"rgba(20,50,36,"+al+")");
+  g.fillStyle=hg; g.beginPath(); g.ellipse(0,0,14.6,13.8,0.06,0,6.2832); g.fill(); CV.calls++;
+  var ck=g.createRadialGradient(-15,-94,1,-14,-93,10);
+  ck.addColorStop(0,"rgba(160,222,176,"+(0.30*al).toFixed(3)+")"); ck.addColorStop(1,"rgba(160,222,176,0)");
+  g.fillStyle=ck; g.beginPath(); g.ellipse(-13,-93,9,7.6,0.1,0,6.2832); g.fill(); CV.calls++;
+  for(i=0;i<PV_CREST;i++){                              /* 冠羽：每根自己摆 */
+    t2=i/(PV_CREST-1);
+    var base=-2.44+t2*0.62 + p2.x*0.055 + (p.crestB||0)*((i+1)/PV_CREST)*0.012
+             + Math.sin(t*1.35+i*0.72)*(0.055+(p.ruffle||0)*0.10);
+    var len=10.5+t2*5.5+(p.ruffle||0)*2.4;
+    if(!p.crestAng) p.crestAng=[];
+    p.crestAng[i]=base;
+    g.save(); g.translate(-6.5+t2*8.5,-10.4-t2*1.2);
+    pvLeafAt(g, base, len, 4.8-t2*0.8, "rgba(24,60,42,.95)", "rgba(163,230,53,.90)", al*(0.26+t2*0.18));
+    g.restore();
+  }
+  var eh=12.6*(1-(p.blink||0)*0.92);                    /* 眼 */
+  g.save(); g.translate(-4.6,-7.0+p2.y*0.35);
+  g.beginPath(); g.ellipse(0,0,4.6,eh*0.44,0,0,6.2832);
+  g.fillStyle="rgba(232,240,232,"+al+")"; g.fill(); CV.calls++;
+  var gx=-1.1+p2.x*0.34, gy=p2.y*0.30;
+  g.beginPath(); g.ellipse(gx,gy,2.75,Math.min(eh*0.30,2.7),0,0,6.2832);
+  g.fillStyle="rgba(92,66,32,"+al+")"; g.fill(); CV.calls++;
+  g.beginPath(); g.ellipse(gx,gy,1.45,Math.min(eh*0.20,1.45),0,0,6.2832);
+  g.fillStyle="rgba(8,10,9,"+al+")"; g.fill(); CV.calls++;
+  if(eh>7){ g.beginPath(); g.arc(gx-0.75,gy-0.85,0.72,0,6.2832);
+    g.fillStyle="rgba(255,255,255,"+(0.92*al).toFixed(3)+")"; g.fill(); CV.calls++; }
+  g.restore();
+  g.save(); g.translate(0,-3);
+  g.beginPath();                                        /* 上喙（钩） */
+  g.moveTo(-9.4,-3.6); g.bezierCurveTo(-17.6,-3.2, -22.4,3.2, -19.6,8.4);
+  g.bezierCurveTo(-18.2,10.6, -15.4,9.2, -14.6,5.6);
+  g.bezierCurveTo(-13.6,1.4, -11.6,-1.0, -9.4,-1.6); g.closePath();
+  var bk=g.createLinearGradient(-22,-4,-13,9);
+  bk.addColorStop(0,"rgba(236,232,214,"+al+")"); bk.addColorStop(1,"rgba(150,146,126,"+al+")");
+  g.fillStyle=bk; g.fill(); CV.calls++;
+  g.beginPath();                                        /* 下喙 */
+  g.moveTo(-9.2,-0.4); g.bezierCurveTo(-14.6,0.2, -17.4,3.0, -15.0,5.4);
+  g.bezierCurveTo(-12.6,7.6, -9.6,4.6, -9.2,-0.4); g.closePath();
+  g.fillStyle="rgba(178,174,154,"+al+")"; g.fill(); CV.calls++;
+  g.beginPath(); g.arc(-13.6,-2.6,1.05,0,6.2832);        /* 鼻孔 */
+  g.fillStyle="rgba(24,28,24,"+(0.6*al).toFixed(3)+")"; g.fill(); CV.calls++;
+  g.restore();
+  g.restore();
+}
+/* 整只鹦鹉（局部单位：r=40 为躯干半径，原点在脚下枝线） */
+function pvParrot(g,p,t,al){
+  var sc=p.r/40, br=p.breath*0.55;
+  g.save(); g.translate(p.x,p.y+br); g.scale(sc,sc);
+  g.save();                                       /* 爪（不参与下移，直接抓在枝上） */
+  g.strokeStyle="rgba(176,214,168,"+(0.72*al).toFixed(3)+")"; g.lineWidth=1.5/(sc*0.55); g.lineCap="round";
+  g.beginPath();                                        /* 爪 */
+  g.moveTo(-4.6,-1.2); g.lineTo(-4.6,-9.4); g.moveTo(-5.4,-8.6); g.lineTo(-1.4,-9.4);
+  g.moveTo(4.2,-1.2); g.lineTo(4.2,-9.2); g.moveTo(3.4,-8.4); g.lineTo(7.4,-9.2);
+  g.stroke(); CV.calls++;
+  g.restore();
+  g.save(); g.translate(0,22);                 /* 躯干/翅/头整体下移，坐实到爪上 */
+  pvWing(g,p,-1,al*0.82,p.wing);
+  pvBody(g,p,al);
+  pvWing(g,p, 1,al,      p.wing);
+  pvHead(g,p,t,al);
+  g.restore();
 }
 function parrotUpdate(dt,t,ph,el){
-  var p=CV.par; if(!p) return;
-  if(t>=p.nextEv){ p.kind=(Math.random()<0.55?1:2); p.ev0=t; p.nextEv=t+3+Math.random()*3; }
-  var k=p.ev0?Math.min(1,(t-p.ev0)/0.8):1;
-  if(p.kind===1) p.turn=Math.sin(Math.PI*k)*13*(p.dir||1);
-  else p.turn=p.turn*(1-Math.min(1,dt*3));
-  if(p.kind===2) p.tail=Math.sin(Math.PI*2*k)*11;
-  else p.tail=p.tail*(1-Math.min(1,dt*3));
-  if(ph==="burst"){ p.fly=Math.max(0,Math.min(1,(el-110)/500)); p.wing=(p.wing+dt*7.5)%1; }
-  else if(!revealed){ p.fly=Math.max(0,p.fly-dt*3.2); if(p.fly>0) p.wing=(p.wing+dt*6)%1; }
+  var p=CV.par; if(!p) return; pvEnsure(p);
+  var m=Math.min(1,dt*4.2), i, o, dd, f, best=0;
+  if(t>=p.blinkT){ p.blinkT=t+2.3+Math.random()*3.2; p.blink=1; }
+  if(p.blink>0) p.blink=Math.max(0,p.blink-dt*7.4);
+  p.breath=Math.sin(t*1.55);
+  if(t>=p.nextEv){                                      /* 转头 / 抖尾 */
+    p.kind=Math.random()<0.5?1:2; p.ev0=t; p.dir=Math.random()<0.5?-1:1; p.nextEv=t+3.2+Math.random()*3.4;
+  }
+  var ke=p.ev0?Math.min(1,(t-p.ev0)/0.9):1, ev=p.ev0?Math.sin(Math.PI*ke):0;
+  if(p.kind===1){ p.turnEv=ev*7*(p.dir||1); } else { p.tailEv=ev*7; }
+  var mx=CV.hasM?CV.mx:CV.W*0.40, my=CV.hasM?CV.my:CV.H*0.52;
+  var dx=mx-p.x, dy=my-p.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+  p.gaze.x+=(dx/d*1.9-p.gaze.x)*m; p.gaze.y+=(dy/d*1.5-p.gaze.y)*m;
+  var near=Math.max(0,Math.min(1,1-(d-130)/320));        /* 靠近 → 羽毛微炸 */
+  p.ruffle+=(near-p.ruffle)*Math.min(1,dt*3.4);
+  p.crestB+=(((dx>0?1:-1)*(6+near*16))-p.crestB)*Math.min(1,dt*3);
+  var fo=(document.activeElement===$("hip"))?1:0;
+  p.focus+=(((p.focusOn==null?fo:p.focusOn))-p.focus)*Math.min(1,dt*4.2);
+  if(CV.dots&&CV.dots.length){                           /* 光点掠过羽毛的微反光 */
+    var st=Math.max(1,Math.floor(CV.dots.length/420));
+    for(i=0;i<CV.dots.length;i+=st){
+      o=CV.dots[i]; if(!o||o.x==null) continue;
+      dd=Math.sqrt((o.x-p.face.x)*(o.x-p.face.x)+(o.y-p.face.y)*(o.y-p.face.y));
+      if(dd<140){ f=1-dd/140; if(f>best) best=f; }
+    }
+  }
+  if(!best){ best=near*0.45; }
+  p.refl+=(best-p.refl)*Math.min(1,dt*6);
+  if(ph==="burst"){                                      /* 冲镜：展翅 → 冲向镜头 */
+    var ms=now()-CV.t0; p.fly=Math.max(0,Math.min(1,(ms-110)/500)); p.wing=(p.wing+dt*9.6)%1;
+    p.spread=Math.min(1,p.spread+dt*7.6);
+  }else if(!revealed){
+    p.fly=Math.max(0,p.fly-dt*3.4); if(p.fly>0) p.wing=(p.wing+dt*8)%1;
+    p.spread=Math.max(0,p.spread-dt*4.2);
+  }
 }
 function parrotDraw(g,t,pull){
-  var p=CV.par; if(!p) return;
-  var S=p.r/40, br=Math.sin(t*0.9)*0.7, x=p.x, y=p.y, sc=1, al=1;
-  if(p.fly>0){ var k=p.fly; sc=1-0.62*k; al=1-k*k;
-    x=p.x+(CV.cx-p.x)*k; y=p.y+(CV.cy-p.y)*k-Math.sin(Math.PI*k)*72; }
-  if(al<=0.03) return;
-  g.save(); g.translate(x,y+br); g.scale(sc*S,sc*S);
-  g.lineWidth=1.05/(S*sc); g.lineCap="round"; g.lineJoin="round";
-  g.strokeStyle="rgba(177,240,140,"+(0.88*al*CV.fade).toFixed(3)+")"; g.globalAlpha=al*CV.fade;
-  g.beginPath();                                        /* 两条腿，站在输入框下缘 */
-  g.moveTo(-3.4,-0.5); g.lineTo(-3.4,-7.5); g.lineTo(-5.6,-7.5);
-  g.moveTo(3.0,-0.5); g.lineTo(3.0,-7.5); g.lineTo(5.2,-7.5); g.stroke(); CV.calls++;
-  g.save(); g.translate(3.6,-9); g.rotate((p.tail||0)*0.055);   /* 尾羽（会抖） */
-  g.beginPath(); g.moveTo(0,0); g.lineTo(12.5,7.5); g.moveTo(0.4,0); g.lineTo(14,2.4);
-  g.moveTo(0.8,0); g.lineTo(11,12.5); g.stroke(); CV.calls++;
+  var p=CV.par; if(!p) return; pvEnsure(p);
+  if(!p.sc) p.sc=p.r/40;
+  var k=p.fly||0, al=1, zoom=1, fx=p.face.x, fy=p.face.y, i, a, r0, r1;
+  if(k>0){ zoom=1+k*2.05; al=Math.max(0,1-k*k*1.04); }
+  if(al<=0.02) return;
+  /* 悬空枝 + 雾（未缩放，属于场景） */
+  var br=p.breath*0.55, sway=Math.sin(t*0.42)*0.0055;
+  g.save(); g.translate(p.x,p.y+br); g.rotate(sway);
+  var fw=Math.max(150,p.r*3.4);
+  var fg=g.createRadialGradient(0,-p.r*1.6,4,0,-p.r*1.2,fw*1.35);
+  fg.addColorStop(0,"rgba(19,52,38,.34)"); fg.addColorStop(1,"rgba(19,52,38,0)");
+  g.fillStyle=fg; g.fillRect(-fw*1.4,-fw*1.5,fw*2.8,fw*2.1); CV.calls++;
+  g.strokeStyle="rgba(30,66,48,"+(0.95*al).toFixed(3)+")"; g.lineWidth=Math.max(3,p.r*0.09);
+  g.beginPath(); g.moveTo(-fw,0); g.quadraticCurveTo(0,4,fw,-2); g.stroke(); CV.calls++;
+  g.strokeStyle="rgba(162,224,178,"+(0.26*al).toFixed(3)+")"; g.lineWidth=Math.max(0.8,p.r*0.018);
+  g.beginPath(); g.moveTo(-fw,-2); g.quadraticCurveTo(0,2,fw,-4); g.stroke(); CV.calls++;
   g.restore();
-  g.beginPath(); g.moveTo(-4.2,-7.6);                   /* 身体 */
-  g.bezierCurveTo(-13,-12,-14,-25,-6.4,-31);
-  g.bezierCurveTo(1.4,-36.5,8.6,-30.4,8.2,-20);
-  g.bezierCurveTo(7.9,-12,3.2,-8.2,-4.2,-7.6); g.stroke(); CV.calls++;
-  if(p.fly>0){                                          /* 起飞：展开翅膀（同一套帧插值） */
-    var wf=birdWing(p.wing);
-    g.beginPath(); g.moveTo(1.6,-21);
-    g.bezierCurveTo(12,wf.cy*0.35-10, 22,wf.cy*0.8-12, 25.5,wf.t*7.5-14);
-    g.bezierCurveTo(19,-15,10,-13.4,1.6,-20); g.stroke(); CV.calls++;
-    g.beginPath(); g.moveTo(-2.6,-23);
-    g.bezierCurveTo(-12,wf.cy*0.3-12,-19,wf.cy*0.7-14,-21.5,wf.t*6.4-15); g.stroke(); CV.calls++;
+  function layer(sc,alpha,ox,oy){
+    g.save(); g.translate(fx+(ox||0),fy+(oy||0)); g.scale(sc,sc); g.translate(-fx,-fy);
+    pvParrot(g,p,t,alpha); g.restore();
   }
-  g.save(); g.translate(-6,-30); g.rotate((p.turn||0)*0.05);     /* 头/冠羽/喙/眼（会转头） */
-  g.beginPath(); g.arc(0,0,6.4,0,6.2832); g.stroke(); CV.calls++;
-  g.beginPath(); g.moveTo(-2.4,-5.8); g.quadraticCurveTo(-1,-11.2,2.6,-9.6); g.stroke(); CV.calls++;
-  g.beginPath(); g.moveTo(-5.2,-1.6); g.quadraticCurveTo(-12.6,0.4,-4.6,2.9); g.stroke(); CV.calls++;
-  g.beginPath(); g.arc(-1.4,-1.3,1.15,0,6.2832);
-  g.fillStyle="rgba(196,255,158,"+(0.95*al*CV.fade).toFixed(2)+")"; g.fill(); CV.calls++;
-  g.restore(); g.restore();
+  if(k>0.02){                                            /* 运动模糊鬼影（缩放向外的拖影） */
+    layer(zoom*0.95,al*0.34,0,0);
+    layer(zoom*0.88,al*0.19,0,0);
+    layer(zoom*0.80,al*0.10,0,0);
+  }
+  layer(zoom,al,0,0);
+  if(k>0.02){                                            /* 速度线 + 脱落的羽毛 */
+    g.globalCompositeOperation="lighter";
+    for(i=0;i<16;i++){
+      a=(i/16)*6.2832+0.21; r0=26+k*130; r1=r0+70+k*320;
+      g.strokeStyle="rgba(226,255,206,"+(0.30*k*k).toFixed(3)+")"; g.lineWidth=0.7+k*2.3; g.lineCap="round";
+      g.beginPath(); g.moveTo(fx+Math.cos(a)*r0, fy+Math.sin(a)*r0*0.9);
+      g.lineTo(fx+Math.cos(a)*r1, fy+Math.sin(a)*r1*0.9); g.stroke(); CV.calls++;
+    }
+    g.globalCompositeOperation="source-over";
+    for(i=0;i<12;i++){
+      var q=pvRand(i*3.7), a2=q*6.2832, rr=64+k*(250+q*230), sp=1+k*3.2;
+      g.save();
+      g.translate(fx+Math.cos(a2)*rr, fy+Math.sin(a2)*rr*0.86);
+      g.rotate(a2+k*(2.2+q*3.4)); g.globalAlpha=(1-k)*0.6; g.scale(sp,sp);
+      pvLeaf(g, 11+q*7, 3.0+q*1.5, "rgba(22,56,40,.9)","rgba(132,198,138,.85)", 0.24*(1-k));
+      g.restore(); CV.calls++;
+    }
+    g.globalAlpha=1;
+  }
 }
+
 function cvSeed(){
   CV.mobile=(CV.W<760)||/Mobi|Android|iPhone|iPad/i.test((navigator&&navigator.userAgent)||"");
   var n=Math.max(500,Math.min(2600,Math.round((CV.W*CV.H)/(CV.mobile?1280:640))));
@@ -2884,6 +3343,8 @@ srcInit();
 })();
 setTimeout(function(){ introBegin(); }, 450);
 
+
+setTimeout(function(){ var h=$("home"); if(h && !CV.ok) h.classList.add("nocv"); },700);
 </script>
 </body>
 </html>

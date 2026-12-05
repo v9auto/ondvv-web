@@ -45,7 +45,8 @@ body.results #bg{opacity:1}
 
 /* ---------- 首页：鹦鹉主视觉 ---------- */
 #home{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0A1410}
-#home .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;transform:scale(1.05) translate(1.2%,1.6%)}
+#home .scene-wrap{position:absolute;inset:0;will-change:transform;transform-origin:60% 42%;transform:translate3d(0,0,0) scale(1.05)}
+#home .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 #home .scene-vid{opacity:0;transition:opacity .18s ease}
 #home .scene-vid.on{opacity:1}
 #home .shade{position:absolute;inset:0;background:
@@ -55,8 +56,8 @@ body.results #bg{opacity:1}
 #home.leaving .home-hint{opacity:0}
 #home.curl{transition:clip-path .9s cubic-bezier(.7,0,.2,1),opacity .9s ease;clip-path:circle(0% at 50% 50%);opacity:.2;pointer-events:none}
 .home-card{position:absolute;left:clamp(20px,7vw,120px);top:50%;transform:translateY(-50%);width:min(520px,86vw);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);
-  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:30px 30px 26px;
-  box-shadow:0 40px 80px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(14px) saturate(1.3)}
+  background:linear-gradient(180deg,rgba(16,32,25,.74),rgba(8,18,14,.64));border:1px solid rgba(255,255,255,.20);border-radius:28px;padding:30px 30px 26px;
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.20)}
 .home-eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--em);
   padding:7px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.35)}
 .home-card h1{margin:16px 0 8px;font-size:clamp(34px,4.4vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.02em}
@@ -87,11 +88,26 @@ body.results #bg{opacity:1}
 
 /* 首页特效层 */
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+#home::before,#home::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#04090B;z-index:6;pointer-events:none;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+#home::before{top:0;transform-origin:top}
+#home::after{bottom:0;transform-origin:bottom}
+#home.cine::before,#home.cine::after{transform:scaleY(1)}
+#home .streaks{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .22s ease}
+#home.wind .streaks{opacity:1}
+#home .streaks i{position:absolute;left:-30%;width:160%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:rotate(-7deg);animation:streak .62s linear infinite}
+#home .streaks i:nth-child(1){top:16%;animation-delay:0s}
+#home .streaks i:nth-child(2){top:28%;animation-delay:.11s;height:1px}
+#home .streaks i:nth-child(3){top:41%;animation-delay:.23s}
+#home .streaks i:nth-child(4){top:53%;animation-delay:.07s;height:1px}
+#home .streaks i:nth-child(5){top:66%;animation-delay:.19s}
+#home .streaks i:nth-child(6){top:79%;animation-delay:.31s;height:1px}
+@keyframes streak{0%{transform:translateX(-38%) rotate(-7deg);opacity:0}20%{opacity:.9}100%{transform:translateX(38%) rotate(-7deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#home .streaks i{animation:none}#home::before,#home::after{transition:none}}
 #home .flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
   background:radial-gradient(60% 55% at 62% 45%,rgba(255,255,255,.6),rgba(163,230,53,.18) 45%,transparent 70%)}
 #home.wind .flash{animation:flash .75s cubic-bezier(.2,.7,.2,1)}
 @keyframes flash{0%{opacity:0}18%{opacity:.95}100%{opacity:0}}
-#home .scene-img,#home .scene-vid{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .18s ease}
+#home .scene-vid{transition:opacity .1s linear}
 .home-card{will-change:transform}
 .home-card::before{content:"";position:absolute;inset:-1.5px;border-radius:29px;padding:1.5px;pointer-events:none;
   background:conic-gradient(from var(--ang,0deg),transparent 0 62%,rgba(52,211,153,.95) 80%,rgba(163,230,53,.9) 88%,transparent 100%);
@@ -117,7 +133,7 @@ body.results #bg{opacity:1}
 .card.rise.in{opacity:1;transform:none;transition:opacity .5s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
 
 /* ---------- 结果区 ---------- */
-#results{position:relative;z-index:10;max-width:1340px;margin:0 auto;padding:22px 24px 100px}
+#results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
 #results.under{opacity:0}
 #results.go{opacity:1;transition:opacity .6s ease}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
@@ -278,10 +294,14 @@ footer p{margin:6px 0;max-width:112ch}
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <section id="home" aria-label="IP 体检首页">
+  <div class="scene-wrap" id="sceneWrap">
   <img class="scene scene-img" src="assets/hero.webp" alt="" fetchpriority="high">
   <video class="scene scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
+  <video class="scene scene-vid" id="flyvid2" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
+  </div>
   <div class="shade"></div>
   <div class="flash" aria-hidden="true"></div>
+  <div class="streaks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="home-card">
     <span class="home-eyebrow"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>IP Diagnostics</span>
     <h1>IP <span>体检</span></h1>
@@ -1343,9 +1363,12 @@ function probeWebRTC(){
 
 /* ================= 交互 ================= */
 var LOOP_START=1.35, LOOP_END=2.55, BURST_START=4.6, FILL_T=8.5;
-var homeEl=$("home"), vid=$("flyvid"), resEl=$("results"), flightEl=$("flight");
+var homeEl=$("home"), vid=$("flyvid"), vidB=$("flyvid2"), sceneWrap=$("sceneWrap"), resEl=$("results"), flightEl=$("flight");
+var homeCardEl=document.querySelector?document.querySelector("#home .home-card"):null;
+var V={cur:vid, other:vidB};
 var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false;
+var burstAt=0, burstPrimed=false, vidBbroken=false, px=0, py=0, tx=0, ty=0;
 
 function validate(ip){
   ip=(ip||"").trim().replace(/^\[|\]$/g,"");
@@ -1358,33 +1381,72 @@ function hint(msg, isErr){
   var h=$("hhint"); if(!h) return;
   h.textContent=msg||""; h.className="home-hint"+(isErr?" err":"");
 }
+function setActive(v){
+  if(!v) return;
+  V.cur=v; V.other=(v===vid?vidB:vid);
+  if(vid) vid.classList.toggle("on", v===vid);
+  if(vidB) vidB.classList.toggle("on", v===vidB);
+}
+function playSafe(v){
+  if(!v || typeof v.play!=="function") return;
+  var p; try{ p=v.play(); }catch(e){ return; }
+  if(p && p.catch) p.catch(function(){});
+}
+function park(v){
+  if(!v) return;
+  try{ v.pause(); }catch(e){}
+  try{ v.currentTime=LOOP_START; }catch(e){}
+}
+/* 双视频无缝循环：后台那路提前 seek 好，前台播到点直接换人，画面不卡 */
+function swapLoop(){
+  var v=V.cur, o=V.other;
+  if(o && !vidBbroken && o.readyState>=2){
+    playSafe(o); setActive(o);
+    setTimeout(function(){ park(v); }, 60);
+  } else {
+    try{ v.currentTime=LOOP_START; }catch(e){}
+    playSafe(v);
+  }
+}
+/* 数据到了：先把后台那路 seek 到起飞段，等前台这一圈播完再换，避免起飞瞬间卡顿 */
+function primeBurst(){
+  if(burstPrimed) return;
+  var o=V.other; if(!o || vidBbroken) return;
+  burstPrimed=true;
+  try{ o.pause(); o.currentTime=BURST_START; }catch(e){ burstPrimed=false; }
+}
 function idleHover(){
   if(detecting || revealed) return;
   if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function") return;
   flightPhase="idle";
+  setActive(vid);
   try{ vid.currentTime=LOOP_START; }catch(e){}
-  vid.classList.add("on");
+  if(vidB){ try{ vidB.currentTime=LOOP_START; }catch(e){} }
   var p=vid.play();
   if(p && p.catch) p.catch(function(){ videoBroken=true; vid.classList.remove("on"); });
 }
 function startFlight(){
   flightPhase="loop";
   if(flightEl) flightEl.classList.add("show");
-  if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function"){ videoBroken=!vid||typeof vid.play!=="function"?videoBroken:videoBroken; flightPhase="plain"; return; }
-  try{ vid.currentTime=LOOP_START; }catch(e){}
-  vid.classList.add("on");
-  var p=vid.play();
-  if(p && p.catch) p.catch(function(){ videoBroken=true; flightPhase="plain"; if(fetchState && fetchState.ok) reveal(); });
+  if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function"){ flightPhase="plain"; return; }
+  if(V.cur && V.cur.paused){ try{ V.cur.currentTime=LOOP_START; }catch(e){} }
+  playSafe(V.cur);
+  if(fetchState && fetchState.ok) primeBurst();
 }
 function beginBurst(){
   if(flightPhase!=="loop") return;
-  flightPhase="burst";
-  homeEl.classList.add("wind");
+  flightPhase="burst"; burstAt=(typeof performance!=="undefined"?performance.now():0);
+  homeEl.classList.add("wind","cine");
   var ft=$("flighttxt"); if(ft) ft.textContent="鹦鹉起飞中…";
-  setTimeout(function(){ homeEl.classList.remove("wind"); }, 800);
-  if(window.__fx) window.__fx.burst(18);
-  try{ vid.currentTime=BURST_START; }catch(e){}
-  var p=vid.play(); if(p && p.catch) p.catch(function(){ fireCurl(); });
+  setTimeout(function(){ homeEl.classList.remove("wind"); }, 900);
+  if(window.__fx) window.__fx.burst(24);
+  var v=V.cur;
+  if(burstPrimed && V.other && !vidBbroken && V.other.readyState>=2){
+    setActive(V.other); burstPrimed=false; playSafe(V.cur);
+  } else {
+    try{ v.currentTime=BURST_START; }catch(e){}
+    playSafe(v);
+  }
 }
 function fireCurl(){
   if(revealed) return;
@@ -1402,29 +1464,54 @@ function fireCurl(){
 }
 function reveal(){ if(flightPhase==="plain" || !vid) fireCurl(); }
 function stopFlight(msg){
-  detecting=false; fetchState=null; flightPhase="idle"; revealed=false; plainMode=false;
+  detecting=false; fetchState=null; flightPhase="idle"; revealed=false; plainMode=false; burstPrimed=false;
   if(flightEl) flightEl.classList.remove("show");
-  if(vid){ vid.classList.remove("on"); try{ vid.pause(); }catch(e){} }
-  homeEl.classList.remove("leaving","curl");
+  homeEl.classList.remove("leaving","curl","wind","cine");
+  if(vid) vid.classList.remove("on");
+  if(vidB) vidB.classList.remove("on");
+  try{ if(V.cur) V.cur.pause(); }catch(e){}
   resEl.classList.remove("go"); resEl.classList.add("under"); resEl.style.opacity="";
   document.body.className = document.body.className.replace(/\s*results/,"");
   hint(msg||"查询失败，请稍后重试。", true);
 }
-if(vid){
-  vid.addEventListener("timeupdate", function(){
-    var t=vid.currentTime;
-    if(flightPhase==="idle" && !detecting){
-      if(t>=LOOP_END){ try{ vid.currentTime=LOOP_START; }catch(e){} }
-      return;
+function onVideoError(){
+  videoBroken=true;
+  if(flightPhase!=="idle"){ flightPhase="plain"; if(fetchState && fetchState.ok) reveal(); }
+}
+if(vid) vid.addEventListener("error", onVideoError);
+if(vidB) vidB.addEventListener("error", function(){ vidBbroken=true; });
+/* 每帧推进：循环换路 / 起飞 / 收尾 + 视差与呼吸缩放（60fps，掩盖 24fps 视频的顿挫） */
+function logicTick(){
+  var v=V.cur, t=v?v.currentTime:0;
+  if(v && !videoBroken && !revealed && !v.paused){
+    if(flightPhase==="idle" || flightPhase==="loop"){
+      if(t>=LOOP_END-0.02 || v.ended){
+        if(flightPhase==="loop" && fetchState && fetchState.ok) beginBurst();
+        else swapLoop();
+      }
+    } else if(flightPhase==="burst"){
+      if(t>=FILL_T || v.ended) fireCurl();
     }
-    if(!detecting || revealed) return;
-    if(flightPhase==="loop" && t>=LOOP_END){
-      if(fetchState && fetchState.ok) beginBurst();
-      else { try{ vid.currentTime=LOOP_START; }catch(e){} }
-    } else if(flightPhase==="burst" && t>=FILL_T){ fireCurl(); }
-  });
-  vid.addEventListener("ended", function(){ if(flightPhase==="burst") fireCurl(); });
-  vid.addEventListener("error", function(){ videoBroken=true; if(flightPhase!=="idle"){ flightPhase="plain"; if(fetchState && fetchState.ok) reveal(); } });
+  }
+  if(detecting && flightPhase==="loop" && fetchState && fetchState.ok && !burstPrimed) primeBurst();
+}
+/* 逻辑用定时器驱动（后台标签页也照常推进），画面用 rAF */
+setInterval(logicTick, 33);
+function tick(){
+  if(homeEl && !homeEl.hidden){
+    px+=(tx-px)*0.07; py+=(ty-py)*0.07;
+    var now=(typeof performance!=="undefined"?performance.now():0)/1000, push=0;
+    if(flightPhase==="burst" && burstAt){
+      var k=Math.min(1,((typeof performance!=="undefined"?performance.now():0)-burstAt)/2400);
+      push=0.17*k*k;
+    }
+    if(sceneWrap){
+      var sc=1.05+Math.sin(now*0.45)*0.012+push;
+      sceneWrap.style.transform="translate3d("+(-px*2.4).toFixed(2)+"%,"+(-py*2.4).toFixed(2)+"%,0) scale("+sc.toFixed(4)+")";
+    }
+    if(homeCardEl) homeCardEl.style.translate=(-px*14).toFixed(1)+"px "+(-py*10).toFixed(1)+"px";
+  }
+  if(window.requestAnimationFrame) window.requestAnimationFrame(tick);
 }
 function start(ip, self){
   ip=(ip||"").trim().replace(/^\[|\]$/g,"");
@@ -1444,6 +1531,7 @@ function runQuery(ip, self, opts){
   start(v.ip, self).then(function(){
     fetchState={ok:true};
     if(plainMode || flightPhase==="plain" || !vid) fireCurl();
+    else primeBurst();
   }).catch(function(e){
     fetchState={ok:false, error:String((e&&e.message)||e)};
     if(flightPhase==="plain" || !vid) stopFlight("查询失败："+fetchState.error);
@@ -1454,9 +1542,11 @@ function backHome(){
   requestAnimationFrame(function(){ homeEl.classList.remove("curl"); });
   resEl.classList.remove("go"); resEl.classList.add("under"); resEl.style.opacity="";
   document.body.className = document.body.className.replace(/\s*results/,"");
-  detecting=false; flightPhase="idle"; revealed=false; plainMode=false;
-  if(vid){ vid.classList.remove("on"); try{ vid.pause(); }catch(e){} }
-  homeEl.classList.remove("leaving");
+  detecting=false; flightPhase="idle"; revealed=false; plainMode=false; burstPrimed=false;
+  homeEl.classList.remove("leaving","wind","cine");
+  if(vid) vid.classList.remove("on");
+  if(vidB) vidB.classList.remove("on");
+  try{ if(V.cur) V.cur.pause(); }catch(e){}
   hint("支持 IPv4 / IPv6，不接受域名", false);
   Array.prototype.forEach.call(resEl.querySelectorAll(".card"), function(c){ c.classList.remove("rise","in"); c.style.transitionDelay=""; });
   idleHover();
@@ -1506,15 +1596,9 @@ srcInit();
 
 /* ================= 首页特效：视差 / 尘埃 / 羽毛 ================= */
 (function(){
-  var q=document.querySelector?function(sel){return document.querySelector(sel);}:function(){return null;};
-  var img=q("#home .scene-img"), card=q("#home .home-card");
   if(!window.addEventListener) return;
   window.addEventListener("mousemove", function(e){
-    if(!homeEl || homeEl.hidden) return;
-    var x=(e.clientX/window.innerWidth-.5), y=(e.clientY/window.innerHeight-.5);
-    if(img) img.style.transform="scale(1.07) translate("+(1.2-x*2.2).toFixed(2)+"%,"+(1.6-y*2.2).toFixed(2)+"%)";
-    if(vid) vid.style.transform="scale(1.07) translate("+(1.2-x*2.2).toFixed(2)+"%,"+(1.6-y*2.2).toFixed(2)+"%)";
-    if(card) card.style.transform="translate("+(x*-10).toFixed(1)+"px,"+(y*-8).toFixed(1)+"px)";
+    tx=(e.clientX/window.innerWidth-.5); ty=(e.clientY/window.innerHeight-.5);
   }, {passive:true});
 })();
 (function(){
@@ -1557,6 +1641,7 @@ srcInit();
   }
   if(window.requestAnimationFrame) window.requestAnimationFrame(frame);
 })();
+if(window.requestAnimationFrame) requestAnimationFrame(tick);
 /* 进入首页即让鹦鹉悬停 */
 try{ if(!detecting) idleHover(); }catch(_){}
 

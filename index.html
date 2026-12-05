@@ -44,15 +44,28 @@ body.results #bg{opacity:1}
   mask-image:radial-gradient(900px 600px at 50% 0%,#000,transparent 80%)}
 
 /* ---------- 首页：鹦鹉主视觉 ---------- */
-#home{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0A1410}
+#home{position:fixed;inset:0;z-index:30;overflow:hidden;background:linear-gradient(135deg,#5C7766,#93AC9A)}
 #home .scene-wrap{position:absolute;inset:0;will-change:transform;transform-origin:60% 42%;transform:translate3d(0,0,0) scale(1.05)}
 #home .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 #home .scene-vid{opacity:0;transition:opacity .18s ease}
 #home .scene-vid.on{opacity:1}
-#home .shade{position:absolute;inset:0;background:
-  radial-gradient(900px 620px at 22% 50%,rgba(4,10,8,.86),rgba(4,10,8,.42) 55%,rgba(4,10,8,.18) 100%),
-  linear-gradient(180deg,rgba(4,10,8,.35),rgba(4,10,8,.55))}
-#home.leaving .home-card{opacity:0;transform:translateY(18px) scale(.98);pointer-events:none}
+#home .shade{position:absolute;inset:0;z-index:2;background:
+  radial-gradient(820px 680px at 19% 50%,rgba(6,20,14,.60),rgba(6,20,14,.24) 54%,rgba(6,20,14,0) 80%),
+  linear-gradient(180deg,rgba(6,20,14,0) 60%,rgba(6,20,14,.30) 100%)}
+#home .bloom{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(780px 580px at 66% 44%,rgba(205,255,232,.34),rgba(130,225,175,.13) 46%,transparent 74%)}
+#home .rays{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;mix-blend-mode:soft-light;
+  background:conic-gradient(from 196deg at 74% 24%,transparent 0 10deg,rgba(255,255,255,.55) 15deg,transparent 21deg 38deg,rgba(255,255,255,.38) 43deg,transparent 50deg 360deg)}
+#home .ring{position:absolute;left:66%;top:44%;width:280px;height:280px;margin:-140px 0 0 -140px;border-radius:50%;z-index:3;pointer-events:none;opacity:0;
+  border:2px solid rgba(255,255,255,.9);box-shadow:0 0 46px rgba(163,230,53,.6),inset 0 0 34px rgba(255,255,255,.4)}
+#home.wind .ring{animation:ring 1.15s cubic-bezier(.15,.8,.3,1)}
+@keyframes ring{0%{transform:scale(.18);opacity:.95}100%{transform:scale(4.8);opacity:0}}
+#home .flare{position:absolute;left:-5%;right:-5%;top:44%;height:3px;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.98) 44%,rgba(200,255,228,.95) 56%,transparent)}
+#home.wind .flare{animation:flare 1s cubic-bezier(.2,.7,.2,1)}
+@keyframes flare{0%{transform:scaleX(.04);opacity:0}16%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){#home .ring,#home .flare{animation:none}}
+#home.leaving .home-card{opacity:0;transform:translateY(18px) scale(.98);filter:blur(10px);pointer-events:none}
 #home.leaving .home-hint{opacity:0}
 #home.curl{transition:clip-path .9s cubic-bezier(.7,0,.2,1),opacity .9s ease;clip-path:circle(0% at 50% 50%);opacity:.2;pointer-events:none}
 .home-card{position:absolute;left:clamp(20px,7vw,120px);top:50%;transform:translateY(-50%);width:min(520px,86vw);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);
@@ -299,7 +312,11 @@ footer p{margin:6px 0;max-width:112ch}
   <video class="scene scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
   <video class="scene scene-vid" id="flyvid2" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
   </div>
+  <div class="bloom" aria-hidden="true"></div>
+  <div class="rays" aria-hidden="true"></div>
   <div class="shade"></div>
+  <div class="ring" aria-hidden="true"></div>
+  <div class="flare" aria-hidden="true"></div>
   <div class="flash" aria-hidden="true"></div>
   <div class="streaks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="home-card">
@@ -1368,7 +1385,7 @@ var homeCardEl=document.querySelector?document.querySelector("#home .home-card")
 var V={cur:vid, other:vidB};
 var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false;
-var burstAt=0, burstPrimed=false, vidBbroken=false, px=0, py=0, tx=0, ty=0;
+var burstAt=0, burstPrimed=false, vidBbroken=false, px=0, py=0, tx=0, ty=0, shakeUntil=0;
 
 function validate(ip){
   ip=(ip||"").trim().replace(/^\[|\]$/g,"");
@@ -1439,7 +1456,9 @@ function beginBurst(){
   homeEl.classList.add("wind","cine");
   var ft=$("flighttxt"); if(ft) ft.textContent="鹦鹉起飞中…";
   setTimeout(function(){ homeEl.classList.remove("wind"); }, 900);
-  if(window.__fx) window.__fx.burst(24);
+  if(window.__fx) window.__fx.burst(26);
+  if(window.__fx && window.__fx.warp) window.__fx.warp();
+  shakeUntil=(typeof performance!=="undefined"?performance.now():0)+850;
   var v=V.cur;
   if(burstPrimed && V.other && !vidBbroken && V.other.readyState>=2){
     setActive(V.other); burstPrimed=false; playSafe(V.cur);
@@ -1506,8 +1525,10 @@ function tick(){
       push=0.17*k*k;
     }
     if(sceneWrap){
-      var sc=1.05+Math.sin(now*0.45)*0.012+push;
-      sceneWrap.style.transform="translate3d("+(-px*2.4).toFixed(2)+"%,"+(-py*2.4).toFixed(2)+"%,0) scale("+sc.toFixed(4)+")";
+      var nowMs=(typeof performance!=="undefined"?performance.now():0), sx=0, sy=0;
+      if(nowMs<shakeUntil){ var kk=(shakeUntil-nowMs)/850; sx=(Math.random()-.5)*20*kk; sy=(Math.random()-.5)*13*kk; }
+      var sc=1.05+Math.sin(now*0.5)*0.02+push;
+      sceneWrap.style.transform="translate3d(calc("+(-px*2.4).toFixed(2)+"% + "+sx.toFixed(1)+"px),calc("+(-py*2.4).toFixed(2)+"% + "+sy.toFixed(1)+"px),0) scale("+sc.toFixed(4)+")";
     }
     if(homeCardEl) homeCardEl.style.translate=(-px*14).toFixed(1)+"px "+(-py*10).toFixed(1)+"px";
   }
@@ -1603,11 +1624,15 @@ srcInit();
 })();
 (function(){
   var cv=$("fx"); if(!cv || !cv.getContext || reduceMotion) return;
-  var ctx=cv.getContext("2d"), W=0, H=0, dust=[], feathers=[];
+  var ctx=cv.getContext("2d"), W=0, H=0, dust=[], feathers=[], warp=0;
   function resize(){ W=cv.width=window.innerWidth; H=cv.height=window.innerHeight; }
   resize(); if(window.addEventListener) window.addEventListener("resize", resize);
   for(var i=0;i<42;i++) dust.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.9+.5,vx:(Math.random()-.5)*.28,vy:-Math.random()*.32-.04,a:Math.random()*.55+.12,ph:Math.random()*6.28});
   window.__fx={
+    warp:function(){
+      warp=1;
+      for(var i=0;i<80;i++) dust.push({x:W*.64+(Math.random()-.5)*W*.8,y:H*.42+(Math.random()-.5)*H*.8,r:Math.random()*1.8+.6,vx:0,vy:0,a:Math.random()*.6+.25,ph:Math.random()*6.28,tmp:true});
+    },
     burst:function(n){
       for(var i=0;i<(n||16);i++) feathers.push({
         x:W*(.45+Math.random()*.5), y:H*(.12+Math.random()*.5),
@@ -1621,11 +1646,25 @@ srcInit();
     ctx.clearRect(0,0,W,H);
     var t=Date.now()/1000;
     dust.forEach(function(d){
+      if(warp>0.02){
+        var cx=W*.64, cy=H*.42, dx=d.x-cx, dy=d.y-cy, L=Math.sqrt(dx*dx+dy*dy)||1, sp=30*warp;
+        d.x+=dx/L*sp; d.y+=dy/L*sp;
+        var tl=Math.min(160,26+90*warp);
+        ctx.strokeStyle="rgba(255,255,255,"+(d.a*.95*warp).toFixed(3)+")";
+        ctx.lineWidth=d.r*1.5;
+        ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-dx/L*tl,d.y-dy/L*tl); ctx.stroke();
+        if(d.x<-60||d.x>W+60||d.y<-60||d.y>H+60){ d.x=cx+(Math.random()-.5)*W*.5; d.y=cy+(Math.random()-.5)*H*.5; }
+        return;
+      }
       d.x+=d.vx+Math.sin(t*.6+d.ph)*.12; d.y+=d.vy;
       if(d.y<-6) d.y=H+6; if(d.x<-6) d.x=W+6; if(d.x>W+6) d.x=-6;
       ctx.fillStyle="rgba(214,255,232,"+(d.a*(.6+.4*Math.sin(t*1.3+d.ph))).toFixed(3)+")";
       ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,6.2832); ctx.fill();
     });
+    if(warp>0){
+      warp=Math.max(0,warp-0.014);
+      if(warp<=0.02){ warp=0; dust=dust.filter(function(d){ return !d.tmp; }); }
+    }
     for(var i=feathers.length-1;i>=0;i--){
       var f=feathers[i];
       f.x+=f.vx+Math.sin(f.rot*1.4)*.5; f.y+=f.vy; f.vy+=0.05; f.vx*=0.985; f.rot+=f.vr; f.life-=0.0055;

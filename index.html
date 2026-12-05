@@ -1,1195 +1,1565 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="color-scheme" content="light"/>
-<meta name="description" content="IP 体检 — 输入一个公网 IP，一页看完纯净度、家宽真伪、风险画像与归属：多源对质，不编造数据。"/>
-<link rel="icon" href="data:,"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IP 体检 — ONDVV</title>
+<meta name="description" content="输入一个 IP，查它的网络属性（机房 / 家宽 / 疑似伪家宽）、纯净度与风险信号、注册与路由事实，以及在 ChatGPT、Claude、Gemini 等 AI 服务和流媒体上的可用性结论。每项结论标注证据等级与来源，证据不足时不给判断。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* sage ground — sampled from the parrot hero (DESIGN.md): light centre → deep green-grey edges */
-  --sage-light:#a9b8a0; --sage:#8ba184; --sage-mid:#75876c; --sage-deep:#66785e;
-  --ink:#1b2a1b; --ink-dim:#2f4429; --ink-faint:#35492c;
-  --needle:#d93a2b; --accent:#2f4f2c; --accent-hover:#263f21;
-  --ok:#12512a; --warn:#5f3c06; --bad:#8c1c11; --grey:#3a4c33;
-  /* frosted glass over sage: white tint + blur — the backdrop MUST show through */
-  --glass:linear-gradient(155deg,rgba(255,255,255,.60),rgba(255,255,255,.50));
-  --glass-soft:linear-gradient(155deg,rgba(255,255,255,.50),rgba(255,255,255,.40));
-  --glass-edge:rgba(255,255,255,.62);
-  --glass-shadow:0 24px 48px -20px rgba(24,36,22,.42),inset 0 1px 0 rgba(255,255,255,.65);
-  --hair:rgba(27,42,27,.10);
-  --sans:"Poppins","Noto Sans SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
-  --pad:clamp(20px,3.2vw,84px);
-  /* Harbor results tokens: pale sage canvas, white cards, deep-green ink */
-  --paper:#fbfcfa;
-  /* floating-card depth system (DESIGN.md): near + far soft shadows; the
-     inset top highlight is added per-surface so light appears to sit on top */
-  --paper-shadow:0 1px 2px rgba(31,48,28,.05),0 10px 20px -10px rgba(31,48,28,.12),0 28px 48px -22px rgba(31,48,28,.26);
-  --card-bg:linear-gradient(180deg,#ffffff 0%,#fbfcf9 100%);
-  --card-edge:rgba(255,255,255,.95);
-  --card-hl:inset 0 1px 0 rgba(255,255,255,.9);
-  --muted:#5a6d55; --faint:#7d8f76;
-  --deep:#33502f; --deep-2:#22371f;
-  --coral:#c94f30;
-  --card-hair:rgba(27,42,27,.08);
+  --ink:#FFFFFF; --ink2:#D7DBE2; --dim:#98A0AB; --faint:#6A7280;
+  --bg:#05080A; --card:rgba(255,255,255,.045); --scr:rgba(8,11,14,.72); --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
+  --ok:#34D399; --warn:#FBBF24; --bad:#FB7185; --info:#38BDF8;
+  --okbg:rgba(52,211,153,.14); --warnbg:rgba(251,191,36,.14); --badbg:rgba(251,113,133,.14); --infobg:rgba(56,189,248,.14);
+  --em:#34D399; --lime:#A3E635; --sky:#38BDF8; --violet:#A78BFA; --amber:#FBBF24; --rose:#FB7185; --teal:#2DD4BF;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Poppins","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --R:24px;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:var(--sans);color:var(--ink);min-height:100vh;
-  background:
-    radial-gradient(1100px 700px at 50% -8%,rgba(233,240,226,.50),rgba(233,240,226,0) 60%),
-    radial-gradient(1000px 760px at 50% 30%,rgba(188,201,181,.55),rgba(188,201,181,0) 62%),
-    linear-gradient(168deg,#a9b8a0 0%,#8ba184 36%,#75876c 70%,#66785e 100%);
-  background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body.home-lock{overflow:hidden}
-button{font-family:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.page{padding-left:var(--pad);padding-right:var(--pad)}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0}
+body{background:#06110D;color:var(--ink);font:14.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.hide{display:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+.ico{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico.lg{width:22px;height:22px}
 
-/* ---------- glass surface (home material) ---------- */
-.glass{background:var(--glass);border:1px solid var(--glass-edge);border-radius:24px;
-  box-shadow:var(--glass-shadow);
-  backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+/* ---------- 结果页背景：同一张主视觉，模糊压暗，延续首页气质 ---------- */
+#bg{position:fixed;inset:0;z-index:1;opacity:0;transition:opacity .9s ease;pointer-events:none;overflow:hidden}
+body.results #bg{opacity:1}
+#bg img{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;object-position:50% 42%;
+  filter:blur(42px) saturate(1.35) brightness(.55)}
+#bg .veil{position:absolute;inset:0;background:
+  radial-gradient(1000px 700px at 18% 0%,rgba(52,211,153,.20),transparent 70%),
+  radial-gradient(900px 700px at 95% 20%,rgba(56,189,248,.16),transparent 70%),
+  linear-gradient(180deg,rgba(4,12,9,.42),rgba(4,12,9,.74))}
+#bg .grain{position:absolute;inset:0;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:24px 24px;
+  mask-image:radial-gradient(900px 600px at 50% 0%,#000,transparent 80%)}
 
-/* ---------- home view: full-viewport sage scene ---------- */
-#home-view{position:fixed;inset:0;z-index:30;overflow:hidden;background:#57654f;
-  transform-origin:0 50%;will-change:transform,opacity}
-#home-view.gone{display:none}
-/* the page curl: the whole home sheet is swept off to the left as the bird bursts out */
-#home-view.curling{transform:perspective(1600px) rotateY(-16deg) rotateX(4deg) translateX(-6%);opacity:0;
-  transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .85s ease}
-/* diagonal shadow + bright edge riding the curl */
-.curl-shade{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;
-  background:linear-gradient(105deg,rgba(10,18,8,0) 26%,rgba(255,255,255,.38) 47%,rgba(10,18,8,.50) 63%,rgba(10,18,8,0) 82%);
-  transform:translateX(-130%)}
-#home-view.curling .curl-shade{opacity:1;transform:translateX(130%);
-  transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .3s ease}
-.scene-img,.scene-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
-/* video layer stays fully non-rendered until detection starts, so its softer
-   first frame can never ghost over the still */
-.scene-vid{opacity:0;visibility:hidden;transition:opacity .15s ease,visibility 0s linear .15s;pointer-events:none}
-.scene-vid.on{opacity:1;visibility:visible;transition:opacity .15s ease,visibility 0s}
-/* desktop: gentle scale (≤1.05) + translate seats the parrot's beak at the card's
-   top-right corner (same transform on img + video keeps their cover crops identical) */
-@media (min-width:641px){
-  .scene-img,.scene-vid{transform:scale(1.05) translate(1.2%,1.6%)}
-}
-.home-card{position:absolute;left:clamp(18px,4vw,72px);bottom:clamp(24px,8vh,96px);
-  width:min(700px,calc(100vw - 36px));padding:clamp(26px,3.4vw,42px);border-radius:32px;
-  background:linear-gradient(165deg,rgba(34,51,31,.50),rgba(23,37,21,.64));
-  border:1px solid rgba(255,255,255,.38);
-  box-shadow:0 30px 60px -24px rgba(8,16,7,.60),inset 0 1px 0 rgba(255,255,255,.35);
-  backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);
-  transition:opacity .4s ease,transform .4s ease}
-.home-card h1{margin:0;font-size:clamp(46px,5.6vw,78px);font-weight:300;line-height:1.05;letter-spacing:.01em;color:#fff}
-.home-sub{margin:16px 0 0;font-size:15.5px;font-weight:500;color:rgba(255,255,255,.94)}
-.home-meta{margin:9px 0 0;font-size:12.5px;letter-spacing:.06em;color:rgba(255,255,255,.78)}
-.home-bottom{margin-top:clamp(28px,4.5vh,46px);display:flex;justify-content:flex-end}
-.home-form{display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:min(340px,100%)}
-.home-inputwrap{display:flex;align-items:center;width:100%;border-radius:999px;padding:5px 6px 5px 20px;
-  background:rgba(255,255,255,.84);border:1px solid rgba(255,255,255,.90);
-  box-shadow:inset 0 1px 3px rgba(24,36,22,.10),0 8px 20px -10px rgba(8,16,7,.50)}
-.home-inputwrap input{flex:1;min-width:0;border:0;background:transparent;outline:none;
-  font:500 15px var(--sans);color:var(--ink);padding:8px 0;font-variant-numeric:tabular-nums}
-.home-inputwrap input::placeholder{color:#44543e}
-.home-hint{margin:0;font-size:12.5px;font-weight:600;color:#ffc9bc;opacity:0;height:0;overflow:hidden;transition:opacity .2s ease}
-.home-hint.show{opacity:1;height:auto}
-.shake{animation:shake .4s ease}
-@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-/* sits just outside the card, against its bottom-right corner (child of .home-card),
-   level with the input row; narrow widths tuck it below the corner instead */
-#playbtn{position:absolute;left:calc(100% + 20px);bottom:22px;
-  width:92px;height:92px;border-radius:50%;cursor:pointer;padding:0;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.50),rgba(255,255,255,.30));
-  border:1px solid rgba(255,255,255,.70);
-  box-shadow:0 22px 44px -14px rgba(20,30,16,.55),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -10px 20px rgba(255,255,255,.18);
-  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
-  transition:transform .15s ease,background .2s ease,opacity .4s ease;-webkit-tap-highlight-color:transparent}
-#playbtn:hover{background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.40))}
-#playbtn:active{transform:scale(.96)}
-#playbtn svg{width:34px;height:34px;margin-left:5px;filter:drop-shadow(0 2px 5px rgba(20,30,16,.40))}
-#home-view.leaving-ui .home-card{opacity:0;transform:translateY(12px);pointer-events:none}
-/* flight status pill: shown while the bird hovers and the fetch runs */
-#flight-status{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:40;
-  display:flex;align-items:center;gap:9px;padding:11px 20px;border-radius:999px;
-  background:linear-gradient(165deg,rgba(34,51,31,.72),rgba(23,37,21,.82));
-  border:1px solid rgba(255,255,255,.35);color:#fff;font-size:13.5px;font-weight:600;letter-spacing:.08em;
-  box-shadow:0 18px 36px -14px rgba(8,16,7,.65);opacity:0;pointer-events:none;
-  transition:opacity .3s ease,transform .3s ease}
-#flight-status.show{opacity:1;transform:translate(-50%,0)}
-#flight-status .dots{display:inline-flex;gap:4px}
-#flight-status .dots i{width:5px;height:5px;border-radius:50%;background:#cfe3c2;animation:fdot 1.2s infinite}
-#flight-status .dots i:nth-child(2){animation-delay:.18s}
-#flight-status .dots i:nth-child(3){animation-delay:.36s}
-@keyframes fdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+/* ---------- 首页：鹦鹉主视觉 ---------- */
+#home{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0A1410}
+#home .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;transform:scale(1.05) translate(1.2%,1.6%)}
+#home .scene-vid{opacity:0;transition:opacity .18s ease}
+#home .scene-vid.on{opacity:1}
+#home .shade{position:absolute;inset:0;background:
+  radial-gradient(900px 620px at 22% 50%,rgba(4,10,8,.86),rgba(4,10,8,.42) 55%,rgba(4,10,8,.18) 100%),
+  linear-gradient(180deg,rgba(4,10,8,.35),rgba(4,10,8,.55))}
+#home.leaving .home-card{opacity:0;transform:translateY(18px) scale(.98);pointer-events:none}
+#home.leaving .home-hint{opacity:0}
+#home.curl{transition:clip-path .9s cubic-bezier(.7,0,.2,1),opacity .9s ease;clip-path:circle(0% at 50% 50%);opacity:.2;pointer-events:none}
+.home-card{position:absolute;left:clamp(20px,7vw,120px);top:50%;transform:translateY(-50%);width:min(520px,86vw);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:30px 30px 26px;
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(14px) saturate(1.3)}
+.home-eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--em);
+  padding:7px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.35)}
+.home-card h1{margin:16px 0 8px;font-size:clamp(34px,4.4vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.02em}
+.home-card h1 span{background:linear-gradient(92deg,#34D399,#A3E635 45%,#38BDF8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-sub{margin:0 0 6px;color:var(--ink2);font-size:15px}
+.home-meta{margin:0 0 20px;color:var(--dim);font-size:12.5px}
+.home-inputwrap{position:relative}
+.home-inputwrap input{width:100%;background:rgba(0,0,0,.42);border:1.5px solid rgba(255,255,255,.22);color:#fff;border-radius:16px;padding:15px 104px 15px 46px;font:600 15px/1.2 var(--mono);transition:.2s}
+.home-inputwrap input::placeholder{color:var(--dim);font-family:var(--sans);font-weight:400}
+.home-inputwrap input:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 4px rgba(52,211,153,.18)}
+.home-inputwrap .ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--em)}
+.home-inputwrap .go{position:absolute;right:7px;top:50%;transform:translateY(-50%);background:linear-gradient(92deg,#34D399,#A3E635);color:#04130D;border:0;border-radius:12px;padding:10px 18px;font:700 13px/1 var(--sans);cursor:pointer;transition:transform .15s,filter .15s}
+.home-inputwrap .go:hover{transform:translateY(-50%) scale(1.04);filter:brightness(1.06)}
+.home-hint{min-height:20px;margin:12px 2px 0;font-size:12.5px;color:var(--dim);transition:opacity .3s}
+.home-hint.err{color:var(--bad)}
+.home-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--mono);padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--ink2);cursor:pointer;transition:.16s}
+.chip:hover{background:#fff;color:#04130D;border-color:#fff}
+.home-badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
+.home-badges span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2)}
+.home-badges .ico{width:15px;height:15px;color:var(--em)}
+.flight{position:absolute;right:clamp(20px,6vw,90px);bottom:clamp(20px,6vh,60px);display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;
+  background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);font-size:12.5px;color:var(--ink2);opacity:0;transition:opacity .3s}
+.flight.show{opacity:1}
+@media(max-width:820px){.home-card{left:50%;transform:translate(-50%,-50%);width:min(480px,92vw)}.flight{display:none}}
+@media(prefers-reduced-motion:reduce){#home.curl{transition:none}}
 
-/* ---------- results view reveal ---------- */
-#results-view{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
-#results-view.in{opacity:1;transform:none}
-#results-view.snap{transition:none}
-/* staged beneath the home view before the curl: fully rendered on its pale canvas, slightly settled back */
-#results-view.under{opacity:1;transform:scale(.985);transition:none}
-/* the lifting page's shadow, sweeping across the results underneath */
-.lift-shadow{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;
-  background:linear-gradient(100deg,rgba(18,28,16,0) 22%,rgba(18,28,16,.34) 50%,rgba(18,28,16,0) 78%);
-  transform:translateX(-110%)}
-.lift-shadow.sweep{opacity:1;transform:translateX(110%);transition:transform .85s cubic-bezier(.6,.05,.25,1),opacity .85s ease}
-/* first reveal only: blocks rise in with a subtle stagger (transform/opacity only) */
-#results-view.prep .rise{opacity:0;transform:translateY(14px)}
-#results-view.prep.go .rise{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,0,0,1)}
 
-/* ================= Harbor results ================= */
-#results-view{background:linear-gradient(172deg,#eef2eb 0%,#e6ede1 55%,#dfe8da 100%)}
-.app{max-width:1560px;margin:0 auto;padding:26px 0 40px}
-.card{background:var(--card-bg);border:1px solid var(--card-edge);border-radius:26px;
-  box-shadow:var(--card-hl),var(--paper-shadow);padding:24px 26px;min-width:0}
-.c-label{font-size:10.5px;font-weight:600;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
-.c-title{font-size:16.5px;font-weight:700;margin-top:3px}
+/* 首页特效层 */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+#home .flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+  background:radial-gradient(60% 55% at 62% 45%,rgba(255,255,255,.6),rgba(163,230,53,.18) 45%,transparent 70%)}
+#home.wind .flash{animation:flash .75s cubic-bezier(.2,.7,.2,1)}
+@keyframes flash{0%{opacity:0}18%{opacity:.95}100%{opacity:0}}
+#home .scene-img,#home .scene-vid{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .18s ease}
+.home-card{will-change:transform}
+.home-card::before{content:"";position:absolute;inset:-1.5px;border-radius:29px;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--ang,0deg),transparent 0 62%,rgba(52,211,153,.95) 80%,rgba(163,230,53,.9) 88%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:spin 7s linear infinite;opacity:.85}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.home-card::after{content:"";position:absolute;left:-20%;top:0;width:38%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:translateX(-120%)}
+.home-card:hover::after{animation:sweep 1.1s ease}
+@keyframes sweep{to{transform:translateX(420%)}}
+.home-badges span{transition:color .2s}
+.home-badges span:hover{color:#fff}
+.chip{animation:chipin .5s cubic-bezier(.2,.7,.2,1) both}
+.chip:nth-child(2){animation-delay:.08s}.chip:nth-child(3){animation-delay:.16s}.chip:nth-child(4){animation-delay:.24s}
+@keyframes chipin{from{opacity:0;transform:translateY(8px)}}
+.home-card h1 span{background-size:200% 100%;animation:grad 6s ease-in-out infinite alternate}
+@keyframes grad{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){.home-card::before,.home-card::after,.chip,.home-card h1 span{animation:none}}
 
-/* header: brand / vitals / actions */
-.r-topbar{display:flex;align-items:flex-start;gap:28px;flex-wrap:wrap;padding:6px 2px 22px}
-.brand{display:flex;align-items:center;gap:13px;flex:none;padding-top:4px}
-.brand .mark{width:46px;height:46px;border-radius:14px;background:var(--deep-2);color:#fff;
-  display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px rgba(24,38,20,.5)}
-.brand .mark svg{width:24px;height:24px}
-.brand .b-name{font-size:21px;font-weight:700;line-height:1.1}
-.brand .b-sub{font-size:10px;font-weight:600;letter-spacing:.22em;color:var(--faint);margin-top:3px}
-.vitals{display:flex;gap:clamp(20px,2.8vw,48px);flex:1;justify-content:center;flex-wrap:nowrap;min-width:0}
-.vital{flex:none}
-.vital.grow{flex:0 1 auto;min-width:0}
-.vital .v-k{font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--muted)}
-.vital .v-v{font-size:29px;font-weight:300;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vital .v-v small{font-size:13px;color:var(--faint);font-weight:500}
-.vital .v-v.txt{font-size:19px;font-weight:500;padding-top:7px;max-width:205px}
-.actions{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;padding-top:6px}
-.tchip{font-size:12px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.85);
-  border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:9px 14px;white-space:nowrap;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(31,48,28,.05),0 10px 18px -10px rgba(31,48,28,.28)}
-.tchip b{color:var(--ink);font-variant-numeric:tabular-nums}
-.darkbtn{border:0;cursor:pointer;border-radius:999px;padding:11px 20px;background:var(--deep-2);color:#fff;
-  font:600 13.5px var(--sans);white-space:nowrap;transition:background .15s,transform .1s;box-shadow:0 12px 22px -10px rgba(24,38,20,.55)}
-.darkbtn:hover{background:#2c4527}
-.darkbtn:active{transform:scale(.96)}
-.requery{display:flex;align-items:center;background:#fff;border:1px solid var(--card-edge);border-radius:999px;
-  padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(31,48,28,.05),0 12px 22px -12px rgba(31,48,28,.32)}
-.requery input{border:0;background:transparent;outline:none;width:158px;padding:7px 6px 7px 14px;
-  font:500 13.5px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
-.requery input::placeholder{color:#8a9a83}
-.requery button{border:0;border-radius:999px;background:var(--deep);color:#fff;cursor:pointer;
-  font:600 13px var(--sans);padding:8px 17px;transition:background .15s,transform .1s}
-.requery button:hover{background:var(--deep-2)}
-.requery button:active{transform:scale(.96)}
-.requery button[disabled]{opacity:.55}
-.err{margin:0 0 16px;color:var(--bad);font-size:13.5px;font-weight:600;display:none;
-  background:#fdf1ec;border:1px solid #f0cabd;border-radius:12px;padding:10px 15px;width:fit-content;max-width:100%}
+/* 结果卡片依次升起 */
+.card.rise{opacity:0;transform:translateY(24px)}
+.card.rise.in{opacity:1;transform:none;transition:opacity .5s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
 
-/* three-column stage */
-.r-grid{display:grid;grid-template-columns:330px minmax(0,1fr) 395px;gap:22px;align-items:stretch;
-  grid-template-areas:"left center right"}
-.r-left{grid-area:left;display:grid;gap:22px;min-width:0;align-content:start}
-.r-center{grid-area:center;min-width:0;display:flex;flex-direction:column}
-.r-right{grid-area:right;display:grid;gap:22px;min-width:0;align-content:start}
+/* ---------- 结果区 ---------- */
+#results{position:relative;z-index:10;max-width:1340px;margin:0 auto;padding:22px 24px 100px}
+#results.under{opacity:0}
+#results.go{opacity:1;transition:opacity .6s ease}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.brand .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#34D399,#A3E635);color:#04130D}
+.brand small{font:600 10px/1 var(--mono);letter-spacing:.2em;color:var(--faint)}
+.topbar .search{flex:1 1 320px;max-width:520px;position:relative;margin-left:auto}
+.topbar .search input{width:100%;background:rgba(0,0,0,.38);border:1.5px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:11px 92px 11px 42px;font:600 13.5px/1.2 var(--mono)}
+.topbar .search input:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 4px rgba(52,211,153,.16)}
+.topbar .search .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--em)}
+.topbar .search .go{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:#fff;color:#04130D;border:0;border-radius:999px;padding:8px 16px;font:700 12.5px/1 var(--sans);cursor:pointer}
+.pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.20);color:var(--ink2);border-radius:999px;padding:9px 15px;font-size:12.5px;cursor:pointer;white-space:nowrap;transition:.16s;display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+.pill:hover{background:#fff;color:#04130D;border-color:#fff}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.navrow .pill .ico{width:15px;height:15px;color:var(--a,var(--em))}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}.c3{grid-column:span 3}
+@media(max-width:1100px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}.c3{grid-column:span 6}}
+@media(max-width:640px){.c3{grid-column:span 12}#results{padding:14px 14px 70px}}
 
-/* identity card */
-.id-ip{font-size:29px;font-weight:600;letter-spacing:.01em;margin-top:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.id-geo{margin-top:5px;font-size:14px;color:var(--muted);font-weight:500}
-.id-org{margin-top:2px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.tagrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
-.tag{font-size:11.5px;font-weight:600;color:var(--ink-dim);background:#eef2e9;border:1px solid #e0e8da;
-  border-radius:999px;padding:5px 11px;white-space:nowrap}
-.id-div{border-top:1px solid var(--card-hair);margin-top:18px;padding-top:14px}
-.evlist{list-style:none;margin:8px 0 0;padding:0}
-.evlist li{font-size:12.5px;color:var(--muted);line-height:1.6;padding:4px 0 4px 15px;position:relative;overflow-wrap:anywhere}
-.evlist li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--sage-mid)}
-.evlist li.none{color:var(--faint)}
+.card{position:relative;border-radius:28px;padding:18px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .2s,box-shadow .2s;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 40px 80px -40px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
+.card:hover{border-color:rgba(255,255,255,.34);box-shadow:0 46px 90px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.28)}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--a),transparent 70%);opacity:.9}
+.card::after{content:"";position:absolute;right:-80px;top:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,var(--a),transparent 68%);opacity:.16;filter:blur(30px);pointer-events:none}
+.card:hover{border-color:var(--line2)}
+.screen{position:relative;background:rgba(4,12,9,.42);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px;overflow:hidden}
+.chead{display:flex;align-items:center;gap:11px;margin:2px 2px 14px}
+.chead .icobox{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#04130D;background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 55%,#fff));box-shadow:0 6px 18px -6px var(--a)}
+.chead h2{font-size:15px;font-weight:700;margin:0;letter-spacing:.01em}
+.chead .en{font:600 9.5px/1 var(--mono);letter-spacing:.22em;color:var(--faint);text-transform:uppercase;margin-left:auto}
+.sub{font-size:12.5px;color:var(--dim);margin:0 2px 14px;max-width:82ch}
+.footnote{color:var(--faint);font-size:11.5px;margin:14px 2px 0;line-height:1.7;max-width:98ch}
+.dotlab{font:600 9.5px/1 var(--mono);letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
 
-/* scenes (icon brightness carries the verdict — no verdict words) */
-.sc-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:11px 0}
-.sc-line + .sc-line{border-top:1px solid var(--card-hair)}
-.sc-k{font-size:13px;font-weight:600;color:var(--muted);flex:none;width:52px}
-.sc-icons{display:inline-flex;align-items:center;gap:9px;flex:none;margin-left:auto;transition:opacity .3s,filter .3s}
-.sc-icons svg{width:24px;height:24px;display:block}
-.sc-icons .mono{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1}
-.sc-icons .mono.grok{background:#000;font-size:14px}
-.sc-icons .mono.dplus{background:#113ccf;font-size:11px;letter-spacing:-.02em}
-.sc-icons.dim{opacity:.42;filter:saturate(.3)}
-.sc-icons.unlit{opacity:.2;filter:grayscale(1) brightness(.45)}
+/* 档案卡 */
+.hero .screen{padding:24px}
+.hero .grid2{display:grid;grid-template-columns:minmax(0,1fr) 158px;gap:24px;align-items:start}
+@media(max-width:700px){.hero .grid2{grid-template-columns:1fr}}
+.mlabel{display:inline-flex;align-items:center;gap:8px;font:600 10.5px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--em);
+  padding:7px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.35)}
+.ipbig .iptext{background:linear-gradient(92deg,#FFFFFF 0%,#D9FBEA 35%,#A3E635 70%,#38BDF8 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ipbig{display:flex;align-items:center;gap:12px;font:700 clamp(30px,4.4vw,52px)/1.05 var(--mono);letter-spacing:-.03em;margin:12px 0;word-break:break-all}
+.flagchip{font:700 11px/1 var(--mono);letter-spacing:.06em;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:#fff}
+.copy{background:rgba(255,255,255,.08);border:1px solid var(--line2);color:var(--ink2);border-radius:999px;padding:7px 12px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.copy:hover{background:#fff;color:#04130D}
+.geoline{color:var(--ink2);font-size:13.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.geoline .sep{color:var(--faint)}
+.vhead{font-size:clamp(20px,2.2vw,26px);font-weight:800;letter-spacing:-.02em;margin:20px 0 8px;line-height:1.35}
+.vsum{color:var(--ink2);margin:0 0 4px;max-width:78ch;font-size:13.5px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink2)}
+.tag .ico{width:14px;height:14px}
+.tag.ok{color:var(--ok);border-color:rgba(52,211,153,.5);background:var(--okbg)}
+.tag.warn{color:var(--warn);border-color:rgba(251,191,36,.5);background:var(--warnbg)}
+.tag.bad{color:var(--bad);border-color:rgba(251,113,133,.5);background:var(--badbg)}
+.tag.info{color:var(--info);border-color:rgba(56,189,248,.5);background:var(--infobg)}
+.riskrow{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.riskrow .lbl{font:600 10px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.axis{flex:1 1 240px;min-width:200px;height:10px;border-radius:999px;position:relative;
+  background:linear-gradient(90deg,#34D399 0%,#A3E635 26%,#FBBF24 52%,#FB923C 76%,#FB7185 100%)}
+.axis.nodata{filter:grayscale(1) opacity(.4)}
+.axis .mk{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid #05080A;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+.axis .tick{position:absolute;top:-5px;width:3px;height:20px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.checks{margin-top:14px;font-size:12.5px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.checks b{color:var(--ink)}
+.ring{width:158px;height:158px;position:relative;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .num{font:700 42px/1 var(--mono);letter-spacing:-.03em}
+.ring .cap{font:600 9.5px/1 var(--mono);letter-spacing:.2em;color:var(--dim);margin-top:8px;text-transform:uppercase}
+.ringlabel{text-align:center;font-size:11.5px;color:var(--dim);margin-top:12px}
 
-/* risk factors */
-.fxrow{display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:9px 0;border-bottom:1px solid var(--card-hair)}
-.fxrow:last-child{border-bottom:0}
-.fxrow .k{font-size:13.5px;font-weight:500}
-.fxrow .k small{display:block;font-size:10.5px;font-weight:500;color:var(--faint);margin-top:2px;letter-spacing:.02em}
-.yn{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 12px;white-space:nowrap;
-  color:var(--muted);background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.10)}
-.yn.yes{color:var(--bad);background:rgba(140,28,17,.08);box-shadow:inset 0 0 0 1px rgba(140,28,17,.35)}
-.mutedline{font-size:13px;color:var(--muted);padding:8px 0;line-height:1.6}
+/* 磁贴 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:12px}
+.tile{position:relative;background:rgba(4,12,9,.42);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:124px;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1),border-color .2s,background .2s}
+.tile:hover{background:rgba(4,12,9,.30)}
+.tile::after{content:"";position:absolute;right:-40px;top:-50px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,var(--a),transparent 70%);opacity:.22;filter:blur(18px);pointer-events:none}
+a.tile:hover{border-color:var(--a);transform:translateY(-3px)}
+.tile .hd{display:flex;align-items:center;gap:10px}
+.tile .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#04130D;background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 55%,#fff));flex:0 0 auto}
+.tile .ic .ico{width:19px;height:19px;stroke-width:1.9}
+.tile .nm{font-weight:650;font-size:13.5px;line-height:1.25}
+.tile .big{font:800 22px/1.15 var(--sans);letter-spacing:-.02em;margin-top:2px}
+.tile .st{font-size:12px;line-height:1.55;color:var(--dim)}
+.tile .bar{height:4px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;margin-top:auto}
+.tile .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 50%,#fff))}
+.dotrow{display:flex;gap:4px}
+.dotrow i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16)}
+.dotrow i.on{background:var(--ok)} .dotrow i.no{background:var(--bad)}
 
-/* center: dial + satellite bubbles */
-.dialzone{position:relative;height:596px}
-.dial{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:340px;height:340px}
-/* the puck: a raised disc under the ring — radial light from top-left, a soft
-   cast shadow below, an inner bevel shadow at the rim and a lit top edge */
-.dial::before{content:"";position:absolute;inset:2px;border-radius:50%;z-index:0;
-  background:radial-gradient(125% 125% at 32% 22%,#f4f8f0 0%,#dde8d3 46%,#c2d3b1 78%,#a9bf97 100%);
-  box-shadow:0 34px 54px -22px rgba(31,48,28,.48),0 6px 14px rgba(31,48,28,.10),
-    inset 0 2px 3px rgba(255,255,255,.95),inset 0 -26px 38px rgba(51,80,47,.32),inset 0 0 0 1px rgba(255,255,255,.55)}
-/* soft gloss pooled at the top of the disc */
-.dial::after{content:"";position:absolute;left:15%;top:4%;width:58%;height:32%;border-radius:50%;z-index:3;
-  background:radial-gradient(closest-side,rgba(255,255,255,.42),rgba(255,255,255,0));pointer-events:none}
-.dial svg{position:relative;z-index:1;width:100%;height:100%;display:block;transform:rotate(-90deg)}
-.dial .ringbase{fill:none;stroke:rgba(51,80,47,.22);stroke-width:13}
-.dial .track{fill:none;stroke:rgba(51,80,47,.14);stroke-width:9}
-.dial .dashed{fill:none;stroke:rgba(27,42,27,.22);stroke-width:1.2;stroke-dasharray:3 6}
-.dial .arc{fill:none;stroke:url(#arcGreen);stroke-width:9;stroke-linecap:round;
-  filter:drop-shadow(0 3px 3px rgba(31,48,28,.30));
-  transition:stroke-dashoffset .9s cubic-bezier(.2,0,0,1)}
-.dial{transition:opacity .25s}
-.dial.dim{opacity:.35}
-.dial-core{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 44px}
-.d-label{font-size:10.5px;font-weight:600;letter-spacing:.20em;color:var(--faint)}
-.d-num{font-size:96px;font-weight:300;line-height:1.02;font-variant-numeric:tabular-nums}
-.d-num small{font-size:26px;color:var(--faint);font-weight:400}
-.d-word{font-size:14.5px;font-weight:700;margin-top:2px}
-.d-note{font-size:11px;line-height:1.55;color:var(--faint);max-width:218px;margin-top:7px}
-.bubble{position:absolute;width:126px;height:126px;border-radius:50%;
-  background:radial-gradient(120% 120% at 30% 24%,#ffffff 0%,#f2f6ee 55%,#e0ead9 100%);
-  border:1px solid rgba(255,255,255,.95);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 -9px 15px rgba(51,80,47,.10),
-    0 1px 2px rgba(31,48,28,.06),0 18px 32px -13px rgba(31,48,28,.32);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;
-  transition:opacity .25s}
-.bubble::after{content:"";position:absolute;left:14%;top:6%;width:56%;height:30%;border-radius:50%;z-index:0;
-  background:radial-gradient(closest-side,rgba(255,255,255,.60),rgba(255,255,255,0));pointer-events:none}
-.bubble > span{position:relative;z-index:1}
-.bubble.dim{opacity:.35}
-.b-name{font-size:9.5px;font-weight:600;letter-spacing:.13em;color:var(--faint);text-transform:uppercase}
-.b-val{font-size:25px;font-weight:400;line-height:1.12;margin-top:2px;font-variant-numeric:tabular-nums}
-.b-val.word{font-size:16.5px;font-weight:700}
-.b-sub{font-size:10.5px;color:var(--muted);margin-top:1px}
-.b-tag{position:absolute;top:-7px;right:6px;z-index:2;font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px;
-  background:#fff;color:var(--muted);box-shadow:0 4px 10px rgba(31,48,28,.20);white-space:nowrap}
-.b-tag:empty{display:none}
-.b-tag.green{color:var(--ok)} .b-tag.red{color:var(--bad)} .b-tag.amber{color:var(--warn)} .b-tag.grey{color:var(--grey)}
-.bub-l3{left:1%;top:4%} .bub-scam{right:1%;top:4%}
-.bub-pc{left:-1%;top:47%} .bub-bl{right:-1%;top:47%}
-.bub-layers{left:9%;bottom:1%} .bub-is{right:9%;bottom:1%}
-/* under the dial: vote donut + risk-mix card (replaces the flat verdict strip) */
-.vote-card{margin-top:-8px}
-.vote-card .verdict-line{padding-bottom:15px;border-bottom:1px solid var(--card-hair)}
-.vote-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:8px 28px;margin-top:18px}
-.vote-left{display:flex;flex-direction:column;gap:12px;min-width:0}
-.donut-flex{display:flex;align-items:center;gap:18px}
-.donut-wrap{position:relative;width:148px;height:148px;flex:none}
-.donut-wrap svg{width:100%;height:100%;display:block}
-.donut-core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px}
-.dc-main{font-size:20px;font-weight:800;line-height:1.15}
-.dc-sub{font-size:11px;color:var(--muted);margin-top:3px}
-.lgrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;min-width:0}
-.lgrow .dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 -1px 2px rgba(0,0,0,.18)}
-.lgrow .nm{color:var(--ink-dim);font-weight:500}
-.lgrow .vl{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.vote-legend{flex:1;min-width:96px}
-.vote-note{margin:0;font-size:11.5px;line-height:1.65;color:var(--faint)}
-.vote-right{min-width:0}
-.mixbar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:rgba(27,42,27,.08);
-  box-shadow:inset 0 1px 3px rgba(24,36,22,.20);margin-top:12px}
-.mixbar i{display:block;height:100%;width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.12);
-  transition:width .8s cubic-bezier(.2,0,0,1)}
-.mix-legend{margin-top:8px}
-.vote-right .lowline{border-top:1px solid var(--card-hair);padding-top:13px;margin-top:13px}
-.verdict-line{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.vd-k{font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--faint)}
-.vd-v{font-size:21px;font-weight:800}
-.vd-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;
-  padding:4px 11px;background:#fff;box-shadow:inset 0 0 0 1px rgba(27,42,27,.14);color:var(--muted)}
-.vd-chip i{width:7px;height:7px;border-radius:50%;background:#b6c0b2;flex:none}
-.lowline{display:flex;align-items:center;gap:14px;margin-top:15px;font-size:12.5px;color:var(--muted)}
-.lowline b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
-.lowbar{flex:1;height:7px;border-radius:99px;background:rgba(27,42,27,.12);overflow:hidden;
-  box-shadow:inset 0 1px 2px rgba(24,36,22,.15)}
-.lowbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7e9577,var(--deep));
-  transition:width .8s cubic-bezier(.2,0,0,1)}
+/* 信号柱 */
+.sigbars{display:flex;align-items:flex-end;gap:10px;height:112px;padding:6px 2px 0;border-bottom:1px solid var(--line)}
+.sigbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:100%}
+.sigbar i{display:block;width:100%;max-width:28px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--a),color-mix(in srgb,var(--a) 30%,transparent));min-height:3px}
+.sigbar.h i{background:linear-gradient(180deg,var(--warn),rgba(251,191,36,.25))}
+.sigbar span{font:600 9.5px/1 var(--mono);letter-spacing:.06em;color:var(--faint);text-align:center;white-space:nowrap}
+.sigbar b{font:700 12px/1 var(--mono)}
 
-/* sources strip (Harbor timeline flavour) */
-.src-card{margin-top:26px;flex:1}
-.src-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.p-status{font-size:12.5px;color:var(--muted);font-weight:500}
-.p-status b{color:var(--ink)}
-.seg{display:inline-flex;background:#eef2e9;border:1px solid #e0e8da;border-radius:999px;padding:3px}
-.seg button{border:0;background:transparent;border-radius:999px;padding:6px 15px;cursor:pointer;
-  font:600 12.5px var(--sans);color:var(--muted);transition:background .15s,color .15s,transform .1s}
-.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 3px 9px rgba(24,36,22,.18)}
-.seg button:active{transform:scale(.96)}
-.src-track{position:relative;margin-top:20px}
-.src-track::before{content:"";position:absolute;left:12px;right:12px;top:4px;height:1px;background:rgba(27,42,27,.14)}
-.src-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
-.src-cell{position:relative;padding-top:16px;transition:opacity .25s;min-width:0}
-.src-cell.dim{opacity:.35}
-.src-cell::before{content:"";position:absolute;top:0;left:0;width:9px;height:9px;border-radius:50%;
-  background:#b6c0b2;box-shadow:0 0 0 3px var(--paper)}
-.sr-top{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
-.sr-name{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sr-chip{margin-left:auto;font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;
-  background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--muted)}
-.sr-chip.green{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.45)}
-.sr-chip.red{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.40)}
-.sr-chip.amber{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(95,60,6,.45)}
-.sr-say{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
-.sr-bar{height:5px;border-radius:99px;background:rgba(27,42,27,.11);margin-top:8px;overflow:hidden}
-.sr-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,0,0,1)}
+/* 列表 */
+dl.kv{display:grid;grid-template-columns:124px minmax(0,1fr);margin:0;font-size:12.8px}
+dl.kv dt{color:var(--faint);padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:7px}
+dl.kv dd{margin:0;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);word-break:break-all;font-family:var(--mono);color:var(--ink2)}
+dl.kv dt:last-of-type,dl.kv dd:last-of-type{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{font:600 9.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);padding-bottom:9px}
+tbody tr:last-child td{border-bottom:0}
+td .src{color:var(--faint);font-size:11.5px}
+.grade{font:600 9.5px/1 var(--mono);padding:3px 8px;border:1px solid var(--line2);color:var(--faint);border-radius:999px;white-space:nowrap}
+.grade.A{color:var(--ok);border-color:rgba(52,211,153,.5)}
+.grade.B{color:var(--info);border-color:rgba(56,189,248,.5)}
+.grade.C{color:var(--warn);border-color:rgba(251,191,36,.5)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:4px 10px;border:1px solid var(--line2);color:var(--ink2);border-radius:999px;white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:rgba(52,211,153,.5);background:var(--okbg)}
+.badge.warn{color:var(--warn);border-color:rgba(251,191,36,.5);background:var(--warnbg)}
+.badge.bad{color:var(--bad);border-color:rgba(251,113,133,.5);background:var(--badbg)}
+.badge.info{color:var(--info);border-color:rgba(56,189,248,.5);background:var(--infobg)}
+.scorebar{height:6px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;min-width:60px}
+.scorebar i{display:block;height:100%;border-radius:999px}
 
-/* right: five-layer panel — same white floating card as every other card
-   (deep green survives only in the brand block, dial accents and chips) */
-.deep{background:var(--card-bg);color:var(--ink);
-  border:1px solid var(--card-edge);border-radius:26px;box-shadow:var(--card-hl),var(--paper-shadow);padding:26px 26px 22px;min-width:0}
-.deep .c-label{color:var(--faint)}
-.deep .c-title{color:var(--ink)}
-.deep-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.cbadge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;white-space:nowrap;
-  border-radius:999px;padding:6px 13px;background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--ink)}
-.cbadge .cdot2{width:9px;height:9px;border-radius:50%;background:#b6c0b2;flex:none}
-.dl-row{padding:13px 2px;border-bottom:1px solid var(--card-hair)}
-.dl-row:last-of-type{border-bottom:0}
-.dl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.dl-name{font-size:13.5px;font-weight:700;color:var(--ink);flex:none}
-.dl-name span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.15em;color:var(--faint);margin-top:2px}
-.dl-claim{margin-top:7px;font-size:13.5px;font-weight:700;color:var(--ink-dim);overflow-wrap:anywhere}
-.dl-row.conflict .dl-claim{color:var(--bad)}
-.xmark{color:var(--coral);font-weight:900;margin-right:5px}
-.dl-ev{margin-top:4px;font-size:12.5px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
-.sig{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 11px;white-space:nowrap;
-  background:#eef2e9;box-shadow:inset 0 0 0 1px rgba(27,42,27,.12);color:var(--muted)}
-.sig.resi{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(18,81,42,.45)}
-.sig.host{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(140,28,17,.40)}
-.lreasons{margin:13px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.7}
-.lreasons:empty{display:none}
-/* white card under the deep panel */
-.blsum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-  padding:2px 0 11px;border-bottom:1px solid var(--card-hair)}
-.blsum .k{font-size:13px;color:var(--muted)}
-.blsum .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
-.blrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--card-hair)}
-.blrow .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.blrow .nm{font-size:13.5px;font-weight:500;flex:1}
-.blrow .st{font-size:12.5px;font-weight:700}
-.subhead{margin:20px 0 4px;font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--muted)}
-.srow{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
-  padding:8px 0;border-bottom:1px solid var(--card-hair)}
-.srow .k{font-size:12.5px;color:var(--muted);flex:none}
-.srow .v{font-family:var(--mono);font-size:12.5px;font-weight:600;text-align:right;overflow-wrap:anywhere}
-.srow .v.sans{font-family:var(--sans);font-size:13px;font-weight:700}
+/* 数据源 */
+.srcstrip{display:flex;gap:8px;flex-wrap:wrap}
+.srcpill{display:inline-flex;align-items:center;gap:7px;font:600 11.5px/1 var(--mono);padding:8px 12px;border:1px solid rgba(255,255,255,.12);color:var(--dim);border-radius:999px;background:rgba(255,255,255,.05)}
+.srcpill i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.srcpill.ok{color:var(--ink2);border-color:rgba(52,211,153,.45)} .srcpill.ok i{background:var(--ok)}
+.srcpill.err{color:var(--dim);border-color:rgba(251,113,133,.4)} .srcpill.err i{background:var(--bad)}
+.srcpill.wait i{background:var(--warn);animation:pulse 1s infinite}
+.srcpill small{color:var(--faint)}
+@keyframes pulse{50%{opacity:.25}}
 
-/* bottom: basic info 6×2 */
-.basic-card{margin-top:22px}
-.basic-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 22px;margin-top:16px}
-.bcell{min-width:0}
-.bcell .bk{display:block;font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
-.bcell .bv{display:block;font-size:15.5px;font-weight:600;margin-top:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.bcell .bv.mono{font-family:var(--mono);font-size:13.5px}
-
-/* footer */
-.band-foot{margin-top:22px;background:var(--card-bg);border:1px solid var(--card-edge);
-  border-radius:26px;box-shadow:var(--card-hl),var(--paper-shadow);padding:22px 26px}
-.note{margin:0;font-size:12.5px;line-height:1.85;color:var(--muted)}
-.foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--card-hair);
-  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--faint)}
-
-/* ---------- responsive ---------- */
-@media (max-width:1600px){
-  .src-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media (max-width:1450px){
-  .vote-body{grid-template-columns:1fr}
-  .requery input{width:132px}
-  .vital .v-v.txt{max-width:178px}
-  .r-grid{grid-template-columns:300px minmax(0,1fr) 360px}
-  .dialzone{height:556px}
-  .dial{width:308px;height:308px}
-  .d-num{font-size:86px}
-  .bubble{width:114px;height:114px}
-}
-@media (max-width:1180px){
-  .r-grid{grid-template-columns:1fr;grid-template-areas:"center" "left" "right"}
-  .basic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .vitals{justify-content:flex-start}
-}
-@media (max-width:1023px){
-  .src-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media (min-width:641px) and (max-width:900px){
-  .home-card{bottom:clamp(140px,17vh,180px)}
-  #playbtn{left:auto;right:0;top:calc(100% + 20px);bottom:auto}
-}
-@media (max-width:640px){
-  .scene-img,.scene-vid{object-position:50% 30%}
-  .home-card{left:16px;right:16px;width:auto;bottom:118px;padding:26px 22px}
-  .home-bottom{justify-content:stretch}
-  .home-form{width:100%;align-items:stretch}
-  .home-hint{text-align:right}
-  #playbtn{width:76px;height:76px;left:auto;right:0;top:calc(100% + 20px);bottom:auto}
-  #playbtn svg{width:28px;height:28px}
-  .app{padding:18px 0 30px}
-  .card,.deep{padding:20px 18px}
-  .r-topbar{gap:16px}
-  .vitals{flex-wrap:wrap;gap:14px 22px;justify-content:flex-start}
-  .vital{flex:0 1 auto;min-width:0}
-  .vital .v-v{font-size:24px}
-  .vital .v-v.txt{font-size:16px;max-width:170px}
-  .actions{width:100%}
-  .requery{flex:1}
-  .requery input{flex:1;width:auto;min-width:0}
-  .dialzone{height:auto;display:flex;flex-direction:column;align-items:center}
-  .dial{position:relative;left:auto;top:auto;transform:none;width:300px;height:300px;margin-top:8px}
-  .d-num{font-size:80px}
-  .bubbles-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:20px}
-  .bubble{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;height:auto;min-height:104px;border-radius:22px}
-  .vote-card{margin-top:20px}
-  .vote-body{grid-template-columns:1fr}
-  .donut-flex{justify-content:center}
-  .basic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #flight-status{bottom:22px}
-}
-@media (prefers-reduced-motion:reduce){
-  .arc,.sr-fill,.lowbar i,.mixbar i{transition:none}
-  .shake{animation:none}
-  #flight-status .dots i{animation:none}
-  #home-view.curling{transition:none}
-  #results-view{transform:none}
-}
+.empty{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px 16px;color:var(--dim);font-size:12.8px;background:rgba(255,255,255,.04)}
+.empty b{color:var(--ink)}
+details{border-top:1px solid rgba(255,255,255,.09);padding:12px 2px}
+details:last-of-type{border-bottom:0}
+summary{cursor:pointer;color:var(--dim);font-size:12.8px;list-style:none;display:flex;gap:9px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:600 13px/1 var(--mono);color:var(--faint);width:11px}
+details[open] summary::before{content:"−"}
+summary:hover{color:var(--ink)}
+ul.tight{margin:10px 0 2px;padding-left:18px;color:var(--ink2);font-size:12.8px}
+ul.tight li{margin:5px 0}
+.spin{display:inline-block;width:13px;height:13px;border:1.5px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.status{font-size:13px;color:var(--dim);padding:12px 4px}
+footer{margin-top:30px;color:var(--faint);font-size:11.5px;line-height:1.7;padding:0 4px}
+footer p{margin:6px 0;max-width:112ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--faint);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:3px;display:inline-block}
 </style>
 </head>
 <body>
-<section id="home-view" aria-label="IP 体检首页">
-  <img class="scene-img" src="assets/hero.webp" alt="" fetchpriority="high"/>
-  <video class="scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
-  <div class="curl-shade" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<section id="home" aria-label="IP 体检首页">
+  <img class="scene scene-img" src="assets/hero.webp" alt="" fetchpriority="high">
+  <video class="scene scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="shade"></div>
+  <div class="flash" aria-hidden="true"></div>
   <div class="home-card">
-    <h1>IP 体检</h1>
-    <p class="home-sub">ondvv.com · 查一个 IP 的纯净度、家宽成色与风险</p>
-    <p class="home-meta">8 家数据源 · 五层对质 · 黑名单检测</p>
-    <div class="home-bottom">
-      <form class="home-form" id="hform">
-        <div class="home-inputwrap" id="hipwrap">
-          <input id="hip" inputmode="text" autocomplete="off" spellcheck="false" placeholder="输入要查的 IP，如 8.8.8.8" aria-label="IP 地址"/>
-        </div>
-        <p class="home-hint" id="hhint">先输入一个 IP</p>
-      </form>
+    <span class="home-eyebrow"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>IP Diagnostics</span>
+    <h1>IP <span>体检</span></h1>
+    <p class="home-sub">查一个 IP 的纯净度、家宽成色与风险</p>
+    <p class="home-meta">多源交叉核对 · 每项结论标注证据等级 · 证据不足就说不确定</p>
+    <div class="home-inputwrap">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="hip" inputmode="text" autocomplete="off" spellcheck="false" placeholder="输入要查的 IP，如 8.8.8.8" aria-label="IP 地址">
+      <button class="go" id="hgo">检测</button>
     </div>
-    <button id="playbtn" type="button" aria-label="开始检测"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z" fill="#fff"/></svg></button>
+    <p class="home-hint" id="hhint">支持 IPv4 / IPv6，不接受域名</p>
+    <div class="home-chips">
+      <button class="chip" data-ip="8.8.8.8">8.8.8.8</button>
+      <button class="chip" data-ip="1.1.1.1">1.1.1.1</button>
+      <button class="chip" data-ip="114.114.114.114">114.114.114.114</button>
+      <button class="chip" id="hme">本机出口</button>
+    </div>
+    <div class="home-badges">
+      <span><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/></svg>属性：机房 / 家宽 / 疑似伪家宽</span>
+      <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>纯净度与黑名单</span>
+      <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M10 9.5v5l4-2.5z"/></svg>AI 与流媒体</span>
+    </div>
+  </div>
+  <div class="flight" id="flight"><span class="spin"></span><span id="flighttxt">鹦鹉正在起飞…</span></div>
+</section>
+
+<div id="bg" aria-hidden="true"><img src="assets/hero.webp" alt=""><div class="veil"></div><div class="grain"></div></div>
+<div id="results" class="under">
+<div class="topbar">
+  <div class="brand"><span class="logo"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span>IP 体检</span><small>ONDVV</small></div>
+  <div class="search">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="ip" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="再查一个 IP，例如 1.1.1.1">
+    <button class="go" id="go">检测</button>
+  </div>
+  <button class="pill" id="me"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>检测本机出口</button>
+  <button class="pill" id="back"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回首页</button>
+</div>
+
+<div class="navrow">
+  <a class="pill" style="--a:var(--em)" href="#sec-verdict"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/></svg>档案与结论</a>
+  <a class="pill" style="--a:var(--sky)" href="#sec-type"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg>网络属性</a>
+  <a class="pill" style="--a:var(--violet)" href="#sec-ai"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI 服务</a>
+  <a class="pill" style="--a:var(--rose)" href="#sec-stream"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/></svg>流媒体</a>
+  <a class="pill" style="--a:var(--amber)" href="#sec-fact"><svg class="ico" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>注册与路由</a>
+  <a class="pill" style="--a:var(--rose)" href="#sec-risk"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>纯净度与风险</a>
+  <a class="pill" style="--a:var(--teal)" href="#sec-ext"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>外部自查</a>
+  <a class="pill" style="--a:var(--lime)" href="#sec-method"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>方法与局限</a>
+</div>
+
+<div id="status" class="status hide"></div>
+
+<div class="grid">
+
+<section class="card c12 hero hide" id="sec-verdict" style="--a:var(--em)">
+  <div class="screen">
+    <div class="grid2">
+      <div>
+        <div class="mlabel">Query · 被查地址</div>
+        <div class="ipbig"><span class="flagchip" id="v-flag"></span><span class="iptext" id="v-ip">—</span>
+          <button class="copy" id="v-copy"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+        <div class="geoline" id="v-geo"></div>
+        <div class="tags" id="v-badges"></div>
+        <div class="riskrow">
+          <span class="lbl">风险信号位置</span>
+          <span id="v-riskword"></span>
+          <div class="axis" id="v-axis"></div>
+        </div>
+        <div class="checks" id="v-checks"></div>
+        <div class="vhead" id="v-head">—</div>
+        <p class="vsum" id="v-sum"></p>
+        <details style="margin-top:12px"><summary>这个结论是怎么推导出来的</summary><div id="v-why"></div></details>
+      </div>
+      <div>
+        <div class="ring" id="v-ring"></div>
+        <div class="ringlabel" id="v-ringlabel"></div>
+      </div>
+    </div>
   </div>
 </section>
-<div id="flight-status" role="status"><span>检测中</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-<div class="page" id="results-view" hidden>
-  <div class="lift-shadow" id="lift-shadow" aria-hidden="true"></div>
-  <div class="app">
 
-  <header class="r-topbar">
-    <div class="brand">
-      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></span>
-      <span><span class="b-name">IP 体检</span><span class="b-sub" style="display:block">ONDVV.COM</span></span>
-    </div>
-    <div class="vitals">
-      <div class="vital"><div class="v-k">归属地</div><div class="v-v txt" id="vt-geo">—</div></div>
-      <div class="vital grow"><div class="v-k">运营商</div><div class="v-v txt" id="vt-org">—</div></div>
-      <div class="vital"><div class="v-k">ASN</div><div class="v-v" id="vt-asn">—</div></div>
-      <div class="vital"><div class="v-k">时区</div><div class="v-v txt" id="vt-tz">—</div></div>
-    </div>
-    <div class="actions">
-      <span class="tchip">查询时间 <b id="v-time">—</b></span>
-      <button class="darkbtn" id="btn-home" type="button">← 再查一个</button>
-      <form class="requery" id="qform">
-        <input id="qip" inputmode="text" autocomplete="off" spellcheck="false" placeholder="输入公网 IP" aria-label="IP 地址"/>
-        <button type="submit" id="qbtn">体检</button>
-      </form>
-    </div>
-  </header>
-  <p class="err" id="qerr"></p>
-
-  <main class="r-grid">
-    <div class="r-left">
-      <section class="card" aria-label="身份">
-        <div class="c-label">被查 IP · Identity</div>
-        <div class="id-ip" id="v-ip">—</div>
-        <div class="id-geo" id="id-geo">—</div>
-        <div class="id-org" id="v-org"></div>
-        <div class="tagrow" id="id-tags"></div>
-        <div class="id-div">
-          <div class="c-label">判定证据 · Evidence</div>
-          <ul class="evlist" id="kpi-ev"></ul>
-        </div>
-      </section>
-
-      <section class="card" aria-label="场景可用">
-        <div class="c-label">场景可用 · Scenes</div>
-        <div class="sc-line"><span class="sc-k">AI 服务</span><span class="sc-icons dim" id="v-sc-ai-icons" aria-hidden="true"></span></div>
-        <div class="sc-line"><span class="sc-k">流媒体</span><span class="sc-icons dim" id="v-sc-stream-icons" aria-hidden="true"></span></div>
-      </section>
-
-      <section class="card" aria-label="风险因子">
-        <div class="c-label">风险因子 · Risk Factors</div>
-        <div id="factors" style="margin-top:8px"></div>
-      </section>
-    </div>
-
-    <div class="r-center">
-      <section class="dialzone" aria-label="结论">
-        <div class="dial" data-group="risk">
-          <svg viewBox="0 0 340 340" aria-hidden="true">
-            <defs>
-              <linearGradient id="arcGreen" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#64875c"/><stop offset="1" stop-color="#2c4a28"/>
-              </linearGradient>
-              <linearGradient id="arcAmber" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#dd9e2e"/><stop offset="1" stop-color="#96660d"/>
-              </linearGradient>
-              <linearGradient id="arcCoral" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#e0704f"/><stop offset="1" stop-color="#a83c20"/>
-              </linearGradient>
-              <linearGradient id="arcGrey" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#aebba6"/><stop offset="1" stop-color="#7e8f76"/>
-              </linearGradient>
-            </defs>
-            <circle class="ringbase" cx="170" cy="170" r="160"/>
-            <circle class="track" cx="170" cy="170" r="160"/>
-            <circle class="dashed" cx="170" cy="170" r="140"/>
-            <circle class="arc" id="dial-arc" cx="170" cy="170" r="160"/>
-          </svg>
-          <div class="dial-core">
-            <span class="d-label">纯净度 · PURITY</span>
-            <span class="d-num"><span id="v-score">—</span><small> / 100</small></span>
-            <span class="d-word" id="v-word">等待查询</span>
-            <span class="d-note">只看数据库记录（风险分 / 黑名单），延迟、丢包等线路质量测不到</span>
-          </div>
-        </div>
-        <div class="bubbles-grid" id="bubbles">
-          <div class="bubble bub-l3" data-group="risk"><span class="b-tag" id="bub-layer3-tag"></span><span class="b-name">layer3intel</span><span class="b-val" id="bub-layer3-val">—</span><span class="b-sub">风险分</span></div>
-          <div class="bubble bub-scam" data-group="risk"><span class="b-tag" id="bub-scam-tag"></span><span class="b-name">Scamalytics</span><span class="b-val" id="bub-scam-val">—</span><span class="b-sub">欺诈分</span></div>
-          <div class="bubble bub-pc" data-group="risk"><span class="b-tag" id="bub-proxycheck-tag"></span><span class="b-name">proxycheck</span><span class="b-val" id="bub-proxycheck-val">—</span><span class="b-sub">风险分</span></div>
-          <div class="bubble bub-bl"><span class="b-tag" id="bub-black-tag"></span><span class="b-name">黑名单</span><span class="b-val" id="bub-black-val">—</span><span class="b-sub">命中 / 5 家</span></div>
-          <div class="bubble bub-layers"><span class="b-tag" id="bub-layers-tag"></span><span class="b-name">五层对质</span><span class="b-val word" id="bub-layers-val">—</span><span class="b-sub">五层结论</span></div>
-          <div class="bubble bub-is" data-group="type"><span class="b-tag" id="bub-ipapiis-tag"></span><span class="b-name">ipapi.is</span><span class="b-val word" id="bub-ipapiis-val">—</span><span class="b-sub">登记类型</span></div>
-        </div>
-      </section>
-      <section class="card vote-card" aria-label="类型投票与风险构成">
-        <div class="verdict-line">
-          <span class="vd-k">家宽判定</span>
-          <span class="vd-v" id="v-resi">—</span>
-          <span class="vd-chip"><i id="vd-dot"></i><span id="vd-chip-t">待查询</span></span>
-        </div>
-        <div class="vote-body">
-          <div class="vote-left">
-            <div class="donut-flex">
-              <div class="donut-wrap">
-                <div id="vote-donut"></div>
-                <div class="donut-core"><span class="dc-main" id="dc-main">—</span><span class="dc-sub" id="dc-sub">家宽判定</span></div>
-              </div>
-              <div class="vote-legend" id="vote-legend"></div>
-            </div>
-            <p class="vote-note" id="vote-note"></p>
-          </div>
-          <div class="vote-right">
-            <div class="c-label">三家风险分构成 · Risk Mix</div>
-            <div class="mixbar" id="mixbar"></div>
-            <div class="mix-legend" id="mix-legend"></div>
-            <div class="lowline">
-              <span>风险分 <b id="v-risk">—</b></span>
-              <span class="lowbar"><i id="p-fill"></i></span>
-              <span>低风险源占比 <b id="p-low">—</b></span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="card src-card" aria-label="数据源对质">
-        <div class="src-head">
-          <div><div class="c-label">数据源对质 · Sources</div><div class="c-title">八家怎么说</div></div>
-          <span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <span class="p-status" id="status">等待查询</span>
-            <span class="seg" role="group" aria-label="显示模式">
-              <button data-mode="all" aria-pressed="true">全部</button>
-              <button data-mode="purity" aria-pressed="false">纯净度</button>
-              <button data-mode="resi" aria-pressed="false">家宽</button>
-            </span>
-          </span>
-        </div>
-        <div class="src-track"><div class="src-grid" id="src-list"></div></div>
-      </section>
-    </div>
-
-    <div class="r-right">
-      <section class="deep" aria-label="五层对质">
-        <div class="deep-head">
-          <div><div class="c-label">五层对质 · Cross-Check</div><div class="c-title" style="font-size:19px">五层说法对不对得上</div></div>
-          <span class="cbadge" id="layers-badge"><span class="cdot2"></span><span id="layers-badge-t">待查询</span></span>
-        </div>
-        <div id="layers-table" style="margin-top:8px"></div>
-        <p class="lreasons" id="layers-reasons"></p>
-      </section>
-
-      <section class="card" aria-label="黑名单与层3细节">
-        <div class="c-label">黑名单明细 · Blacklist</div>
-        <div class="blsum"><span class="k">黑名单命中</span><span class="v" id="p-black">—</span></div>
-        <div id="blist"></div>
-        <div class="subhead">LAYER3 细节</div>
-        <div id="l3-rows"></div>
-      </section>
-    </div>
-  </main>
-
-  <section class="card basic-card" aria-label="基础信息">
-    <div class="c-label">基础信息 · Basic Info</div>
-    <div class="basic-grid" id="basic-rows"></div>
-  </section>
-
-  <footer class="band-foot">
-    <p class="note">口径：综合分 = 纯净度 = 100 − 风险分；风险分是 layer3intel / Scamalytics / proxycheck 三家风险信号的加权均值（3/3/2），只按实际返回的源归一，缺源时结论自动降级并标注。纯净度与家宽判定是两套口径，不可直接比较。五层对质独立于纯净度分：只看注册（RDAP）、BGP 宣告（RIPEstat）、PeeringDB 自报、rDNS 反解与商业库共识五层是否互相吻合，结论分一致 / 疑似 geofeed 洗白机房 / 广播·换段嫌疑 / 证据不足四档，证据不够时宁可不下结论。场景可用是基于类型与风险信号的经验判定，不是实测。本页只查公网 IP，不记录查询历史。</p>
-    <div class="foot"><span>ONDVV.COM — IP 体检</span><span>数据来自公开数据源 · 结果仅供参考</span></div>
-  </footer>
-
+<section class="card c7 hide" id="sec-type" style="--a:var(--sky)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></span><h2>网络属性</h2><span class="en">Network type</span></div>
+  <div class="screen">
+    <p class="sub" id="type-lead" style="margin:0 0 10px"></p>
+    <div id="type-mix"></div>
+    <div class="sigbars" id="type-bars"></div>
+    <div class="legend"><span><i style="background:var(--sky)"></i>数据源标记</span><span><i style="background:var(--warn)"></i>名称启发式（误报率高）</span></div>
   </div>
+  <table style="margin-top:14px">
+    <thead><tr><th style="width:17%">指向</th><th style="width:29%">依据</th><th>来源</th><th style="width:70px">等级</th></tr></thead>
+    <tbody id="type-rows"></tbody>
+  </table>
+  <p class="footnote">口径：没有任何单一字段能证明「住宅」或「原生」。这里按来源投票，并把「住宅 / ISP 段 + 被标记为代理 / VPN / 住宅代理」单列为疑似伪家宽。MaxMind 对住宅代理的定义是「属于可疑匿名网络且使用住宅 ISP」，描述的是网络归属与疑似用途，不是对使用者身份或恶意的确认。</p>
+</section>
+
+<section class="card c5 hide" id="sec-ai" style="--a:var(--violet)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span><h2>AI 服务</h2><span class="en">AI services</span></div>
+  <p class="sub">地区是否支持来自各家官方公布的支持国家名单，属于硬事实；属性风险是基于网络属性的经验判断，不是实测调用结果。</p>
+  <div class="tiles" id="ai-rows"></div>
+  <div id="ai-note"></div>
+  <p class="footnote">官方提示：OpenAI 说明在支持名单之外的地区访问或提供访问，可能导致账号被封禁或暂停；Anthropic 说明未列入名单的国家与地区一律不支持。</p>
+</section>
+
+<section class="card c12 hide" id="sec-stream" style="--a:var(--rose)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/></svg></span><h2>流媒体</h2><span class="en">Streaming</span></div>
+  <p class="sub">流媒体官方只按大区公布可用范围，没有可逐国核对的完整清单，因此本页<strong>不内置</strong>流媒体国家名单，只给出有官方依据的属性风险判断，并附官方自查入口。</p>
+  <div class="tiles" id="stream-rows"></div>
+</section>
+
+<section class="card c6 hide" id="sec-fact" style="--a:var(--amber)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><h2>注册与路由事实</h2><span class="en">Registry · BGP · DNS</span></div>
+  <div class="screen">
+    <p class="sub" style="margin:0 0 12px">一手证据：注册信息来自 RIR 的 RDAP，路由宣告来自 RIPEstat 的 BGP 采集，反解来自 DNS。它们不判断「好坏」，只说明这个 IP 归谁、由谁宣告、叫什么名字。</p>
+    <div style="display:grid;gap:16px">
+      <div><div class="dotlab" style="margin-bottom:4px">RDAP 注册 · <span class="grade A">A 一手</span></div><dl class="kv" id="f-rdap"></dl></div>
+      <div><div class="dotlab" style="margin-bottom:4px">BGP 宣告与 RPKI · <span class="grade A">A 一手</span></div><dl class="kv" id="f-bgp"></dl></div>
+      <div><div class="dotlab" style="margin-bottom:4px">rDNS 反解 · <span class="grade A">A 一手</span></div><dl class="kv" id="f-ptr"></dl></div>
+    </div>
+  </div>
+  <p class="footnote">注意：RDAP 里的 country 字段不等于物理位置。RIPE NCC 明确说明，地址块的 country 由申请者提交、通常不经验证，也从未规定它表示实际使用地、签发机构所在地还是中间过境国家，因此不能可靠地把 IP 映射到国家。</p>
+</section>
+
+<section class="card c6 hide" id="sec-geo" style="--a:var(--teal)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></span><h2>地理 · 运营商 · 自报类型</h2><span class="en">Geo · ASN · PeeringDB</span></div>
+  <div class="screen">
+    <p class="sub" style="margin:0 0 12px">多家库交叉核对；冲突时保留分歧，不取多数表决。</p>
+    <div style="display:grid;gap:16px">
+      <div><div class="dotlab" style="margin-bottom:4px">地理与运营商 · <span class="grade B">B 多源</span></div><dl class="kv" id="f-geo"></dl></div>
+      <div><div class="dotlab" style="margin-bottom:4px">PeeringDB 自报 · <span class="grade B">B 自报</span></div><dl class="kv" id="f-pdb"></dl></div>
+      <div><div class="dotlab" style="margin-bottom:4px">来源一致性 · <span class="grade B">B 多源</span></div><dl class="kv" id="f-consist"></dl></div>
+    </div>
+  </div>
+</section>
+
+<section class="card c7 hide" id="sec-risk" style="--a:var(--rose)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><h2>纯净度与风险信号</h2><span class="en">Purity &amp; risk</span></div>
+  <p class="sub">各家风险分的口径不同（自有情报、众包举报、可见 Web 流量估算），<strong>不可直接比较，也不应加权合成一个「纯净度总分」</strong>。这里分列展示，并单独统计被标记的项。</p>
+  <div class="screen">
+    <div id="risk-flags" style="margin-bottom:10px"></div>
+    <div id="risk-note"></div>
+    <table style="margin-top:6px">
+      <thead><tr><th>来源</th><th style="width:120px">分数 / 计数</th><th>该来源的说法</th><th style="width:70px">等级</th></tr></thead>
+      <tbody id="risk-rows"></tbody>
+    </table>
+  </div>
+  <div class="dotlab" style="margin:18px 4px 8px">黑名单</div>
+  <div id="bl-rows"></div>
+</section>
+
+<section class="card c5 hide" id="sec-src" style="--a:var(--lime)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0M7.5 12a4.5 4.5 0 0 1 9 0M12 12v.01"/></svg></span><h2>数据源状态</h2><span class="en">Sources</span></div>
+  <p class="sub">每个来源是否取到数据、耗时多少。哪一项失败就写明原因，不留空白。</p>
+  <div class="screen"><div class="srcstrip" id="srcstrip"></div></div>
+  <div id="self-wrap"></div>
+</section>
+
+<section class="card c12 hide" id="sec-ext" style="--a:var(--teal)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><h2>需要你自己去核对的项</h2><span class="en">External check</span></div>
+  <p class="sub">下列数据源要么必须 API key（放进纯前端会泄露凭据），要么只提供 DNS 查询（浏览器无法直接发起），要么不开放跨域。本页不代为查询，也不伪造聚合结果，只给你带好 IP 的官方自查入口。</p>
+  <div class="tiles" id="ext-rows"></div>
+</section>
+
+<section class="card c12" id="sec-method" style="--a:var(--violet)">
+  <div class="chead"><span class="icobox"><svg class="ico lg" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></span><h2>方法、证据等级与局限</h2><span class="en">Method &amp; limits</span></div>
+  <div class="screen">
+    <table>
+      <thead><tr><th style="width:90px">等级</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td><span class="grade A">A 一手</span></td><td class="dim">注册机构（RDAP）、BGP 路由宣告与 RPKI（RIPEstat）、DNS 反解、各服务的官方支持国家名单。可核对，但只说明事实，不等于「干净」。</td></tr>
+        <tr><td><span class="grade B">B 多源</span></td><td class="dim">多家地理 / 网络类型库结论一致，或运营方在 PeeringDB 的自报分类。可作为属性判断依据，冲突时保留分歧。</td></tr>
+        <tr><td><span class="grade C">C 参考</span></td><td class="dim">单一来源的布尔标记或风险分、口径不透明的评分、名称关键词等启发式推断。只作参考，不单独下结论。</td></tr>
+        <tr><td><span class="grade D">D 自查</span></td><td class="dim">无法在浏览器内可靠查询，必须到供应商页面自行核对。</td></tr>
+      </tbody>
+    </table>
+    <details style="margin-top:16px"><summary>这一版改了什么</summary>
+      <ul class="tight">
+        <li>取消了「纯净度 = 100 − 三家风险分加权」这类合成总分。三家口径不同，合成后既不可复算也不可比较；现在分列展示，缺源时明确降级。</li>
+        <li>取消了把「五层对质」当成独立结论的做法。注册、BGP、PeeringDB 自报、rDNS 与商业库回答的是不同问题，拼成「一致 / 洗白 / 换段」四档缺乏依据；现在并列展示事实。</li>
+        <li>把「原生 IP / 广播 IP」降级为参考：RIR 的 country 字段本身不可靠，不足以支撑这个标签。</li>
+        <li>AI 服务的地区支持改用各家官方名单逐国比对，不再用经验档位替代。</li>
+        <li>流媒体不再内置未经核实的国家清单，改为只给有官方依据的属性风险判断。</li>
+        <li>凡是浏览器无法可靠取得的项，一律标为需外部自查，并给出带 IP 的官方入口。</li>
+      </ul>
+    </details>
+    <details><summary>已知局限</summary>
+      <ul class="tight">
+        <li>所有风险分与黑名单都只是数据库记录，反映历史举报与探测，不包含延迟、丢包、带宽等线路质量，也测不到「此刻是否真的能播放」。</li>
+        <li>代理 / VPN / 机房标记存在误报：注重隐私的普通用户也会被标为匿名；未以可关联名称注册子网的 VPN 提供商可能只被标为托管。</li>
+        <li>GeoIP 的城市级结果天然不精确，位置常常靠近人口中心；国家与时区通常比城市可靠。</li>
+        <li>Anycast 与 BGP 宣告可以让同一 IP 在不同地点被访问，单一数据库的国家 / 城市只是特定来源在特定时间的判断。</li>
+        <li>WebRTC 检测受浏览器隐私策略影响，现代浏览器会把本地地址匿名化为 <span class="mono">.local</span> 名称，因此不能承诺拿到真实本地地址。</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>检测项与口径整理自各数据源的官方文档：MaxMind GeoIP / Anonymous IP、IPinfo Privacy Detection、IP2Location / IP2Proxy、RIPEstat Data API、PeeringDB API、Spamhaus Blocklists、AbuseIPDB、Scamalytics、IPQualityScore，以及 OpenAI、Anthropic、Google AI Studio 的官方支持地区页面。官方名单会变动，使用前请以各家当前页面为准。</p>
+  <p>本页只查公网 IP，不记录查询历史。结论仅供技术参考，不构成对任何服务可用性的保证。</p>
+</footer>
 </div>
 <script>
 "use strict";
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let mode = "all", lastIp = "";
+/* ================= 官方支持国家名单（ISO 3166-1 alpha-2） ================= */
+var AI_LISTS = {
+  openai: ["AD", "AE", "AF", "AG", "AL", "AM", "AO", "AR", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BR", "BS", "BT", "BW", "BZ", "CA", "CD", "CF", "CG", "CH", "CI", "CL", "CM", "CO", "CR", "CV", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "ER", "ES", "ET", "FI", "FJ", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GH", "GL", "GM", "GN", "GP", "GQ", "GR", "GT", "GW", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IN", "IQ", "IS", "IT", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MQ", "MR", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NG", "NI", "NL", "NO", "NP", "NR", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RW", "SA", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SZ", "TD", "TF", "TG", "TH", "TJ", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "US", "UY", "UZ", "VA", "VC", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"],
+  anthropic: ["AD", "AE", "AG", "AL", "AM", "AO", "AR", "AT", "AU", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BN", "BO", "BR", "BS", "BT", "BW", "BZ", "CA", "CD", "CF", "CG", "CH", "CI", "CL", "CM", "CO", "CR", "CV", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "ER", "ES", "ET", "FI", "FJ", "FM", "FR", "GA", "GB", "GD", "GE", "GF", "GH", "GM", "GN", "GQ", "GR", "GT", "GW", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IN", "IQ", "IS", "IT", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MG", "MH", "MK", "ML", "MN", "MR", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NE", "NG", "NI", "NL", "NO", "NP", "NR", "NZ", "OM", "PA", "PE", "PG", "PH", "PK", "PL", "PS", "PT", "PW", "PY", "QA", "RO", "RS", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SI", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SZ", "TD", "TG", "TH", "TJ", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "US", "UY", "UZ", "VA", "VC", "VN", "VU", "WS", "ZA", "ZM", "ZW"],
+  google: ["AD", "AE", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BW", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CO", "CR", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GQ", "GR", "GS", "GT", "GU", "GW", "HM", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MG", "MH", "MK", "ML", "MN", "MP", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RW", "SA", "SC", "SD", "SE", "SG", "SH", "SI", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SY", "SZ", "TC", "TD", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "XK", "YE", "ZA", "ZM", "ZW"]
+};
+var AI_META = [
+  {key:"openai", name:"ChatGPT / OpenAI API", url:"https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories"},
+  {key:"anthropic", name:"Claude / Anthropic", url:"https://www.anthropic.com/supported-countries"},
+  {key:"google", name:"Gemini API / AI Studio", url:"https://aistudio.google.com/docs/available-regions"}
+];
 
-// scene brand icons (same artwork as before; brightness carries the verdict)
-const SC_AI = `<svg viewBox="0 0 24 24" fill="#412991"><title>ChatGPT</title><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><svg viewBox="0 0 24 24" fill="#d97757"><title>Claude</title><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><svg viewBox="0 0 24 24" fill="#8e75b2"><title>Gemini</title><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg><span class="mono grok" title="Grok">G</span>`;
-const SC_STREAM = `<svg viewBox="0 0 24 24" fill="#e50914"><title>Netflix</title><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z"/></svg><svg viewBox="0 0 24 24" fill="#ff0000"><title>YouTube</title><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span class="mono dplus" title="Disney+">D+</span><svg viewBox="0 0 24 24" fill="#000"><title>TikTok</title><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>`;
-$("#v-sc-ai-icons").innerHTML = SC_AI;
-$("#v-sc-stream-icons").innerHTML = SC_STREAM;
 
-function riskTone(score) { return score === null || score === undefined ? "#a9b3a5" : score <= 25 ? "var(--ok)" : score <= 50 ? "var(--warn)" : "var(--bad)"; }
-const TONE = { green: "var(--ok)", red: "var(--bad)", amber: "var(--warn)", grey: "var(--grey)" };
-function srow(k, v, sans) { return `<div class="srow"><span class="k">${esc(k)}</span><span class="v${sans ? " sans" : ""}">${esc(v)}</span></div>`; }
+/* ================= 图标 ================= */
+var ICONS={
+ spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ gem:'<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18"/>',
+ gauge:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 14l4-5"/>',
+ film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/>',
+ play:'<path d="M8 5v14l11-7z"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ database:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+ mail:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+ lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+ cloud:'<path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.5A3.5 3.5 0 0 1 17 18z"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/>',
+ alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ check:'<path d="M4 12l5 5L20 6"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ server:'<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+ network:'<path d="M12 3v6M12 15v6M5 9h14M5 15h14"/><circle cx="12" cy="12" r="2"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ bird:'<path d="M4 14c2-5 6-7 10-6l4-4-1 5c2 1 3 3 3 5-3 1-6 2-9 1l-4 3 1-4z"/><path d="M14 9h.01"/>',
+ zap:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+ eye:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ wifi:'<path d="M4 12a8 8 0 0 1 16 0M7.5 12a4.5 4.5 0 0 1 9 0M12 12v.01"/>',
+ flag:'<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
+ question:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
+};
+function ic(k, cls){ return '<svg class="ico'+(cls?" "+cls:"")+'" viewBox="0 0 24 24">'+(ICONS[k]||ICONS.question)+'</svg>'; }
 
-const LAYER_NAMES = [["RDAP 注册", "REGISTRY"], ["RIPEstat BGP 宣告", "BGP"], ["PeeringDB 自报", "PEERINGDB"], ["rDNS 反解", "DNS"], ["商业库共识", "CONSENSUS"]];
-const BASIC_FIELDS = ["被查 IP", "国家", "地区", "城市", "时区", "ISP / 组织", "ASN", "网段前缀", "rDNS 反解", "主机名", "注册日期", "RPKI 状态"];
-const BASIC_MONO = new Set(["被查 IP", "ASN", "网段前缀", "注册日期"]);
-const SIG = { resi: ["像住宅", "resi"], host: ["像机房", "host"], neutral: ["看不出来", ""], na: ["没数据", ""] };
-const SRC_PLACEHOLDERS = [["layer3intel", "risk"], ["Scamalytics", "risk"], ["proxycheck", "risk"], ["ip-api", "type"], ["ipapi.is", "type"], ["CleanTalk", "type"], ["RDAP", "reg"], ["RIPEstat", "reg"]];
-const DIAL_C = 2 * Math.PI * 160;
-
-function placeholdersLayers() {
-  const badge = $("#layers-badge");
-  badge.querySelector(".cdot2").style.background = "#b6c0b2";
-  const bt = $("#layers-badge-t"); bt.textContent = "待查询"; bt.style.color = "";
-  $("#layers-table").innerHTML = LAYER_NAMES.map(([n, s]) =>
-    `<div class="dl-row"><div class="dl-top"><div class="dl-name">${n}<span>${s}</span></div><span class="sig">没数据</span></div><div class="dl-claim">—</div><div class="dl-ev">待查询</div></div>`).join("");
-  $("#layers-reasons").textContent = "";
-  $("#bub-layers-val").textContent = "—";
-  const tag = $("#bub-layers-tag"); tag.textContent = ""; tag.className = "b-tag";
-}
-function placeholdersBasic() {
-  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k) => `<div class="bcell"><span class="bk">${k}</span><span class="bv${BASIC_MONO.has(k) ? " mono" : ""}">—</span></div>`).join("");
-  $("#l3-rows").innerHTML = `<div class="mutedline">待查询</div>`;
-  $("#p-low").textContent = "—"; $("#p-fill").style.width = "0%";
-}
-function placeholders(ip) {
-  placeholdersLayers(); placeholdersBasic(); placeholdersVotes();
-  $("#v-word").textContent = ip ? "查询中…" : "等待查询"; $("#v-word").style.color = "";
-  $("#v-score").textContent = "—";
-  $("#dial-arc").style.strokeDasharray = DIAL_C;
-  $("#dial-arc").style.strokeDashoffset = DIAL_C;
-  $("#v-risk").textContent = "—";
-  $("#v-ip").textContent = ip || "—";
-  $("#id-geo").textContent = "—"; $("#vt-geo").textContent = "—";
-  $("#vt-org").textContent = "—"; $("#vt-asn").textContent = "—"; $("#vt-tz").textContent = "—";
-  $("#v-time").textContent = "—";
-  $("#v-resi").textContent = "—"; $("#v-resi").style.color = "";
-  $("#vd-chip-t").textContent = "待查询"; $("#vd-dot").style.background = "#b6c0b2";
-  $("#v-org").textContent = ""; $("#id-tags").innerHTML = ""; $("#kpi-ev").innerHTML = "";
-  $("#v-sc-ai-icons").className = "sc-icons dim";
-  $("#v-sc-stream-icons").className = "sc-icons dim";
-  for (const id of ["layer3", "scam", "proxycheck", "ipapiis"]) {
-    $(`#bub-${id}-val`).textContent = "—";
-    const t = $(`#bub-${id}-tag`); t.textContent = ""; t.className = "b-tag";
+/* ================= 工具 ================= */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function dash(v){return (v==null||v===""||v==="—")?"—":esc(v);}
+function show(id){var e=$(id); if(e) e.classList.remove("hide");}
+function hide(id){var e=$(id); if(e) e.classList.add("hide");}
+function isIPv4(s){return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split(".").every(function(p){var n=+p;return n>=0&&n<=255 && String(n)===p.replace(/^0+(?=\d)/,"");});}
+function isIPv6(s){return /^[0-9a-fA-F:]+$/.test(s) && s.indexOf(":")>-1 && s.split(":").length<=9;}
+function isPrivate(s){
+  if(isIPv4(s)){
+    var p=s.split(".").map(Number);
+    if(p[0]===10||p[0]===127||p[0]===0) return true;
+    if(p[0]===169&&p[1]===254) return true;
+    if(p[0]===172&&p[1]>=16&&p[1]<=31) return true;
+    if(p[0]===192&&p[1]===168) return true;
+    if(p[0]===100&&p[1]>=64&&p[1]<=127) return true;
+    if(p[0]>=224) return true;
+    return false;
   }
-  $("#bub-black-val").textContent = "—";
-  const bt = $("#bub-black-tag"); bt.textContent = ""; bt.className = "b-tag";
-  $("#p-black").textContent = "—"; $("#blist").innerHTML = "";
-  $("#factors").innerHTML = `<div class="mutedline">待查询</div>`;
-  $("#status").textContent = ip ? "正在向各数据源取证…" : "等待查询";
-  $("#src-list").innerHTML = SRC_PLACEHOLDERS.map(([n, g]) =>
-    `<div class="src-cell" data-group="${g}"><div class="sr-top"><span class="sr-name">${n}</span><span class="sr-chip">待查询</span></div><p class="sr-say">待查询</p></div>`).join("");
-  applyMode();
+  var l=s.toLowerCase();
+  return l==="::1"||l==="::"||/^f[cd]/.test(l)||/^fe80/.test(l);
 }
-
-function renderLayers(L) {
-  if (!L || !L.rows) { placeholdersLayers(); return; }
-  const toneColor = { green: "#12512a", red: "#8c1c11", grey: "#5a6d55" }[L.conclusion.tone] || "#5a6d55";
-  $("#layers-badge").querySelector(".cdot2").style.background = toneColor;
-  const bt = $("#layers-badge-t"); bt.textContent = L.conclusion.label; bt.style.color = toneColor;
-  $("#layers-table").innerHTML = L.rows.map((r) => {
-    const [sigLabel, sigCls] = SIG[r.signal] || SIG.na;
-    return `<div class="dl-row${r.conflict ? " conflict" : ""}">
-      <div class="dl-top"><div class="dl-name">${esc(r.name)}<span>${esc(r.sub)}</span></div><span class="sig ${sigCls}">${sigLabel}</span></div>
-      <div class="dl-claim">${r.conflict ? '<span class="xmark" aria-label="与他层冲突">✗</span>' : ""}${esc(r.claim)}</div>
-      <div class="dl-ev">${esc(r.evidence)}</div>
-    </div>`;
+function ptrName(ip){
+  if(isIPv4(ip)) return ip.split(".").reverse().join(".")+".in-addr.arpa";
+  var parts=ip.split("::"); var head=parts[0]?parts[0].split(":"):[]; var tail=parts[1]?parts[1].split(":"):[];
+  var fill=8-head.length-tail.length;
+  var full=head.concat(Array(Math.max(0,fill)).fill("0"),tail);
+  return full.map(function(h){h=h||"0"; while(h.length<4) h="0"+h; return h;}).join("").split("").reverse().join(".")+".ip6.arpa";
+}
+function gradeTag(g,label){return '<span class="grade '+g+'">'+g+" "+label+"</span>";}
+function now(){return (window.performance&&performance.now)?performance.now():Date.now();}
+function fetchJSON(url, ms){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var t=ctl?setTimeout(function(){ctl.abort();},ms||12000):null;
+  return fetch(url, ctl?{signal:ctl.signal}:undefined).then(function(r){
+    if(t) clearTimeout(t);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  });
+}
+function kvHTML(pairs){
+  return pairs.map(function(p){
+    var v=p[1];
+    var isLink = typeof v==="string" && /^https?:\/\//.test(v);
+    return "<dt>"+esc(p[0])+"</dt><dd>"+(isLink?'<a href="'+esc(v)+'" target="_blank" rel="noopener">'+esc(v)+"</a>":(v==null?"—":v))+"</dd>";
   }).join("");
-  $("#layers-reasons").textContent = (L.conclusion.reasons || []).join("；");
-  // five-layer bubble
-  $("#bub-layers-val").textContent = L.conclusion.label;
-  const tag = $("#bub-layers-tag");
-  tag.textContent = { green: "各层吻合", red: "有冲突", grey: "证据不足" }[L.conclusion.tone] || "";
-  tag.className = "b-tag " + ({ green: "green", red: "red", grey: "grey" }[L.conclusion.tone] || "grey");
 }
 
-function renderBasic(b, layer3, scores) {
-  if (!b) { placeholdersBasic(); return; }
-  const vals = [b.ip, b.country, b.region, b.city, b.timezone, b.org, b.asn, b.prefix, b.rdns, b.hostname, b.registered, b.rpki];
-  $("#basic-rows").innerHTML = BASIC_FIELDS.map((k, i) => `<div class="bcell"><span class="bk">${k}</span><span class="bv${BASIC_MONO.has(k) ? " mono" : ""}">${esc(vals[i] || "—")}</span></div>`).join("");
-  const l3 = [];
-  if (layer3) {
-    if (layer3.riskReasons && layer3.riskReasons.length) l3.push(srow("风险理由", layer3.riskReasons.join("、"), true));
-    if (layer3.networkType) l3.push(srow("网络类型", layer3.networkType));
-    if (layer3.rpki) l3.push(srow("RPKI", layer3.rpki));
-    if (layer3.registered) l3.push(srow("注册日期", layer3.registered));
-    if (layer3.exits24 !== null && layer3.exits24 !== undefined) l3.push(srow("24h 代理出口", layer3.exits24));
-    if (layer3.flags && typeof layer3.flags === "object") {
-      const on = Object.keys(layer3.flags).filter((k) => layer3.flags[k] === true);
-      l3.push(srow("layer3 标记", on.length ? on.join("、") : "无"));
-    }
+/* ================= 数据源状态 ================= */
+var SRC = {};
+function srcInit(){
+  SRC = {
+    who:    {name:"ipwho.is 地理/ASN", state:"wait"},
+    ipapis: {name:"ipapi.is 公司/ASN", state:"wait"},
+    rdap:   {name:"RDAP 注册", state:"wait"},
+    ripe:   {name:"RIPEstat BGP", state:"wait"},
+    ripeas: {name:"RIPEstat AS 概览", state:"wait"},
+    rpki:   {name:"RIPEstat RPKI", state:"wait"},
+    pdb:    {name:"PeeringDB 自报", state:"wait"},
+    ptr:    {name:"DNS 反解 (DoH)", state:"wait"},
+    ipr:    {name:"ipregistry 安全标记", state:"wait"},
+    ipsb:   {name:"ip.sb 地理", state:"wait"},
+    otx:    {name:"AlienVault OTX 情报", state:"wait"},
+    sfs:    {name:"StopForumSpam", state:"wait"},
+    api:    {name:"站点后端 /api/ip", state:"wait"}
+  };
+  renderSrc();
+}
+function srcSet(id, state, note){
+  if(!SRC[id]) return;
+  SRC[id].state=state; if(note!=null) SRC[id].note=note;
+  renderSrc();
+}
+function renderSrc(){
+  var box=$("srcstrip"); if(!box) return;
+  var ft=$("flighttxt");
+  if(ft && typeof detecting!=="undefined" && detecting){
+    var okN=0, totN=0;
+    Object.keys(SRC).forEach(function(k){ totN++; if(SRC[k].state==="ok") okN++; });
+    ft.textContent="鹦鹉悬停中 · 已取回 "+okN+"/"+totN+" 个数据源";
   }
-  $("#l3-rows").innerHTML = l3.length ? l3.join("") : `<div class="mutedline">layer3intel 本次未返回</div>`;
-  $("#p-low").textContent = scores.lowShare === null ? "—" : `${scores.lowShare}%`;
-  $("#p-fill").style.width = scores.lowShare === null ? "0%" : `${scores.lowShare}%`;
+  box.innerHTML = Object.keys(SRC).map(function(k){
+    var s=SRC[k], cls = s.state==="ok"?"ok":(s.state==="err"?"err":(s.state==="wait"?"wait":""));
+    var extra = s.ms!=null? " <small>"+Math.round(s.ms)+"ms</small>" : (s.note? " <small>"+esc(s.note)+"</small>":"");
+    return '<span class="srcpill '+cls+'"><i></i>'+esc(s.name)+extra+"</span>";
+  }).join("");
+}
+function timed(id, p){
+  var t0=now();
+  return p.then(function(v){ srcSet(id,"ok"); SRC[id].ms=now()-t0; renderSrc(); return v; })
+          .catch(function(e){ srcSet(id,"err", e.message==="The user aborted a request."?"超时":e.message); throw e; });
 }
 
-function renderFactors(factors) {
-  const fx = $("#factors");
-  if (factors && factors.length) {
-    fx.innerHTML = factors.map((f) => {
-      const pill = f.hit === null || f.hit === undefined
-        ? `<span class="yn">${esc(f.value)}</span>`
-        : `<span class="yn${f.hit && f.bad ? " yes" : ""}">${esc(f.value)}</span>`;
-      return `<div class="fxrow"><span class="k">${esc(f.label)}<small>${esc((f.sources || []).join(" · "))}</small></span>${pill}</div>`;
+/* ================= 状态 ================= */
+var S={};
+function resetState(ip, self){
+  S={ip:ip, self:!!self, who:null, ipapis:null, rdap:null, ripe:null, ripeas:null, rpki:null, pdb:null, ptr:null, ptrErr:null,
+     ipr:null, ipsb:null, otx:null, sfs:null, api:null, apiErr:null, errs:{}};
+}
+
+/* ================= 拉取 ================= */
+function loadAll(ip, self){
+  resetState(ip, self);
+  ["sec-verdict","sec-type","sec-ai","sec-stream","sec-fact","sec-geo","sec-risk","sec-ext"].forEach(hide);
+  $("self-wrap").innerHTML="";
+  srcInit(); show("sec-src");
+  setStatus('<span class="spin"></span> 正在查询 <span class="mono">'+esc(ip)+'</span>，逐个数据源拉取中…');
+
+  var jobs=[];
+  jobs.push(timed("who", fetchJSON("https://ipwho.is/"+encodeURIComponent(ip)+"?fields=ip,type,success,country,country_code,region,city,latitude,longitude,timezone,connection,is_eu,flag",15000))
+    .then(function(d){S.who=d;}).catch(function(e){S.errs.who=e.message;}));
+  jobs.push(timed("ipapis", fetchJSON("https://api.ipapi.is/?q="+encodeURIComponent(ip),15000))
+    .then(function(d){S.ipapis=d;}).catch(function(e){S.errs.ipapis=e.message;}));
+  jobs.push(timed("rdap", fetchJSON("https://rdap.org/ip/"+ip,15000))
+    .then(function(d){S.rdap=d;}).catch(function(e){S.errs.rdap=e.message;}));
+  jobs.push(timed("ripe", fetchJSON("https://stat.ripe.net/data/network-info/data.json?resource="+encodeURIComponent(ip),15000))
+    .then(function(d){S.ripe=d&&d.data;}).catch(function(e){S.errs.ripe=e.message;}));
+  jobs.push(timed("ipr", fetchJSON("https://api.ipregistry.co/"+encodeURIComponent(ip)+"?key=tryout",15000))
+    .then(function(d){S.ipr=d;}).catch(function(e){S.errs.ipr=e.message;}));
+  jobs.push(timed("ipsb", fetchJSON("https://api.ip.sb/geoip/"+encodeURIComponent(ip),15000))
+    .then(function(d){S.ipsb=d;}).catch(function(e){S.errs.ipsb=e.message;}));
+  jobs.push(timed("otx", fetchJSON("https://otx.alienvault.com/api/v1/indicators/"+(isIPv4(ip)?"IPv4":"IPv6")+"/"+encodeURIComponent(ip)+"/general",15000))
+    .then(function(d){S.otx=d;}).catch(function(e){S.errs.otx=e.message;}));
+  jobs.push(timed("sfs", fetchJSON("https://api.stopforumspam.org/api?ip="+encodeURIComponent(ip)+"&json",15000))
+    .then(function(d){S.sfs=d;}).catch(function(e){S.errs.sfs=e.message;}));
+  jobs.push(doPTR());
+  jobs.push(doBackend(ip));
+
+  return Promise.all(jobs).then(function(){
+    var second=[];
+    var asn = (S.ripe && S.ripe.asns && S.ripe.asns[0]) ? String(S.ripe.asns[0]).replace(/^AS/i,"") : null;
+    if(asn){
+      second.push(timed("ripeas", fetchJSON("https://stat.ripe.net/data/as-overview/data.json?resource=AS"+asn,15000))
+        .then(function(d){S.ripeas=d&&d.data;}).catch(function(e){S.errs.ripeas=e.message;}));
+      second.push(timed("pdb", fetchJSON("https://www.peeringdb.com/api/net?asn="+asn,15000))
+        .then(function(d){S.pdb=(d&&d.data&&d.data[0])?d.data[0]:null; if(!S.pdb) srcSet("pdb","err","该 ASN 未登记");})
+        .catch(function(e){S.errs.pdb=e.message;}));
+      if(S.ripe && S.ripe.prefix){
+        second.push(timed("rpki", fetchJSON("https://stat.ripe.net/data/rpki-validation/data.json?resource=AS"+asn+"&prefix="+encodeURIComponent(S.ripe.prefix),15000))
+          .then(function(d){S.rpki=d&&d.data;}).catch(function(e){S.errs.rpki=e.message;}));
+      } else { srcSet("rpki","err","无前缀"); }
+    } else {
+      srcSet("ripeas","err","无 ASN"); srcSet("pdb","err","无 ASN"); srcSet("rpki","err","无 ASN");
+    }
+    return Promise.all(second);
+  }).then(function(){ render(); });
+}
+
+function doPTR(){
+  var name=ptrName(S.ip);
+  var endpoints=[
+    "https://dns.google/resolve?name="+encodeURIComponent(name)+"&type=PTR",
+    "https://cloudflare-dns.com/dns-query?name="+encodeURIComponent(name)+"&type=PTR"
+  ];
+  var i=0;
+  function attempt(){
+    if(i>=endpoints.length){ srcSet("ptr","err","DoH 不可达"); S.ptrErr="所有 DoH 端点都不可达"; return Promise.resolve(); }
+    var u=endpoints[i++];
+    return fetch(u,{headers:{"accept":"application/dns-json"}}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(d){
+      var a=d&&d.Answer;
+      S.ptr = a&&a.length ? String(a[0].data).replace(/\.$/,"") : "";
+      srcSet("ptr","ok"); SRC.ptr.ms=null; SRC.ptr.note = S.ptr? "" : "无 PTR 记录"; renderSrc();
+    }).catch(function(e){ return attempt(); });
+  }
+  return attempt();
+}
+
+function doBackend(ip){
+  if(location.protocol.indexOf("http")!==0){
+    srcSet("api","err","本地文件，无同源后端");
+    S.apiErr="本地文件打开，没有同源后端";
+    return Promise.resolve();
+  }
+  return timed("api", fetchJSON("api/ip?ip="+encodeURIComponent(ip), 25000))
+    .then(function(d){ S.api=d; })
+    .catch(function(e){ S.apiErr=e.message; });
+}
+
+function setStatus(html, cls){var s=$("status"); s.className="card "+(cls||""); s.innerHTML=html; show("status");}
+
+/* ================= 信号收集 ================= */
+function collectSignals(){
+  var sig={hosting:[],residential:[],business:[],mobile:[],proxy:[],vpn:[],tor:[],residentialProxy:[],riskScores:[],blacklist:null,proxyVotes:[]};
+
+  function push(kind, src, txt, grade, h){
+    sig[kind].push({src:src, txt:txt, grade:grade||"C", h:h?1:0});
+  }
+
+  /* --- B 级：PeeringDB 自报的网络类型 --- */
+  if(S.pdb && S.pdb.info_type){
+    var t=S.pdb.info_type;
+    if(/cable|dsl|isp/i.test(t)) push("residential","PeeringDB","自报类型："+t+"（消费级宽带 / ISP）","B");
+    else if(/content/i.test(t)) push("hosting","PeeringDB","自报类型："+t+"（内容分发 / 托管类）","B");
+    else if(/nsp|route server/i.test(t)) push("business","PeeringDB","自报类型："+t+"（骨干 / 转接）","B");
+    else push("business","PeeringDB","自报类型："+t,"B");
+  }
+
+  /* --- 后端（若存在）带来的商业源标记 --- */
+  if(S.api){
+    var b=S.api;
+    (b.factors||[]).forEach(function(f){
+      var label=f.label, hit=f.hit, src=(f.sources||[]).join(" / ");
+      if(/机房|托管/.test(label)){ if(hit) push("hosting",src,label+"：是","C"); }
+      else if(/住宅代理/.test(label)){ if(hit) push("residentialProxy",src,label+"：是","C"); }
+      else if(/代理/.test(label) && !/公共|Web/.test(label)){ if(hit) push("proxy",src,label+"：是","C"); }
+      else if(/VPN|匿名/.test(label)){ if(hit) push("vpn",src,label+"：是","C"); }
+      else if(/Tor/.test(label)){ if(hit) push("tor",src,label+"：是","C"); }
+      else if(/移动/.test(label)){ if(hit) push("mobile",src,label+"：是","C"); }
+      else if(/网络类型/.test(label)){
+        var v=String(f.value||"");
+        if(/机房|托管|hosting/i.test(v)) push("hosting",src,"网络类型："+v,"C");
+        else if(/住宅|家宽|residential|isp/i.test(v)) push("residential",src,"网络类型："+v,"C");
+        else if(/企业|business/i.test(v)) push("business",src,"网络类型："+v,"C");
+        else if(/移动|mobile/i.test(v)) push("mobile",src,"网络类型："+v,"C");
+      }
+    });
+    if(b.layer3){
+      if(b.layer3.type==="hosting") push("hosting","layer3intel","类型：机房托管","C");
+      var fl=b.layer3.flags||{};
+      if(fl["托管"]) push("hosting","layer3intel","标记：托管","C");
+      if(fl["代理"]) push("proxy","layer3intel","标记：代理","C");
+      if(fl["VPN"]) push("vpn","layer3intel","标记：VPN","C");
+      if(fl["Tor"]) push("tor","layer3intel","标记：Tor","C");
+    }
+    (b.sources||[]).forEach(function(s){
+      if(!s.ok) return;
+      var say=String(s.say||"");
+      if(/proxy=(yes|no)/i.test(say)) sig.proxyVotes.push({src:s.name, v:/proxy=yes/i.test(say)});
+      if(s.id==="ipapi"){
+        if(/代理/.test(say)) sig.proxyVotes.push({src:s.name, v:true});
+        else sig.proxyVotes.push({src:s.name, v:false});
+      }
+      if(s.group==="risk" && s.score!=null) sig.riskScores.push({name:s.name,score:s.score,say:s.say});
+      if(s.id==="ipapi" && /机房|托管/.test(s.say||"")) push("hosting","ip-api",s.say,"C");
+      if(s.id==="scam" && /机房/.test(s.say||"")) push("hosting","Scamalytics",s.say,"C");
+      if(s.id==="proxycheck" && /企业网/.test(s.say||"")) push("business","proxycheck",s.say,"C");
+      if(s.id==="proxycheck" && /住宅|家宽/.test(s.say||"")) push("residential","proxycheck",s.say,"C");
+    });
+    if(b.blacklist) sig.blacklist=b.blacklist;
+  }
+
+  /* --- ipregistry：安全标记 + 连接类型（浏览器可直连） --- */
+  if(S.ipr){
+    var sec=S.ipr.security||{}, con=S.ipr.connection||{}, comp=S.ipr.company||{};
+    if(sec.is_proxy) push("proxy","ipregistry","标记为代理（is_proxy）","C");
+    if(sec.is_vpn) push("vpn","ipregistry","标记为 VPN（is_vpn）","C");
+    if(sec.is_tor||sec.is_tor_exit) push("tor","ipregistry","标记为 Tor 出口","C");
+    if(sec.is_residential_proxy) push("residentialProxy","ipregistry","标记为住宅代理","C");
+    if(sec.is_cloud_provider) push("hosting","ipregistry","标记为云服务商（is_cloud_provider）","C");
+    if(sec.is_relay) push("vpn","ipregistry","标记为中继（is_relay）","C");
+    if(sec.is_abuser||sec.is_attacker||sec.is_threat) push("proxy","ipregistry","情报标记：滥用 / 攻击 / 威胁","C");
+    if(con.type==="hosting") push("hosting","ipregistry","连接类型：hosting","B");
+    else if(con.type==="isp") push("residential","ipregistry","连接类型：isp","B");
+    else if(con.type==="business") push("business","ipregistry","连接类型：business","B");
+    else if(con.type==="education") push("business","ipregistry","连接类型：education","B");
+    /* company.type 只说明「这家公司是什么类型」（Google 也被归为 isp），不作为住宅 / 机房证据，仅在地理卡片展示 */
+    sig.proxyVotes.push({src:"ipregistry", v: !!(sec.is_proxy||sec.is_vpn||sec.is_tor||sec.is_tor_exit)});
+    if(S.ipr.location && S.ipr.location.country) sig._iprCountry=S.ipr.location.country;
+  }
+  /* --- AlienVault OTX：社区情报 --- */
+  if(S.otx){
+    var pulses=(S.otx.pulse_info&&S.otx.pulse_info.count)||0;
+    if(pulses>0) sig.riskScores.push({name:"AlienVault OTX", score:null, say:"关联 " +pulses+" 个威胁情报脉冲（pulse），reputation="+(S.otx.reputation==null?"—":S.otx.reputation)});
+    else sig.riskScores.push({name:"AlienVault OTX", score:null, say:"没有关联的威胁情报脉冲"});
+  }
+  /* --- StopForumSpam：论坛垃圾账号历史 --- */
+  if(S.sfs && S.sfs.ip){
+    var fq=S.sfs.ip.frequency||0, ap=S.sfs.ip.appears||0;
+    sig.riskScores.push({name:"StopForumSpam", score:null, say: ap? ("该 IP 出现在垃圾账号记录中，累计 "+fq+" 次") : "没有垃圾账号记录"});
+  }
+
+  /* --- C 级：名称关键词启发式（始终展示，但只在没有更可靠信号时参与判定） --- */
+  var HOST_KW=/(amazon|aws|google cloud|azure|microsoft|oracle|digitalocean|linode|vultr|hetzner|ovh|leaseweb|choopa|datacamp|m247|cloudflare|alibaba|aliyun|tencent|huawei|akamai|fastly|netlify|vercel|heroku|scaleway|upcloud|contabo|ionos|godaddy|namecheap|bluehost|dreamhost|hosting|datacenter|data center|cloud|vps|cdn)/i;
+  var RES_KW=/(comcast|verizon|at&t|charter|spectrum|cox communications|centurylink|frontier|windstream|altice|optimum|cablevision|bt group|british telecom|orange|telefonica|vodafone|deutsche telekom|kpn|ziggo|proximus|telenor|telia|ntt|kddi|softbank|china telecom|china unicom|china mobile|chinanet|cernet|dsl|adsl|vdsl|fttx|broadband)/i;
+  var names=[];
+  if(S.rdap && S.rdap.name) names.push({v:S.rdap.name, src:"RDAP 注册名称"});
+  if(S.who && S.who.connection){
+    if(S.who.connection.isp) names.push({v:S.who.connection.isp, src:"ipwho.is ISP"});
+    if(S.who.connection.org && S.who.connection.org!==S.who.connection.isp) names.push({v:S.who.connection.org, src:"ipwho.is 组织"});
+  }
+  if(S.ipapis){
+    if(S.ipapis.company) names.push({v:S.ipapis.company, src:"ipapi.is 公司"});
+    if(S.ipapis.asn) names.push({v:S.ipapis.asn, src:"ipapi.is ASN"});
+  }
+  if(S.ripeas && S.ripeas.holder) names.push({v:S.ripeas.holder, src:"RIPEstat ASN 持有人"});
+  names.forEach(function(n){
+    if(HOST_KW.test(n.v)) push("hosting",n.src,"名称含云 / 托管关键词："+n.v,"C",1);
+    else if(RES_KW.test(n.v)) push("residential",n.src,"名称像消费级宽带运营商："+n.v,"C",1);
+  });
+  if(S.ptr){
+    if(HOST_KW.test(S.ptr)) push("hosting","rDNS","反解域名含云 / 托管关键词："+S.ptr,"C",1);
+    else if(RES_KW.test(S.ptr)) push("residential","rDNS","反解域名像动态分配家宽："+S.ptr,"C",1);
+  }
+
+  dedupeSig(sig);
+  return sig;
+}
+
+function dedupeSig(sig){
+  ["hosting","residential","business","mobile","proxy","vpn","tor","residentialProxy"].forEach(function(k){
+    var seen={}, out=[];
+    sig[k].forEach(function(x){
+      var key=x.txt.replace(/[\s：:，,。.（）()]/g,"").toLowerCase();
+      if(seen[key]){ seen[key].src += " / " + x.src; return; }
+      var item={src:x.src, txt:x.txt, grade:x.grade, h:x.h}; seen[key]=item; out.push(item);
+    });
+    sig[k]=out;
+  });
+  var rs={}, ro=[];
+  sig.riskScores.forEach(function(x){ if(!rs[x.name]){ rs[x.name]=1; ro.push(x);} });
+  sig.riskScores=ro;
+}
+function distinctSrc(list){
+  var set={};
+  list.forEach(function(x){ String(x.src||"").split(" / ").forEach(function(s){ if(s.trim()) set[s.trim()]=1; }); });
+  return Object.keys(set).length;
+}
+
+/* ================= 判定 ================= */
+function decideType(sig){
+  var solid=function(l){return l.filter(function(x){return !x.h;});};
+  var hS=solid(sig.hosting), rS=solid(sig.residential), bS=solid(sig.business), mS=solid(sig.mobile);
+  var nH=distinctSrc(hS), nR=distinctSrc(rS), nB=distinctSrc(bS), nM=distinctSrc(mS);
+  var nP=distinctSrc(sig.proxy.concat(sig.vpn,sig.tor,sig.residentialProxy));
+  var anySolid = nH+nR+nB+nM+nP>0;
+  var hH=distinctSrc(sig.hosting), hR=distinctSrc(sig.residential);
+
+  var label, tone, conf;
+  if(nH>0 && nR===0){ label="机房 / 托管"; tone="bad"; conf = nH>=2?"较高（多源一致）":"中等（单一来源）"; }
+  else if(nR>0 && nH===0 && nP===0){ label="家宽 / 住宅 ISP（未见代理标记）"; tone="ok"; conf = nR>=2?"较高（多源一致）":"中等（单一来源）"; }
+  else if(nR>0 && nP>0){ label="疑似伪家宽（住宅段 + 代理标记）"; tone="warn"; conf = nP>=2?"较高（多源标记）":"中等（单一来源）"; }
+  else if(nR>0 && nH>0){ label="属性分歧（住宅与机房说法并存）"; tone="warn"; conf="低"; }
+  else if(nM>0 && nH===0){ label="移动网络"; tone="ok"; conf="中等（单一来源）"; }
+  else if(nB>0 && nH===0){ label="企业 / 机构网络"; tone="warn"; conf="中等（单一来源）"; }
+  else if(!anySolid && (hH>0 || hR>0)){
+    label = hH>=hR ? "疑似机房 / 托管（仅名称启发式）" : "疑似家宽（仅名称启发式）";
+    tone="warn"; conf="低（仅名称关键词，需商业库复核）";
+  } else { label="证据不足，无法判定"; tone="info"; conf="无"; }
+  return {label:label,tone:tone,conf:conf,nH:nH,nR:nR,nB:nB,nM:nM,nP:nP,anySolid:anySolid};
+}
+
+function proxyConflict(sig){
+  var yes=sig.proxyVotes.filter(function(x){return x.v;}), no=sig.proxyVotes.filter(function(x){return !x.v;});
+  if(yes.length && no.length) return {yes:yes, no:no};
+  return null;
+}
+function decideRisk(sig){
+  var hits=[];
+  if(sig.proxy.length) hits.push("代理");
+  if(sig.vpn.length) hits.push("VPN / 匿名");
+  if(sig.tor.length) hits.push("Tor 出口");
+  if(sig.residentialProxy.length) hits.push("住宅代理");
+  var blHits = sig.blacklist ? (sig.blacklist.hits||0) : null;
+  var high=sig.riskScores.filter(function(s){return s.score!=null&&s.score>=75;});
+  var mid=sig.riskScores.filter(function(s){return s.score!=null&&s.score>=25&&s.score<75;});
+  var hasData = sig.riskScores.length>0 || blHits!==null || hits.length>0;
+  var level,tone,note;
+  if(!hasData){ level="无数据"; tone="info"; note="当前没有可用的代理 / VPN 检测数据源，无法评估纯净度。"; }
+  else if(sig.tor.length||blHits>0||high.length>0){ level="高风险信号"; tone="bad"; note="存在黑名单命中、Tor 出口或高分风险记录。"; }
+  else if(hits.length>0||mid.length>0){ level="中等风险信号"; tone="warn"; note="存在代理 / VPN 标记或中等风险分，但无黑名单命中。"; }
+  else { level="低风险信号"; tone="ok"; note="已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中。"; }
+  return {level:level,tone:tone,note:note,hits:hits,blHits:blHits,high:high,mid:mid,hasData:hasData};
+}
+function purityWord(r){
+  if(!r.hasData) return "未知";
+  if(r.tone==="ok") return "未见明显风险";
+  if(r.tone==="warn") return "有风险标记";
+  if(r.tone==="bad") return "风险信号偏高";
+  return "未知";
+}
+function countryCode(){
+  if(S.who && S.who.country_code) return S.who.country_code;
+  if(S.ipapis && S.ipapis.country_code) return S.ipapis.country_code;
+  if(S.api && S.api.geo && S.api.geo.country) return S.api.geo.country;
+  return null;
+}
+function normCountry(n){ return String(n||"").toLowerCase().replace(/[^a-z]/g,""); }
+function countryName(){
+  if(S.who && S.who.country) return S.who.country;
+  if(S.ipapis && S.ipapis.country) return S.ipapis.country;
+  if(S.api && S.api.geo && S.api.geo.country) return S.api.geo.country;
+  return null;
+}
+
+
+/* ================= 渲染 ================= */
+function ringSVG(pct, cls){
+  var r=56, c=2*Math.PI*r, off=c*(1-Math.max(0,Math.min(100,pct))/100);
+  var col = cls==="ok"?"#3DDC97":(cls==="bad"?"#FF6B57":(cls==="warn"?"#F5B83D":"#5B9DFF"));
+  return '<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="'+r+'" fill="none" stroke="#22272E" stroke-width="9"/>'+
+    '<circle cx="66" cy="66" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" '+
+    'stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/></svg>';
+}
+function tileIcon(key, bg){ return '<span class="ic" style="--a:'+bg+'">'+ic(key)+'</span>'; }
+
+function render(){
+  var sig=collectSignals(), t=decideType(sig), r=decideRisk(sig), cc=countryCode();
+  hide("status");
+  renderProfile(sig,t,r,cc);
+  renderType(sig,t);
+  renderAI(sig,t,r,cc);
+  renderStream(sig,t,r,cc);
+  renderFacts();
+  renderGeo();
+  renderRisk(sig,r);
+  renderExternal();
+  if(S.self) renderSelf(cc);
+  ["sec-verdict","sec-type","sec-ai","sec-stream","sec-fact","sec-geo","sec-risk","sec-ext"].forEach(show);
+}
+
+function renderProfile(sig,t,r,cc){
+  var ai=AI_META.map(function(m){return {name:m.name, ok: cc? AI_LISTS[m.key].indexOf(cc)>-1 : null};});
+  var allOk=ai.every(function(x){return x.ok===true;}), anyNo=ai.some(function(x){return x.ok===false;});
+  var head,tone;
+  if(t.tone==="info"){ head="证据不足，暂不下结论"; tone="info"; }
+  else if(anyNo && !allOk){ head=t.label+" · 部分 AI 服务在该地区不可用"; tone="bad"; }
+  else if(r.tone==="bad"){ head=t.label+" · 数据库风险信号偏高"; tone="bad"; }
+  else if(r.tone==="ok" && r.hasData){ head=t.label+" · 未见明显风险信号"; tone="ok"; }
+  else if(!r.hasData){ head=t.label+" · 缺少代理检测数据，纯净度未知"; tone="warn"; }
+  else { head=t.label+" · 存在需要留意的信号"; tone="warn"; }
+  $("v-head").textContent=head;
+  $("v-sum").textContent =
+    "网络属性判定为「"+t.label+"」，置信度："+t.conf+"。" +
+    (cc? "地理位置为 "+countryName()+"（"+cc+"）。" : "未能取得国家代码。") +
+    "纯净度："+purityWord(r)+"（"+r.note+"）";
+
+  $("v-badges").innerHTML =
+    '<span class="tag '+t.tone+'">属性 · '+esc(t.label)+'</span>'+
+    '<span class="tag '+r.tone+'">纯净度 · '+esc(purityWord(r))+'</span>'+
+    (cc?'<span class="tag info">地区 · '+esc(cc)+'</span>':'')+
+    '<span class="tag '+(anyNo?"bad":(allOk?"ok":"info"))+'">AI · '+(cc? (allOk?"三家均支持":(anyNo?"部分不支持":"未知")):"地区未知")+'</span>'+
+    (proxyConflict(sig)?'<span class="tag warn">代理判定 · 来源分歧</span>':'');
+
+  $("v-ip").textContent=S.ip;
+  $("v-flag").textContent = cc || ""; $("v-flag").style.display = cc ? "" : "none";
+  var g=[];
+  if(S.who&&S.who.country) g.push(esc(S.who.country)+(S.who.city?(" · "+esc(S.who.city)):""));
+  if(S.who&&S.who.connection&&S.who.connection.isp) g.push(esc(S.who.connection.isp));
+  if(S.who&&S.who.connection&&S.who.connection.asn) g.push('<span class="mono">AS'+esc(S.who.connection.asn)+'</span>');
+  if(!g.length && S.ipapis && S.ipapis.country) g.push(esc(S.ipapis.country));
+  $("v-geo").innerHTML=g.join('<span class="sep">·</span>');
+
+  /* 风险信号轴：每个有分数的来源一个刻度 */
+  var marks=sig.riskScores.filter(function(s){return s.score!=null;}).map(function(s){
+    var p=Math.max(0,Math.min(100,s.score));
+    return '<i class="tick" style="left:'+p+'%" title="'+esc(s.name+" "+s.score)+'"></i>';
+  }).join("");
+  var noData = !marks.length;
+  if(noData) marks='<i class="mk" style="left:50%"></i>';
+  $("v-axis").className = "axis" + (noData? " nodata":"");
+  $("v-axis").innerHTML=marks;
+  $("v-riskword").innerHTML='<span class="badge '+r.tone+'">'+esc(purityWord(r))+'</span>';
+
+  var chk=[];
+  if(r.hits.length) chk.push("被标记为："+r.hits.join(" / "));
+  else if(r.hasData) chk.push("已查询来源未标记 VPN / 代理 / Tor 出口");
+  else chk.push("没有代理 / VPN 检测数据源");
+  if(r.blHits!=null) chk.push("黑名单命中 "+r.blHits+" 个列表");
+  var okSrc=0, allSrc=0;
+  Object.keys(SRC).forEach(function(k){ allSrc++; if(SRC[k].state==="ok") okSrc++; });
+  $("v-checks").innerHTML=chk.map(function(x){return "<span>"+esc(x)+"</span>";}).join('<span class="sep" style="color:var(--faint)">·</span>')+
+    '<span class="sep" style="color:var(--faint)">·</span><b>'+okSrc+"/"+allSrc+" 个数据源取到数据</b>";
+
+  var pct=Math.round(okSrc/allSrc*100);
+  $("v-ring").innerHTML=ringSVG(pct, pct>=80?"ok":(pct>=50?"warn":"bad"))+
+    '<div class="mid"><div><div class="num">'+okSrc+'<span style="font-size:16px;color:var(--dim)">/'+allSrc+'</span></div>'+
+    '<div class="cap">数据源</div></div></div>';
+  $("v-ringlabel").textContent="数据完整度 "+pct+"%";
+
+  var why=[];
+  why.push("属性判定依据：机房类信号 "+t.nH+" 个来源、住宅类 "+t.nR+" 个、企业 / 机构类 "+t.nB+" 个、移动类 "+t.nM+" 个、代理 / VPN / Tor 类 "+t.nP+" 个。");
+  why.push("纯净度依据："+r.note+(r.blHits!=null?("黑名单命中 "+r.blHits+" 个列表。"):"当前没有黑名单数据。"));
+  if(cc) why.push("AI 地区支持依据：把 "+esc(cc)+" 与 OpenAI、Anthropic、Google 各自官方公布的支持国家名单逐一比对。");
+  why.push("未纳入结论的项：线路质量（延迟 / 丢包 / 带宽）与实时可播放性，本页不做测量。");
+  $("v-why").innerHTML='<ul class="tight">'+why.map(function(x){return "<li>"+x+"</li>";}).join("")+"</ul>";
+}
+
+function renderType(sig,t){
+  $("type-lead").textContent="判定：「"+t.label+"」，置信度 "+t.conf+"。下表列出每一条支持或反对的证据；来源不同、口径不同，冲突时保留分歧。";
+  var groups=[["机房 / 托管",sig.hosting],["住宅 / 家宽",sig.residential],["企业 / 机构",sig.business],["移动网络",sig.mobile],
+              ["代理",sig.proxy],["VPN / 匿名",sig.vpn],["Tor 出口",sig.tor],["住宅代理",sig.residentialProxy]];
+  var total=groups.reduce(function(a,g){return a+g[1].length;},0);
+  var solidCount=groups.reduce(function(a,g){return a+g[1].filter(function(x){return !x.h;}).length;},0);
+  var heurCount=total-solidCount;
+  var maxN=Math.max.apply(null,groups.map(function(g){return g[1].length;}).concat([1]));
+  $("type-bars").innerHTML = groups.map(function(g){
+    var n=g[1].length, heu=g[1].some(function(x){return x.h;});
+    var h=n? Math.round(14+n/maxN*70):3;
+    return '<div class="sigbar'+(heu?" h":"")+'"><b>'+n+'</b><i style="height:'+h+'px"></i><span>'+esc(g[0].replace(" / ","/"))+'</span></div>';
+  }).join("");
+  $("type-mix").innerHTML = total? "" : '<div class="empty" style="margin-bottom:10px"><b>没有取得任何属性信号。</b>可能是所有数据源都请求失败，或该 IP 的注册信息里没有可用线索。</div>';
+  if(total) $("type-mix").innerHTML='<div class="dotlab">信号构成 · 数据源标记 '+solidCount+' 条 / 启发式 '+heurCount+' 条</div>';
+
+  var rows=[];
+  groups.forEach(function(g){
+    g[1].forEach(function(x){
+      rows.push("<tr><td>"+esc(g[0])+"</td><td>"+esc(x.txt)+"</td><td><span class='src'>"+esc(x.src)+(x.h?" · 启发式":"")+"</span></td><td>"+gradeTag(x.grade, x.grade==="B"?"多源":"参考")+"</td></tr>");
+    });
+  });
+  if(S.ptr){
+    var looksHost=/^(vps|server|dedi|cloud|node|host|static|ip-?\d|ec2|compute|googleusercontent|amazonaws|digitalocean|linode|vultr|hetzner|ovh)/i.test(S.ptr);
+    var looksRes=/(dsl|adsl|pppoe|dyn|dynamic|pool|dhcp|broadband|home|comcast|verizon|charter|cox\.net|att\.net|sbcglobal)/i.test(S.ptr);
+    rows.push("<tr><td>rDNS 命名</td><td class='mono'>"+esc(S.ptr)+"</td><td><span class='src'>"+
+      (looksHost?"命名像服务器 / 云主机（可被随意设置）":(looksRes?"命名像动态分配的家宽（可被随意设置）":"看不出明显倾向"))+
+      "</span></td><td>"+gradeTag("C","参考")+"</td></tr>");
+  }
+  $("type-rows").innerHTML = rows.length ? rows.join("")
+    : '<tr><td colspan="4"><div class="empty"><b>没有取得任何属性信号。</b>可能是所有数据源都请求失败，或该 IP 的注册信息里没有可用线索。请看「数据源状态」卡片，确认哪些源没有取到数据。</div></td></tr>';
+}
+
+function checksDots(sig,t,r,cc,regionOk){
+  var items=[
+    {n:"地区名单", v: regionOk},
+    {n:"无代理标记", v: sig.proxy.length? false : (r.hasData? true : null)},
+    {n:"无 VPN 标记", v: sig.vpn.length? false : (r.hasData? true : null)},
+    {n:"无 Tor 标记", v: sig.tor.length? false : (r.hasData? true : null)},
+    {n:"非机房托管", v: t.tone==="bad"? false : (t.tone==="info"? null : true)}
+  ];
+  var dots=items.map(function(x){return '<i class="'+(x.v===true?"on":(x.v===false?"no":"q"))+'" title="'+x.n+'"></i>';}).join("");
+  var pass=items.filter(function(x){return x.v===true;}).length;
+  return {html:'<div class="dotrow">'+dots+'</div><div class="dotlab">'+pass+"/"+items.length+" 项通过</div>", pass:pass, total:items.length, items:items};
+}
+function renderAI(sig,t,r,cc){
+  var attrRisk=(r.hits.length || t.tone==="bad");
+  var attrWhy = r.hits.length
+    ? "该 IP 被标记为"+r.hits.join(" / ")+"。AI 服务普遍对数据中心与代理出口更敏感，更容易触发风控或验证；这是基于属性的经验判断，不是实测。"
+    : (t.tone==="bad" ? "该 IP 属于机房 / 托管网络。AI 服务普遍对数据中心出口更敏感，更容易触发风控或验证；这是基于属性的经验判断，不是实测。"
+      : "已查询来源未标记代理 / VPN / 机房，属性层面没有明显风险信号；但本页未做实际调用验证。");
+  var icons={openai:["spark","#10A37F"],anthropic:["chat","#D97757"],google:["gem","#4285F4"]};
+  $("ai-rows").innerHTML=AI_META.map(function(m){
+    var ok=cc? AI_LISTS[m.key].indexOf(cc)>-1 : null;
+    var dd=checksDots(sig,t,r,cc,ok);
+    var fails=dd.items.filter(function(x){return x.v===false;}).length;
+    var unknowns=dd.items.filter(function(x){return x.v===null;}).length;
+    var cls, big, st;
+    if(ok===null){ cls="info"; big="未知"; st="未取得国家代码，无法比对官方名单"; }
+    else if(ok===false){ cls="bad"; big="不支持"; st=esc(cc)+" 不在官方支持名单内"; }
+    else if(fails){ cls="warn"; big="有风险"; st="地区支持，但有 "+fails+" 项属性检查未通过"; }
+    else if(unknowns){ cls="warn"; big="待确认"; st="地区支持，另有 "+unknowns+" 项属性检查缺少数据"; }
+    else { cls="ok"; big="可用"; st="地区支持，属性层面干净"; }
+    var col=cls==="ok"?"#37E0A0":(cls==="bad"?"#FF5A4D":(cls==="warn"?"#FFC53D":"#5EA2FF"));
+    var d=dd;
+    return '<div class="tile"><div class="hd">'+tileIcon(icons[m.key][0],icons[m.key][1])+
+      '<span class="nm">'+esc(m.name)+'</span></div>'+
+      '<div class="big" style="color:'+col+'">'+big+'</div>'+
+      '<div class="st">'+st+'</div>'+d.html+
+      '<div class="bar"><i style="width:'+Math.round(d.pass/d.total*100)+'%;background:'+col+'"></i></div>'+
+      '<div class="st"><a href="'+m.url+'" target="_blank" rel="noopener" style="color:var(--dim)">官方名单 →</a></div></div>';
+  }).join("");
+  $("ai-note").innerHTML = cc ? '<p class="footnote"><b style="color:var(--ink2)">属性风险说明：</b>'+esc(attrWhy)+'</p>' : "";
+}
+
+function renderStream(sig,t,r,cc){
+  var cls, big, st;
+  if(r.hits.length){ cls="bad"; big="高风险"; st="被标记为"+r.hits.join(" / ")+"，很可能被识别"; }
+  else if(t.tone==="bad"){ cls="warn"; big="易被识别"; st="机房 / 托管出口，较易被识别"; }
+  else if(t.tone==="ok" && r.hasData){ cls="ok"; big="预期顺利"; st="未见代理标记，预期较顺利"; }
+  else { cls="info"; big="无法评估"; st="属性证据不足"; }
+  var col=cls==="ok"?"#37E0A0":(cls==="bad"?"#FF5A4D":(cls==="warn"?"#FFC53D":"#5EA2FF"));
+  var d=checksDots(sig,t,r,cc,null);
+  var items=[
+    {n:"整体判断", ic:"gauge", bg:"#38BDF8", big:big, col:col, st:st, url:null, dots:true},
+    {n:"Netflix", ic:"film", bg:"#E50914", big:"官方依据", col:"#fff", st:"官方建议：若内容与所在地区不符，请关闭 VPN 或代理后重试。", url:"https://help.netflix.com/en/node/26100"},
+    {n:"Disney+", ic:"play", bg:"#4F7BFF", big:"官方依据", col:"#fff", st:"官方把「使用 VPN 或 IP 匿名器」列为错误码 73 的成因。", url:"https://help.disneyplus.com/article/disneyplus-error-73"},
+    {n:"YouTube Premium", ic:"play", bg:"#FF4D4D", big:"官方依据", col:"#fff", st:"官方公布了付费会员可用国家列表，部分省份 / 属地除外。", url:"https://support.google.com/youtube/answer/6307365?hl=en"}
+  ];
+  $("stream-rows").innerHTML=items.map(function(it){
+    return '<div class="tile"><div class="hd">'+tileIcon(it.ic,it.bg)+'<span class="nm">'+esc(it.n)+'</span></div>'+
+      '<div class="big" style="color:'+it.col+'">'+esc(it.big)+'</div>'+
+      '<div class="st">'+esc(it.st)+'</div>'+
+      (it.dots? d.html+'<div class="bar"><i style="width:'+Math.round(d.pass/d.total*100)+'%;background:'+col+'"></i></div>' : '<div class="dotlab">本页不代为查询 · 需自行核对</div>')+
+      (it.url?'<div class="st"><a href="'+it.url+'" target="_blank" rel="noopener" style="color:var(--dim)">官方说明 →</a></div>':'')+'</div>';
+  }).join("");
+}
+
+function renderFacts(){
+  var rd=S.rdap;
+  if(rd){
+    var reg=(rd.events||[]).filter(function(e){return e.eventAction==="registration";})[0];
+    var chg=(rd.events||[]).filter(function(e){return e.eventAction==="last changed";})[0];
+    var cidr=(rd.cidr0_cidrs||[]).map(function(c){return c.v4prefix?(c.v4prefix+"/"+c.length):(c.v6prefix+"/"+c.length);}).join(", ");
+    $("f-rdap").innerHTML=kvHTML([
+      ["网段", cidr || esc((rd.startAddress||"")+" – "+(rd.endAddress||""))],
+      ["注册名称", esc((rd.name||"—")+(rd.handle?(" · "+rd.handle):""))],
+      ["注册日期", reg? esc(String(reg.eventDate).slice(0,10)):"—"],
+      ["最近变更", chg? esc(String(chg.eventDate).slice(0,10)):"—"],
+      ["状态", esc((rd.status||[]).join(", ")||"—")],
+      ["注册国家字段", esc(rd.country||"—（该注册局未提供）")],
+      ["权威注册局", rd.port43 || (rd.links&&rd.links[0]? rd.links[0].href : "—")]
+    ]);
+  } else {
+    $("f-rdap").innerHTML=kvHTML([["结果","查询失败（"+esc(S.errs.rdap||"未知")+"）"],["自查",'<a href="https://rdap.org/ip/'+S.ip+'" target="_blank" rel="noopener">在 rdap.org 查看</a>']]);
+  }
+  var g=[];
+  if(S.ripe){
+    g.push(["宣告前缀", '<span class="mono">'+esc(S.ripe.prefix||"—")+"</span>"]);
+    g.push(["宣告 ASN", '<span class="mono">'+esc((S.ripe.asns||[]).join(", ")||"—")+"</span>"]);
+  } else { g.push(["结果","查询失败："+esc(S.errs.ripe||"未知")]); }
+  if(S.ripeas){
+    g.push(["ASN 持有人", esc(S.ripeas.holder||"—")]);
+    g.push(["路由可见性", S.ripeas.announced===true? "已被 RIS 采集到宣告" : (S.ripeas.announced===false? "未被足够的 RIS peer 观察到" : "未知")]);
+  }
+  if(S.rpki) g.push(["RPKI 状态", esc(S.rpki.status||"—")]);
+  $("f-bgp").innerHTML=kvHTML(g);
+  var p=[];
+  if(S.ptr) p.push(["PTR", '<span class="mono">'+esc(S.ptr)+"</span>"]);
+  else if(S.ptrErr) p.push(["结果", esc(S.ptrErr)]);
+  else p.push(["PTR","无 PTR 记录"]);
+  if(S.ipapis && S.ipapis.hostname) p.push(["ipapi.is 主机名", '<span class="mono">'+esc(S.ipapis.hostname)+"</span>"]);
+  $("f-ptr").innerHTML=kvHTML(p);
+}
+
+function renderGeo(){
+  var q=[];
+  if(S.who && S.who.success!==false){
+    q.push(["国家 / 地区", esc((S.who.country||"—")+" · "+(S.who.country_code||"—"))]);
+    q.push(["省 / 城市", esc((S.who.region||"—")+" / "+(S.who.city||"—"))]);
+    q.push(["时区", S.who.timezone? esc(S.who.timezone.id+" (UTC"+S.who.timezone.utc+")") : "—"]);
+    q.push(["ISP / 组织", S.who.connection? esc(S.who.connection.isp+" / "+S.who.connection.org) : "—"]);
+    q.push(["ASN", S.who.connection? '<span class="mono">'+esc("AS"+S.who.connection.asn+" · "+(S.who.connection.domain||""))+"</span>" : "—"]);
+    if(S.who.latitude!=null) q.push(["经纬度", esc(Number(S.who.latitude).toFixed(3)+", "+Number(S.who.longitude).toFixed(3))]);
+  } else { q.push(["ipwho.is","查询失败："+esc(S.errs.who||"未知")]); }
+  if(S.ipr){
+    var c2=S.ipr.connection||{}, co2=S.ipr.company||{};
+    q.push(["ipregistry 公司", esc((co2.name||"—")+"（类型 "+(co2.type||"—")+"）")]);
+    q.push(["ipregistry 连接", esc("类型 "+(c2.type||"—")+" · "+(c2.organization||"—"))]);
+    q.push(["Anycast", c2.is_anycast===true? "是（同一 IP 可在多地就近接入）" : (c2.is_anycast===false? "否" : "未知")]);
+  }
+  if(S.ipsb){
+    q.push(["ip.sb", esc((S.ipsb.country||"—")+" · "+(S.ipsb.city||"—")+" · AS"+(S.ipsb.asn||"—")+" "+(S.ipsb.organization||""))]);
+  }
+  if(S.ipapis){
+    q.push(["ipapi.is 公司", esc(S.ipapis.company||"—")]);
+    q.push(["ipapi.is ASN", '<span class="mono">'+esc(S.ipapis.asn||"—")+"</span>"]);
+  } else { q.push(["ipapi.is","查询失败："+esc(S.errs.ipapis||"未知")]); }
+  $("f-geo").innerHTML=kvHTML(q);
+
+  if(S.pdb){
+    $("f-pdb").innerHTML=kvHTML([
+      ["网络名称", esc(S.pdb.name||"—")],
+      ["自报类型", esc(S.pdb.info_type||"—")],
+      ["类型明细", esc((S.pdb.info_types||[]).join(", ")||"—")],
+      ["运营方性质", esc(S.pdb.policy||"—")],
+      ["网站", S.pdb.website||"—"],
+      ["IPv4 前缀数", S.pdb.info_prefixes4!=null? esc(String(S.pdb.info_prefixes4)):"—"]
+    ]);
+  } else {
+    $("f-pdb").innerHTML=kvHTML([["结果","没有记录"],["说明",esc(S.errs.pdb? "查询失败："+S.errs.pdb : "该 ASN 未在 PeeringDB 登记，这很常见，尤其是小型 ISP 与企业网络。")]]);
+  }
+
+  var c=[], entries=[];
+  function addEntry(src,name,code){ if(name||code) entries.push({src:src,name:name||null,code:code||null}); }
+  addEntry("ipwho.is", S.who&&S.who.country, S.who&&S.who.country_code);
+  addEntry("ipapi.is", S.ipapis&&S.ipapis.country, S.ipapis&&S.ipapis.country_code);
+  addEntry("站点后端", null, S.api&&S.api.geo&&S.api.geo.country);
+  if(entries.length){
+    c.push(["各国说法", entries.map(function(x){return esc(x.src+"："+(x.code?x.code:x.name)+(x.code&&x.name?("（"+x.name+"）"):""));}).join("；")]);
+    var codeSet={}, nameSet={};
+    entries.forEach(function(x){ if(x.code) codeSet[x.code.toUpperCase()]=1; if(x.name) nameSet[normCountry(x.name)]=1; });
+    var codeVals=Object.keys(codeSet), nameVals=Object.keys(nameSet);
+    if(codeVals.length>1||nameVals.length>1) c.push(["一致性",'<span class="badge warn">存在分歧</span>']);
+    else if((codeVals.length+nameVals.length)>=2) c.push(["一致性",'<span class="badge ok">多源一致</span>']);
+    else c.push(["一致性",'<span class="badge info">只有一个来源，无法交叉验证</span>']);
+  } else { c.push(["结果","没有取得任何国家信息"]); }
+  var asns=[];
+  if(S.ripe&&S.ripe.asns&&S.ripe.asns.length) asns.push("RIPEstat："+S.ripe.asns.join(","));
+  if(S.who&&S.who.connection&&S.who.connection.asn) asns.push("ipwho.is：AS"+S.who.connection.asn);
+  if(S.ipapis&&S.ipapis.asn) asns.push("ipapi.is："+String(S.ipapis.asn).split(" ")[0]);
+  if(asns.length) c.push(["ASN 交叉核对", esc(asns.join("；"))]);
+  $("f-consist").innerHTML=kvHTML(c);
+}
+
+function renderRisk(sig,r){
+  var flags=[];
+  function flag(name,list,bad){ if(list.length) flags.push('<span class="badge '+(bad?"bad":"info")+'">'+esc(name)+"："+list.length+" 条</span>"); }
+  flag("代理",sig.proxy,true); flag("VPN / 匿名",sig.vpn,true); flag("Tor 出口",sig.tor,true);
+  flag("住宅代理",sig.residentialProxy,true); flag("机房 / 托管",sig.hosting,false); flag("移动网络",sig.mobile,false);
+  $("risk-flags").innerHTML = flags.length? flags.join(" ") : '<span class="dim">已查询的来源没有返回任何代理 / VPN / Tor / 托管标记。</span>';
+
+  var conf=proxyConflict(sig);
+  if(conf){
+    $("risk-note").innerHTML='<div class="empty" style="margin-bottom:10px"><b>来源在「是否代理」上互相矛盾。</b>'+
+      esc(conf.yes.map(function(x){return x.src;}).join("、"))+' 判为代理，'+
+      esc(conf.no.map(function(x){return x.src;}).join("、"))+' 判为非代理。'+
+      '这类标记存在已知误报：公共 DNS、大型企业出口与 Anycast 地址都可能被某些库标成代理。出现分歧时本页按「存疑」处理，不当作确定结论。</div>';
+  } else if(!r.hasData){
+    $("risk-note").innerHTML='<div class="empty" style="margin-bottom:10px"><b>当前没有代理 / VPN 检测数据源。</b>'+
+      (S.apiErr? "站点后端不可用（"+esc(S.apiErr)+"），因此拿不到 proxycheck / ip-api 等带标记的数据。":"")+
+      '代理与 VPN 识别需要服务端调用（这些接口不开放跨域，或需要 key），纯静态页面无法可靠取得。请到「外部自查」用官方工具核对。</div>';
+  } else { $("risk-note").innerHTML=""; }
+
+  if(sig.riskScores.length){
+    $("risk-rows").innerHTML=sig.riskScores.map(function(s){
+      var tone=s.score==null?"info":(s.score>=75?"bad":(s.score>=25?"warn":"ok"));
+      var barc=tone==="bad"?"#FF5A4D":(tone==="warn"?"#FFC53D":(tone==="ok"?"#37E0A0":"#5EA2FF"));
+      var pct=s.score==null?0:Math.max(2,Math.min(100,s.score));
+      return "<tr><td>"+esc(s.name)+"</td><td><div style='display:flex;align-items:center;gap:8px'><b class='mono' style='min-width:26px'>"+esc(s.score)+"</b><span class='scorebar'><i style='width:"+pct+"%;background:"+barc+"'></i></span></div></td><td class='dim'>"+esc(s.say||"")+"</td><td>"+gradeTag("C","参考")+"</td></tr>";
     }).join("");
   } else {
-    fx.innerHTML = `<div class="mutedline">风险因子本次未返回</div>`;
+    $("risk-rows").innerHTML='<tr><td colspan="4" class="dim">没有可用的风险分数据源。'+(S.apiErr? "（站点后端不可用："+esc(S.apiErr)+"）":"")+'</td></tr>';
   }
-}
 
-/* ---- type-vote donut + risk mix -------------------------------------------
-   Votes come ONLY from per-source type classifications already in the payload
-   (mapping documented in DESIGN.md): layer3intel via layer3.type (machine
-   code), proxycheck / ipapi.is / ip-api via their source chip labels. A source
-   whose chip is a risk level or a registry note — or which states no type —
-   casts NO vote; the note under the donut says how many sources voted. */
-const VOTE_CATS = [
-  { key: "resi", label: "家宽", color: "#35a05a" },
-  { key: "host", label: "机房", color: "#e05252" },
-  { key: "proxy", label: "代理", color: "#f2a93b" },
-  { key: "biz", label: "商业", color: "#4a90d9" },
-  { key: "other", label: "其他", color: "#b9c2b4" },
-];
-function computeVotes(d) {
-  const votes = { resi: 0, host: 0, proxy: 0, biz: 0, other: 0 };
-  const voters = [];
-  const byId = Object.fromEntries((d.sources || []).map((s) => [s.id, s]));
-  const cast = (srcName, cat) => { if (cat) { votes[cat]++; voters.push(srcName); } };
-  // layer3intel — machine type code on the layer3 object ("unknown" = no classification, no vote)
-  const L3V = { residential: "resi", isp: "resi", hosting: "host", datacenter: "host", isp_proxy: "proxy", business: "biz", mobile: "other", education: "other", government: "other" };
-  if (d.layer3 && d.layer3.type) cast("layer3intel", L3V[d.layer3.type]);
-  // proxycheck — type chip (PC_TYPE labels); a risk-level chip means no type stated
-  const PCV = { "住宅": "resi", "机房": "host", "代理": "proxy", "VPN": "proxy", "企业网": "biz" };
-  const pc = byId.proxycheck;
-  if (pc && pc.ok && pc.chip) cast("proxycheck", PCV[pc.chip.label]);
-  // ipapi.is — company-type chip; the fallback chip "运营方" states no type
-  const ISV = { "网络运营商": "resi", "机房托管商": "host", "企业": "biz", "教育机构": "other", "政府机构": "other", "金融机构": "other" };
-  const is = byId.ipapiis;
-  if (is && is.ok && is.chip) cast("ipapi.is", ISV[is.chip.label]);
-  // ip-api — only its positive flag chips classify; "普通网络" is the absence of a claim, not a vote
-  const IAV = { "机房": "host", "代理": "proxy", "移动网络": "other" };
-  const ia = byId.ipapi;
-  if (ia && ia.ok && ia.chip) cast("ip-api", IAV[ia.chip.label]);
-  return { votes, voters };
-}
-function donutSVG(votes) {
-  const total = VOTE_CATS.reduce((a, c) => a + votes[c.key], 0);
-  const cx = 80, cy = 80, R = 62, SW = 25;
-  if (!total) {
-    return `<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#dde4d8" stroke-width="${SW}"/></svg>`;
-  }
-  const pt = (deg) => [cx + R * Math.cos((deg * Math.PI) / 180), cy + R * Math.sin((deg * Math.PI) / 180)];
-  let acc = 0, parts = "";
-  for (const c of VOTE_CATS) {
-    const n = votes[c.key];
-    if (!n) continue;
-    const a0 = -90 + (acc / total) * 360, a1 = -90 + ((acc + n) / total) * 360;
-    acc += n;
-    if (n === total) {
-      parts += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c.color}" stroke-width="${SW}"/>`;
-    } else {
-      const gap = 3.5; // degrees of breathing room between segments
-      const [x0, y0] = pt(a0 + gap / 2), [x1, y1] = pt(a1 - gap / 2);
-      const large = a1 - a0 - gap > 180 ? 1 : 0;
-      parts += `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R} ${R} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${c.color}" stroke-width="${SW}" stroke-linecap="round"/>`;
-    }
-  }
-  return `<svg viewBox="0 0 160 160" aria-hidden="true" style="filter:drop-shadow(0 7px 10px rgba(31,48,28,.28))">${parts}</svg>`;
-}
-function placeholdersVotes() {
-  $("#vote-donut").innerHTML = donutSVG({ resi: 0, host: 0, proxy: 0, biz: 0, other: 0 });
-  $("#dc-main").textContent = "—"; $("#dc-main").style.color = "";
-  $("#dc-sub").textContent = "家宽判定";
-  $("#vote-legend").innerHTML = VOTE_CATS.map((c) =>
-    `<div class="lgrow"><span class="dot" style="background:${c.color}"></span><span class="nm">${c.label}</span><span class="vl">—</span></div>`).join("");
-  $("#vote-note").textContent = "";
-  $("#mixbar").innerHTML = "";
-  $("#mix-legend").innerHTML = "";
-}
-function renderVotes(d) {
-  const { votes, voters } = computeVotes(d);
-  const total = voters.length;
-  $("#vote-donut").innerHTML = donutSVG(votes);
-  // centre: the verdict's short label; the qualifier after "·" drops to the sublabel
-  const parts = String(d.residential.label || "").split("·").map((s) => s.trim()).filter(Boolean);
-  const dcMain = $("#dc-main");
-  dcMain.textContent = parts[0] || d.residential.label || "—";
-  dcMain.style.color = TONE[d.residential.tone] || "";
-  $("#dc-sub").textContent = parts[1] || "家宽判定";
-  $("#vote-legend").innerHTML = VOTE_CATS.map((c) =>
-    `<div class="lgrow"><span class="dot" style="background:${c.color}"></span><span class="nm">${c.label}</span><span class="vl">${votes[c.key]} 票</span></div>`).join("");
-  $("#vote-note").textContent = total
-    ? `类型票只统计给出了类型分类的来源：本次 ${total} 家（${voters.join("、")}）；其余来源未给出类型分类，不计票。`
-    : "本次没有来源给出类型分类，类型票为空。";
-  // risk mix: the three scored sources as proportional segments of their sum
-  const byId = Object.fromEntries(d.sources.map((s) => [s.id, s]));
-  const mix = [
-    { name: "layer3intel", color: "#e05252", src: byId.layer3 },
-    { name: "Scamalytics", color: "#f2a93b", src: byId.scam },
-    { name: "proxycheck", color: "#35a05a", src: byId.proxycheck },
-  ];
-  const sum = mix.reduce((a, m) => a + (m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : 0), 0);
-  $("#mixbar").innerHTML = mix.map((m) => {
-    const v = m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : null;
-    const w = v !== null && sum > 0 ? (v / sum) * 100 : 0;
-    return `<i data-w="${w}" style="background:${m.color}"></i>`;
-  }).join("");
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    $("#mixbar").querySelectorAll("i").forEach((el) => { el.style.width = `${el.dataset.w}%`; });
-  }));
-  $("#mix-legend").innerHTML = mix.map((m) => {
-    const v = m.src && m.src.ok && typeof m.src.score === "number" ? m.src.score : null;
-    return `<div class="lgrow"><span class="dot" style="background:${m.color}"></span><span class="nm">${m.name}</span><span class="vl">${v === null ? "未返回" : v}</span></div>`;
-  }).join("");
-}
-
-function setBubble(id, src) {
-  const val = $(`#bub-${id}-val`), tag = $(`#bub-${id}-tag`);
-  if (!src || !src.ok) { val.textContent = "—"; tag.textContent = src ? "未返回" : ""; tag.className = "b-tag grey"; return; }
-  val.textContent = src.score === null || src.score === undefined ? "—" : src.score;
-  if (src.chip) { tag.textContent = src.chip.label; tag.className = "b-tag " + (src.chip.tone || "grey"); }
-  else { tag.textContent = ""; tag.className = "b-tag"; }
-}
-
-function render(d) {
-  const { scores, residential: r, scenes, blacklist, geo, sources, layer3 } = d;
-  renderLayers(d.layers);
-  renderBasic(d.basic, layer3, scores);
-  renderFactors(d.factors);
-  renderVotes(d);
-  // ---- header vitals + identity ----
-  $("#v-ip").textContent = d.ip;
-  const geoLine = [geo.city, geo.region, geo.country].filter(Boolean).join(" · ") || "—";
-  $("#id-geo").textContent = geoLine;
-  $("#vt-geo").textContent = [geo.city, geo.region].filter(Boolean).join(", ") || geo.country || "—";
-  $("#vt-org").textContent = geo.org || "—"; $("#vt-org").title = geo.org || "";
-  $("#vt-asn").textContent = geo.asn || "—";
-  $("#vt-tz").textContent = geo.timezone || "—";
-  $("#v-time").textContent = new Date(d.queriedAt).toLocaleTimeString("zh-CN", { hour12: false });
-  $("#v-org").textContent = geo.org ? `运营商 · ${geo.org}` : "";
-  const tags = [];
-  if (geo.country) tags.push(geo.country);
-  if (geo.city) tags.push(geo.city);
-  if (geo.asn) tags.push(geo.asn);
-  if (layer3 && layer3.networkType) tags.push(layer3.networkType);
-  else if (layer3 && layer3.type) tags.push(layer3.type);
-  $("#id-tags").innerHTML = tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("");
-  // ---- dial: purity total ----
-  const verdictWord = scores.purity === null ? "无法评分" : scores.purity >= 85 ? "很纯净" : scores.purity >= 65 ? "较纯净" : scores.purity >= 45 ? "有风险" : "很脏";
-  const wEl = $("#v-word");
-  wEl.textContent = verdictWord;
-  wEl.style.color = scores.purity === null ? "var(--grey)" : scores.purity >= 65 ? "var(--ok)" : scores.purity >= 45 ? "var(--warn)" : "var(--bad)";
-  $("#v-score").textContent = scores.purity === null ? "—" : scores.purity;
-  const arc = $("#dial-arc");
-  arc.style.strokeDasharray = DIAL_C;
-  arc.style.strokeDashoffset = scores.purity === null ? DIAL_C : DIAL_C * (1 - scores.purity / 100);
-  arc.style.stroke = scores.purity === null ? "url(#arcGrey)" : scores.purity >= 65 ? "url(#arcGreen)" : scores.purity >= 45 ? "url(#arcAmber)" : "url(#arcCoral)";
-  $("#v-risk").textContent = scores.risk === null ? "—" : `${scores.risk} 分`;
-  // ---- verdict under the dial ----
-  const resiEl = $("#v-resi");
-  resiEl.textContent = r.label;
-  resiEl.style.color = TONE[r.tone] || "";
-  $("#vd-chip-t").textContent = { green: "偏住宅", red: "偏机房 / 代理", amber: "说法不一", grey: "待查询" }[r.tone] || "待查询";
-  $("#vd-dot").style.background = TONE[r.tone] || "#b6c0b2";
-  $("#kpi-ev").innerHTML = r.evidence.length
-    ? r.evidence.map((e) => `<li>${esc(e)}</li>`).join("")
-    : `<li class="none">无类型证据返回</li>`;
-  // ---- scenes: icon brightness carries the verdict ----
-  const scTone = (v) => ["较友好", "通常可解锁"].includes(v) ? "var(--ok)" : ["易触发风控", "常被识别 / 限制"].includes(v) ? "var(--bad)" : "var(--warn)";
-  const icState = (t) => t === "var(--ok)" ? "" : t === "var(--bad)" ? " unlit" : " dim";
-  $("#v-sc-ai-icons").className = "sc-icons" + icState(scTone(scenes.ai));
-  $("#v-sc-stream-icons").className = "sc-icons" + icState(scTone(scenes.streaming));
-  // ---- satellite bubbles ----
-  const byId = Object.fromEntries(sources.map((s) => [s.id, s]));
-  setBubble("layer3", byId.layer3);
-  setBubble("scam", byId.scam);
-  setBubble("proxycheck", byId.proxycheck);
-  const isSrc = byId.ipapiis;
-  const isVal = $("#bub-ipapiis-val"), isTag = $("#bub-ipapiis-tag");
-  if (isSrc && isSrc.ok && isSrc.chip) { isVal.textContent = isSrc.chip.label; isTag.textContent = "已登记"; isTag.className = "b-tag grey"; }
-  else if (isSrc && isSrc.ok) { isVal.textContent = "已返回"; isTag.textContent = ""; isTag.className = "b-tag"; }
-  else { isVal.textContent = "—"; isTag.textContent = "未返回"; isTag.className = "b-tag grey"; }
-  // ---- blacklist ----
-  $("#p-black").textContent = blacklist.hits === null ? "数据缺失" : `${blacklist.hits} 家`;
-  $("#bub-black-val").textContent = blacklist.hits === null ? "—" : `${blacklist.hits}/5`;
-  const bTag = $("#bub-black-tag");
-  if (blacklist.hits === null) { bTag.textContent = "缺失"; bTag.className = "b-tag grey"; }
-  else if (blacklist.hits > 0) { bTag.textContent = "有命中"; bTag.className = "b-tag red"; }
-  else { bTag.textContent = "干净"; bTag.className = "b-tag green"; }
-  $("#blist").innerHTML = blacklist.lists && blacklist.lists.length
-    ? blacklist.lists.map((l) => `<div class="blrow"><span class="dot" style="background:${l.hit ? "var(--bad)" : "var(--ok)"}"></span><span class="nm">${esc(l.name)}</span><span class="st" style="color:${l.hit ? "var(--bad)" : "var(--ok)"}">${l.hit ? "命中" : "干净"}</span></div>`).join("")
-    : `<div class="blrow"><span class="dot" style="background:#b6c0b2"></span><span class="nm">黑名单明细</span><span class="st" style="color:var(--muted)">本次未返回</span></div>`;
-  // ---- sources strip ----
-  const okCount = sources.filter((s) => s.ok).length;
-  $("#status").innerHTML = `<b>${okCount} / ${sources.length}</b> 源返回 · ${d.degraded ? "含降级（部分源缺失）" : "完整对质"}`;
-  $("#src-list").innerHTML = sources.map((s) => {
-    const chip = s.ok && s.chip
-      ? `<span class="sr-chip ${esc(s.chip.tone || "")}">${esc(s.chip.label)}</span>`
-      : `<span class="sr-chip">${s.ok ? "已返回" : "未返回"}</span>`;
-    const bar = s.ok && s.score !== null && s.score !== undefined
-      ? `<div class="sr-bar"><div class="sr-fill" style="width:${s.score}%;background:${riskTone(s.score)}"></div></div>` : "";
-    return `<div class="src-cell" data-group="${esc(s.group || "")}">
-      <div class="sr-top"><span class="sr-name">${esc(s.name)}</span>${chip}</div>
-      <p class="sr-say">${esc(s.ok ? (s.say || "已返回，未给出说明") : "本次未返回")}</p>
-      ${bar}
-    </div>`;
-  }).join("");
-  applyMode();
-}
-
-function applyMode() {
-  const dimFor = (g) => (mode === "all" ? false : mode === "purity" ? g !== "risk" : g === "risk");
-  document.querySelectorAll("[data-group]").forEach((el) => el.classList.toggle("dim", dimFor(el.dataset.group)));
-}
-/* one query, 30s hard timeout; resolves {ok} so the flight choreography can branch */
-async function runQuery(ip) {
-  const err = $("#qerr"); err.style.display = "none";
-  const btn = $("#qbtn"); btn.disabled = true; btn.textContent = "查询中";
-  placeholders(ip);
-  const ctl = new AbortController();
-  const killer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const r = await fetch(`/api/ip?ip=${encodeURIComponent(ip)}`, { signal: ctl.signal });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "查询失败");
-    lastIp = ip;
-    render(d);
-    history.replaceState(null, "", `?ip=${encodeURIComponent(ip)}`);
-    return { ok: true };
-  } catch (e) {
-    err.textContent = e.name === "AbortError" ? "查询超时（30 秒），请稍后重试。" : (e.message || "查询失败，请稍后重试。");
-    err.style.display = "block";
-    placeholders("");
-    return { ok: false, error: err.textContent };
-  } finally {
-    clearTimeout(killer);
-    btn.disabled = false; btn.textContent = "体检";
-  }
-}
-$("#qform").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#qip").value.trim(); if (v) runQuery(v); });
-document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-  mode = b.dataset.mode;
-  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  applyMode();
-}));
-
-placeholders("");
-
-/* ---------- flight choreography: hover loop → burst → face-fill page curl ----------
-   Segment constants measured on the shipped assets/flyout.mp4 (frame-diff pass):
-   one flap cycle ≈ 1.2s; LOOP 1.35→2.55 is the lowest-diff seam in the hover;
-   the turn toward camera starts ≈4.6s; the face fills the frame at ≈8.5s of 8.83s. */
-const LOOP_START = 1.35, LOOP_END = 2.55, BURST_START = 4.6, FILL_T = 8.5;
-const homeView = $("#home-view"), resultsView = $("#results-view"), flyvid = $("#flyvid");
-const liftShadow = $("#lift-shadow"), flightStatus = $("#flight-status");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let detecting = false, revealed = false, firstRevealDone = false;
-let flightPhase = "idle"; // idle | loop | burst | curl
-let fetchState = null;    // null while running, then runQuery's {ok,...}
-let videoBroken = false;
-
-/* render the results underneath the home view before anything moves;
-   on the first reveal only, pre-hide the blocks for the staggered rise */
-function stageResults() {
-  resultsView.hidden = false;
-  resultsView.classList.add("under");
-  if (firstRevealDone) return;
-  resultsView.querySelectorAll(".r-topbar,.r-left > *, .dialzone,.vote-card,.src-card,.r-right > *, .basic-card,.band-foot")
-    .forEach((el, i) => { el.classList.add("rise"); el.style.transitionDelay = `${i * 40}ms`; });
-  resultsView.classList.add("prep");
-  void resultsView.offsetWidth; // lock in the pre-rise state
-}
-function settleResults() {
-  resultsView.classList.remove("under");
-  resultsView.classList.add("in");
-  if (!firstRevealDone) {
-    firstRevealDone = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => resultsView.classList.add("go")));
-    setTimeout(() => {
-      resultsView.classList.remove("prep", "go");
-      resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
-      if (liftShadow) liftShadow.classList.remove("sweep");
-    }, 1900);
+  if(sig.blacklist && sig.blacklist.lists){
+    $("bl-rows").innerHTML=sig.blacklist.lists.map(function(l){
+      return '<span class="badge '+(l.hit?"bad":"ok")+'">'+esc(l.name)+"："+(l.hit?"命中":"未命中")+"</span>";
+    }).join(" ")+'<p class="footnote">这些是站点后端聚合的列表。不同黑名单用途差别很大（邮件投递、路由丢弃、通用安全信誉），命中某一个不代表所有服务都会拒绝你；Spamhaus 官方也说明，邮件管理员查询 DNSBL 后可以选择拒收，也可以加标签后继续过滤。</p>';
   } else {
-    setTimeout(() => { if (liftShadow) liftShadow.classList.remove("sweep"); }, 900);
+    $("bl-rows").innerHTML='<div class="empty"><b>没有黑名单数据。</b>黑名单查询需要服务端 DNS 解析或 API key，本页不代为查询。请用「外部自查」里的官方工具核对。</div>';
   }
 }
-/* the curl: fire once, at the face-fill moment */
-function fireCurl() {
-  if (revealed) return;
-  revealed = true;
-  flightPhase = "curl";
-  flightStatus.classList.remove("show");
-  homeView.classList.add("curling");
-  if (liftShadow) liftShadow.classList.add("sweep");
-  document.body.classList.remove("home-lock");
-  setTimeout(() => { homeView.classList.add("gone"); settleResults(); }, 860);
+
+function renderExternal(){
+  var ip=S.ip;
+  var items=[
+    {t:"AbuseIPDB", c:"shield", bg:"#F5B83D", u:"https://www.abuseipdb.com/check/"+ip,
+     d:"众包滥用举报库。abuseConfidenceScore 是基于用户举报的恶意置信度，不是欺诈概率。API 必须带 key。"},
+    {t:"Spamhaus", c:"mail", bg:"#FF6B57", u:"https://check.spamhaus.org/results/?query="+ip,
+     d:"多个用途不同的 DNSBL。浏览器无法直接发起 DNS 查询，只能到官方页面自查。"},
+    {t:"MXToolbox", c:"mail", bg:"#5B9DFF", u:"https://mxtoolbox.com/SuperTool.aspx?action=blacklist%3a"+ip+"&run=toolpage",
+     d:"把邮件服务器 IP 与 100+ 个 DNS 黑名单比对，针对邮件投递场景。"},
+    {t:"IPQualityScore", c:"gauge", bg:"#3DDC97", u:"https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/lookup/"+ip,
+     d:"0–100 欺诈分。官方未公开权重与校准方法，无法复算，只能参考。"},
+    {t:"Scamalytics", c:"target", bg:"#B57BFF", u:"https://scamalytics.com/ip/"+ip,
+     d:"0–100 欺诈分，官方把风险判断限定在它可见的 Web 流量范围内。"},
+    {t:"IPinfo", c:"globe", bg:"#5B9DFF", u:"https://ipinfo.io/"+ip,
+     d:"privacy 字段区分 hosting / proxy / vpn / tor / relay；hosting 不等于已证实是代理。"},
+    {t:"MaxMind", c:"lock", bg:"#3DDC97", u:"https://www.maxmind.com/en/geoip-demo",
+     d:"匿名 IP 库可区分 anonymous VPN、hosting、public proxy、residential proxy 与 Tor 出口。"},
+    {t:"ipdata", c:"cloud", bg:"#F5B83D", u:"https://ipdata.co/"+ip,
+     d:"trust / threat / VPN likelihood 是不同维度，不应当作同一个风险指标。"},
+    {t:"IP2Location", c:"layers", bg:"#8B929C", u:"https://www.ip2location.com/demo/"+ip,
+     d:"Usage Type 区分 DCH / ISP / MOB 等网络用途；它不是「原生 / 广播」字段。"}
+  ];
+  $("ext-rows").innerHTML=items.map(function(it){
+    return '<a class="tile" style="--a:'+it.bg+'" href="'+it.u+'" target="_blank" rel="noopener"><div class="hd">'+tileIcon(it.c,it.bg)+
+      '<span class="nm">'+esc(it.t)+'</span></div><div class="st">'+esc(it.d)+'</div>'+
+      '<div class="st" style="margin-top:auto;color:var(--dim)">打开自查 →</div></a>';
+  }).join("");
 }
-/* plain reveal for reduced motion / broken video: no curl, quick fade once data is in */
-function revealPlain() {
-  if (revealed) return;
-  revealed = true;
-  flightPhase = "curl";
-  flightStatus.classList.remove("show");
-  document.body.classList.remove("home-lock");
-  homeView.classList.add("gone");
-  settleResults();
+
+
+/* ================= 本机自检 ================= */
+function renderSelf(cc){
+  var rows=[];
+  var tz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:null;
+  var ipTz=(S.who&&S.who.timezone&&S.who.timezone.id)?S.who.timezone.id:(S.ipapis?S.ipapis.timezone:null);
+  var m=(tz&&ipTz)?(tz===ipTz):null;
+  rows.push('<div class="tile" style="min-height:0;margin-bottom:8px"><div class="hd"><span class="ic" style="background:#5B9DFF">TZ</span><span class="nm">时区一致性</span></div>'+
+    '<div class="st">'+(m===null? '<span class="badge info">无法比对</span> 浏览器时区 '+esc(tz||"未知")+"；IP 地理时区 "+esc(ipTz||"未知")
+      : (m? '<span class="badge ok">一致</span> 浏览器与 IP 地理时区都是 <span class="mono">'+esc(tz)+'</span>'
+        : '<span class="badge warn">不一致</span> 浏览器 <span class="mono">'+esc(tz)+'</span>，IP 地理时区 <span class="mono">'+esc(ipTz)+'</span>。可能来自 VPN / 代理，也可能来自跨时区旅行、企业统一出口、NAT 或 Anycast；只是辅助信号。'))+
+    '</div></div>');
+  var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;
+  rows.push('<div class="tile" style="min-height:0;margin-bottom:8px"><div class="hd"><span class="ic" style="background:#F5B83D">LG</span><span class="nm">语言偏好</span></div>'+
+    '<div class="st"><span class="badge info">仅供参考</span> 浏览器语言 <span class="mono">'+esc(langs||"未知")+'</span>，IP 国家 <span class="mono">'+esc(cc||"未知")+'</span>。不一致非常常见，单独出现时没有判断价值。</div></div>');
+  rows.push('<div class="tile" style="min-height:0"><div class="hd"><span class="ic" style="background:#3DDC97">WR</span><span class="nm">WebRTC 暴露</span></div>'+
+    '<div class="st" id="webrtc"><span class="spin"></span> 正在收集 ICE 候选…</div></div>');
+  $("self-wrap").innerHTML='<div style="font-size:12px;color:var(--dim);margin:18px 0 8px">本机出口自检</div>'+rows.join("");
+  probeWebRTC();
 }
-function beginBurst() {
-  if (flightPhase !== "loop") return;
-  flightPhase = "burst";
-  try { flyvid.currentTime = BURST_START; } catch (e) { /* not seekable yet */ }
-  const p = flyvid.play(); if (p && p.catch) p.catch(() => {});
+function probeWebRTC(){
+  var box=$("webrtc"); if(!box) return;
+  var out={local:[],srflx:[],other:[]}, done=false;
+  function finish(){
+    if(done) return; done=true;
+    var lines=[];
+    if(out.srflx.length) lines.push("公网候选（srflx）：<span class='mono'>"+esc(out.srflx.join(", "))+"</span>");
+    if(out.local.length) lines.push("本地候选（host）：<span class='mono'>"+esc(out.local.join(", "))+"</span>");
+    if(out.other.length) lines.push("其他：<span class='mono'>"+esc(out.other.join(", "))+"</span>");
+    var v;
+    if(!out.srflx.length && !out.local.length){
+      v='<span class="badge info">未取得候选</span> 浏览器可能阻止了候选收集，或把地址匿名化了。没有结果不等于没有泄露。';
+    } else if(out.srflx.length && S.ip && out.srflx.indexOf(S.ip)===-1){
+      v='<span class="badge warn">与出口 IP 不一致</span> WebRTC 暴露的公网地址与 HTTP 请求的出口 IP 不同，说明存在分流或双栈出口差异。';
+    } else {
+      v='<span class="badge ok">未见异常</span> 已取得的候选与出口 IP 一致，或只有被匿名化的本地候选。';
+    }
+    box.innerHTML=v+'<div style="margin-top:6px">'+(lines.join("<br>")||"无")+'</div>'+
+      '<div class="faint" style="margin-top:6px">局限：现代浏览器会用 mDNS 把本地地址替换成 .local 名称；单个 ICE 候选描述的是可用于建立连接的协议与路由，不能直接当作公网出口 IP。</div>';
+  }
+  try{
+    var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+    pc.createDataChannel("x");
+    pc.onicecandidate=function(e){
+      if(!e.candidate){ try{pc.close();}catch(_){} finish(); return; }
+      var c=e.candidate.candidate||"";
+      var mm=c.match(/typ\s+(\w+)/); var typ=mm?mm[1]:"";
+      var ips=c.match(/([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-fA-F:]{4,}/g)||[];
+      ips.forEach(function(ip){
+        if(typ==="srflx") out.srflx.push(ip);
+        else if(typ==="host") out.local.push(ip);
+        else out.other.push(ip);
+      });
+    };
+    pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).catch(finish);
+    setTimeout(finish,6000);
+  }catch(err){
+    box.innerHTML='<span class="badge info">不支持</span> 当前浏览器不支持 WebRTC 或被禁用。';
+  }
 }
-function stopFlightHome(message) {
-  // fetch failed / timed out: bird lands, home restores, error shows in the card
-  flightPhase = "idle"; detecting = false; fetchState = null;
-  flightStatus.classList.remove("show");
-  flyvid.classList.remove("on");
-  flyvid.pause();
-  resultsView.classList.remove("under", "prep", "go");
-  resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
-  resultsView.hidden = true;
-  homeView.classList.remove("leaving-ui");
-  const hint = $("#hhint");
-  hint.textContent = message || "查询失败，请稍后重试。";
-  hint.classList.add("show");
+
+/* ================= 交互 ================= */
+var LOOP_START=1.35, LOOP_END=2.55, BURST_START=4.6, FILL_T=8.5;
+var homeEl=$("home"), vid=$("flyvid"), resEl=$("results"), flightEl=$("flight");
+var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
+var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false;
+
+function validate(ip){
+  ip=(ip||"").trim().replace(/^\[|\]$/g,"");
+  if(!ip) return {err:"请输入一个 IP 地址。"};
+  if(!isIPv4(ip) && !isIPv6(ip)) return {err:"「"+ip+"」不是合法的 IPv4 或 IPv6 地址。本页只接受 IP，不接受域名。"};
+  if(isPrivate(ip)) return {err:"「"+ip+"」是私有 / 保留地址，不在公网上，没有可查的注册与路由信息。"};
+  return {ip:ip};
 }
-function startDetect(ip) {
-  if (detecting) return;
-  detecting = true; fetchState = null; videoBroken = false;
-  $("#qip").value = ip;
-  stageResults(); // results wait underneath the scene from this moment
-  const done = runQuery(ip); // fetch starts now, in parallel with the flight
-  done.then((res) => {
-    fetchState = res;
-    if (!res.ok && flightPhase === "loop") stopFlightHome(res.error);
-    else if (!res.ok && (reduceMotion || videoBroken)) stopFlightHome(res.error);
-    else if (res.ok && (reduceMotion || videoBroken) && flightPhase === "loop") revealPlain();
+function hint(msg, isErr){
+  var h=$("hhint"); if(!h) return;
+  h.textContent=msg||""; h.className="home-hint"+(isErr?" err":"");
+}
+function idleHover(){
+  if(detecting || revealed) return;
+  if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function") return;
+  flightPhase="idle";
+  try{ vid.currentTime=LOOP_START; }catch(e){}
+  vid.classList.add("on");
+  var p=vid.play();
+  if(p && p.catch) p.catch(function(){ videoBroken=true; vid.classList.remove("on"); });
+}
+function startFlight(){
+  flightPhase="loop";
+  if(flightEl) flightEl.classList.add("show");
+  if(!vid || reduceMotion || videoBroken || typeof vid.play!=="function"){ videoBroken=!vid||typeof vid.play!=="function"?videoBroken:videoBroken; flightPhase="plain"; return; }
+  try{ vid.currentTime=LOOP_START; }catch(e){}
+  vid.classList.add("on");
+  var p=vid.play();
+  if(p && p.catch) p.catch(function(){ videoBroken=true; flightPhase="plain"; if(fetchState && fetchState.ok) reveal(); });
+}
+function beginBurst(){
+  if(flightPhase!=="loop") return;
+  flightPhase="burst";
+  homeEl.classList.add("wind");
+  var ft=$("flighttxt"); if(ft) ft.textContent="鹦鹉起飞中…";
+  setTimeout(function(){ homeEl.classList.remove("wind"); }, 800);
+  if(window.__fx) window.__fx.burst(18);
+  try{ vid.currentTime=BURST_START; }catch(e){}
+  var p=vid.play(); if(p && p.catch) p.catch(function(){ fireCurl(); });
+}
+function fireCurl(){
+  if(revealed) return;
+  revealed=true; detecting=false;
+  if(flightEl) flightEl.classList.remove("show");
+  homeEl.classList.add("curl");
+  resEl.classList.remove("under"); resEl.classList.add("go"); resEl.style.opacity="1";
+  document.body.className += " results";
+  setTimeout(function(){ homeEl.hidden=true; try{ vid.pause(); }catch(e){} }, 950);
+  var cards=resEl.querySelectorAll(".card");
+  Array.prototype.forEach.call(cards, function(c,i){
+    c.classList.add("rise"); c.style.transitionDelay=(i*55)+"ms";
+    setTimeout(function(){ c.classList.add("in"); }, 60+i*55);
   });
-  homeView.classList.add("leaving-ui");
-  if (reduceMotion || !flyvid) { flightPhase = "loop"; return; } // revealPlain fires when the fetch lands
-  flightPhase = "loop";
-  flightStatus.classList.add("show");
-  try { flyvid.currentTime = LOOP_START; } catch (e) { /* not seekable yet */ }
-  flyvid.classList.add("on"); // ≤150ms crossfade from the still hero to the hovering bird
-  const p = flyvid.play();
-  if (p && p.catch) p.catch(() => { videoBroken = true; if (fetchState && fetchState.ok) revealPlain(); else if (fetchState) stopFlightHome(fetchState.error); });
 }
-flyvid.addEventListener("timeupdate", () => {
-  if (!detecting || revealed) return;
-  const t = flyvid.currentTime;
-  if (flightPhase === "loop" && t >= LOOP_END) {
-    if (fetchState && fetchState.ok) beginBurst();
-    else { try { flyvid.currentTime = LOOP_START; } catch (e) { /* keep playing */ } }
-  } else if (flightPhase === "burst" && t >= FILL_T) {
-    fireCurl();
+function reveal(){ if(flightPhase==="plain" || !vid) fireCurl(); }
+function stopFlight(msg){
+  detecting=false; fetchState=null; flightPhase="idle"; revealed=false; plainMode=false;
+  if(flightEl) flightEl.classList.remove("show");
+  if(vid){ vid.classList.remove("on"); try{ vid.pause(); }catch(e){} }
+  homeEl.classList.remove("leaving","curl");
+  resEl.classList.remove("go"); resEl.classList.add("under"); resEl.style.opacity="";
+  document.body.className = document.body.className.replace(/\s*results/,"");
+  hint(msg||"查询失败，请稍后重试。", true);
+}
+if(vid){
+  vid.addEventListener("timeupdate", function(){
+    var t=vid.currentTime;
+    if(flightPhase==="idle" && !detecting){
+      if(t>=LOOP_END){ try{ vid.currentTime=LOOP_START; }catch(e){} }
+      return;
+    }
+    if(!detecting || revealed) return;
+    if(flightPhase==="loop" && t>=LOOP_END){
+      if(fetchState && fetchState.ok) beginBurst();
+      else { try{ vid.currentTime=LOOP_START; }catch(e){} }
+    } else if(flightPhase==="burst" && t>=FILL_T){ fireCurl(); }
+  });
+  vid.addEventListener("ended", function(){ if(flightPhase==="burst") fireCurl(); });
+  vid.addEventListener("error", function(){ videoBroken=true; if(flightPhase!=="idle"){ flightPhase="plain"; if(fetchState && fetchState.ok) reveal(); } });
+}
+function start(ip, self){
+  ip=(ip||"").trim().replace(/^\[|\]$/g,"");
+  $("ip").value=ip; if($("hip")) $("hip").value=ip;
+  try{ history.replaceState(null,"","?ip="+encodeURIComponent(ip)); }catch(_){}
+  return loadAll(ip, self);
+}
+function runQuery(ip, self, opts){
+  opts=opts||{};
+  var v=validate(ip);
+  if(v.err){ hint(v.err, true); if(!opts.silent) setStatus(v.err,"err"); return; }
+  if(detecting) return;
+  detecting=true; fetchState=null; revealed=false;
+  homeEl.classList.add("leaving");
+  plainMode=!!opts.noFlight;
+  if(opts.noFlight){ flightPhase="plain"; } else { startFlight(); }
+  start(v.ip, self).then(function(){
+    fetchState={ok:true};
+    if(plainMode || flightPhase==="plain" || !vid) fireCurl();
+  }).catch(function(e){
+    fetchState={ok:false, error:String((e&&e.message)||e)};
+    if(flightPhase==="plain" || !vid) stopFlight("查询失败："+fetchState.error);
+  });
+}
+function backHome(){
+  homeEl.hidden=false;
+  requestAnimationFrame(function(){ homeEl.classList.remove("curl"); });
+  resEl.classList.remove("go"); resEl.classList.add("under"); resEl.style.opacity="";
+  document.body.className = document.body.className.replace(/\s*results/,"");
+  detecting=false; flightPhase="idle"; revealed=false; plainMode=false;
+  if(vid){ vid.classList.remove("on"); try{ vid.pause(); }catch(e){} }
+  homeEl.classList.remove("leaving");
+  hint("支持 IPv4 / IPv6，不接受域名", false);
+  Array.prototype.forEach.call(resEl.querySelectorAll(".card"), function(c){ c.classList.remove("rise","in"); c.style.transitionDelay=""; });
+  idleHover();
+}
+$("hgo").addEventListener("click", function(){ runQuery($("hip").value,false); });
+$("hip").addEventListener("keydown", function(e){ if(e.key==="Enter") runQuery($("hip").value,false); });
+$("go").addEventListener("click", function(){ runQuery($("ip").value,false,{noFlight:true}); });
+$("ip").addEventListener("keydown", function(e){ if(e.key==="Enter") runQuery($("ip").value,false,{noFlight:true}); });
+$("back").addEventListener("click", backHome);
+function detectSelf(){
+  hint("正在取得本机出口 IP…", false);
+  fetchJSON("https://ipwho.is/?fields=ip",12000).then(function(d){
+    if(d && d.ip){ $("hip").value=d.ip; runQuery(d.ip,true); }
+    else hint("未能取得本机出口 IP，请手动输入。", true);
+  }).catch(function(){ hint("未能取得本机出口 IP，请手动输入。", true); });
+}
+$("hme").addEventListener("click", detectSelf);
+$("me").addEventListener("click", function(){ runQuery("",false,{noFlight:true}); detectSelf(); });
+Array.prototype.forEach.call(document.querySelectorAll("[data-ip]"), function(c){
+  c.addEventListener("click", function(){
+    var ip=c.getAttribute("data-ip");
+    if($("hip") && homeEl && !homeEl.hidden) $("hip").value=ip;
+    runQuery(ip,false,{noFlight: homeEl.hidden});
+  });
+});
+$("v-copy").addEventListener("click", function(){
+  var b=$("v-copy");
+  try{ navigator.clipboard.writeText(S.ip||""); b.lastChild.textContent="已复制"; }catch(e){}
+  setTimeout(function(){ b.lastChild.textContent="复制"; },1400);
+});
+srcInit();
+(function(){
+  var cards=document.querySelectorAll(".card");
+  Array.prototype.forEach.call(cards,function(c){
+    c.addEventListener("mousemove",function(e){
+      var b=c.getBoundingClientRect();
+      var x=(e.clientX-b.left)/b.width-.5, y=(e.clientY-b.top)/b.height-.5;
+      c.style.transform="perspective(1200px) rotateX("+(-y*3).toFixed(2)+"deg) rotateY("+(x*3).toFixed(2)+"deg)";
+    });
+    c.addEventListener("mouseleave",function(){ c.style.transform=""; });
+  });
+})();
+(function(){
+  var m=/[?&]ip=([^&]+)/.exec(location.search);
+  if(m){ try{ runQuery(decodeURIComponent(m[1]),false,{noFlight:true}); }catch(_){} }
+})();
+
+/* ================= 首页特效：视差 / 尘埃 / 羽毛 ================= */
+(function(){
+  var q=document.querySelector?function(sel){return document.querySelector(sel);}:function(){return null;};
+  var img=q("#home .scene-img"), card=q("#home .home-card");
+  if(!window.addEventListener) return;
+  window.addEventListener("mousemove", function(e){
+    if(!homeEl || homeEl.hidden) return;
+    var x=(e.clientX/window.innerWidth-.5), y=(e.clientY/window.innerHeight-.5);
+    if(img) img.style.transform="scale(1.07) translate("+(1.2-x*2.2).toFixed(2)+"%,"+(1.6-y*2.2).toFixed(2)+"%)";
+    if(vid) vid.style.transform="scale(1.07) translate("+(1.2-x*2.2).toFixed(2)+"%,"+(1.6-y*2.2).toFixed(2)+"%)";
+    if(card) card.style.transform="translate("+(x*-10).toFixed(1)+"px,"+(y*-8).toFixed(1)+"px)";
+  }, {passive:true});
+})();
+(function(){
+  var cv=$("fx"); if(!cv || !cv.getContext || reduceMotion) return;
+  var ctx=cv.getContext("2d"), W=0, H=0, dust=[], feathers=[];
+  function resize(){ W=cv.width=window.innerWidth; H=cv.height=window.innerHeight; }
+  resize(); if(window.addEventListener) window.addEventListener("resize", resize);
+  for(var i=0;i<42;i++) dust.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.9+.5,vx:(Math.random()-.5)*.28,vy:-Math.random()*.32-.04,a:Math.random()*.55+.12,ph:Math.random()*6.28});
+  window.__fx={
+    burst:function(n){
+      for(var i=0;i<(n||16);i++) feathers.push({
+        x:W*(.45+Math.random()*.5), y:H*(.12+Math.random()*.5),
+        vx:(Math.random()-.5)*4.6, vy:-Math.random()*3.2-.8,
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*.09,
+        len:16+Math.random()*22, life:1, hue:96+Math.random()*52
+      });
+    }
+  };
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    var t=Date.now()/1000;
+    dust.forEach(function(d){
+      d.x+=d.vx+Math.sin(t*.6+d.ph)*.12; d.y+=d.vy;
+      if(d.y<-6) d.y=H+6; if(d.x<-6) d.x=W+6; if(d.x>W+6) d.x=-6;
+      ctx.fillStyle="rgba(214,255,232,"+(d.a*(.6+.4*Math.sin(t*1.3+d.ph))).toFixed(3)+")";
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,6.2832); ctx.fill();
+    });
+    for(var i=feathers.length-1;i>=0;i--){
+      var f=feathers[i];
+      f.x+=f.vx+Math.sin(f.rot*1.4)*.5; f.y+=f.vy; f.vy+=0.05; f.vx*=0.985; f.rot+=f.vr; f.life-=0.0055;
+      if(f.life<=0 || f.y>H+60){ feathers.splice(i,1); continue; }
+      ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.rot); ctx.globalAlpha=Math.max(0,f.life)*.92;
+      var g=ctx.createLinearGradient(-f.len,0,f.len,0);
+      g.addColorStop(0,"rgba(52,211,153,0)"); g.addColorStop(.5,"hsla("+f.hue+",72%,58%,1)"); g.addColorStop(1,"rgba(163,230,53,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,f.len,f.len*.26,0,0,6.2832); ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-f.len*.8,0); ctx.lineTo(f.len*.8,0); ctx.stroke();
+      ctx.restore();
+    }
+    if(window.requestAnimationFrame) window.requestAnimationFrame(frame);
   }
-});
-flyvid.addEventListener("ended", () => { if (flightPhase === "burst") fireCurl(); });
-flyvid.addEventListener("error", () => {
-  if (!detecting || revealed) return;
-  videoBroken = true;
-  if (fetchState && fetchState.ok) revealPlain();
-  else if (fetchState) stopFlightHome(fetchState.error);
-});
+  if(window.requestAnimationFrame) window.requestAnimationFrame(frame);
+})();
+/* 进入首页即让鹦鹉悬停 */
+try{ if(!detecting) idleHover(); }catch(_){}
 
-function attemptDetect() {
-  const v = $("#hip").value.trim();
-  const hint = $("#hhint"), wrap = $("#hipwrap");
-  if (!v) {
-    hint.textContent = "先输入一个 IP";
-    hint.classList.add("show");
-    wrap.classList.remove("shake"); void wrap.offsetWidth; wrap.classList.add("shake");
-    $("#hip").focus();
-    return;
-  }
-  hint.classList.remove("show");
-  startDetect(v);
-}
-$("#hform").addEventListener("submit", (e) => { e.preventDefault(); attemptDetect(); });
-$("#playbtn").addEventListener("click", attemptDetect);
-
-$("#btn-home").addEventListener("click", () => {
-  resultsView.classList.remove("in", "under", "prep", "go");
-  resultsView.querySelectorAll(".rise").forEach((el) => { el.classList.remove("rise"); el.style.transitionDelay = ""; });
-  if (liftShadow) liftShadow.classList.remove("sweep");
-  homeView.classList.remove("gone", "curling", "leaving-ui");
-  document.body.classList.add("home-lock");
-  resultsView.hidden = true; // home view covers the screen again instantly
-  flyvid.classList.remove("on");
-  flyvid.pause();
-  detecting = false; revealed = false; flightPhase = "idle"; fetchState = null;
-  flightStatus.classList.remove("show");
-  history.replaceState(null, "", location.pathname);
-  $("#hip").focus();
-});
-
-const q = new URLSearchParams(location.search).get("ip");
-if (q) {
-  // deep link: skip the home scene, land directly in results
-  homeView.classList.add("gone");
-  homeView.style.display = "none";
-  resultsView.classList.add("snap");
-  resultsView.hidden = false;
-  resultsView.classList.add("in");
-  requestAnimationFrame(() => resultsView.classList.remove("snap"));
-  revealed = true; firstRevealDone = true;
-  $("#qip").value = q;
-  runQuery(q);
-} else {
-  document.body.classList.add("home-lock");
-  $("#hip").value = "";
-}
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
-<script>
-try{if(!sessionStorage.getItem('ovv')){sessionStorage.setItem('ovv','1');var k=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());fetch('https://abacus.jasoncameron.dev/hit/ondvv-com-v9auto/visits-'+k,{mode:'no-cors'}).catch(function(){});fetch('https://abacus.jasoncameron.dev/hit/ondvv-com-v9auto/total',{mode:'no-cors'}).catch(function(){});}}catch(e){}
 </script>
 </body>
 </html>

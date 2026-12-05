@@ -171,6 +171,9 @@ function rdnsSignal(host) {
 function fiveLayerVerdict(rows, mismatch) {
   const byId = Object.fromEntries(rows.map((r) => [r.id, r.signal]));
   if (mismatch) return { label: "广播 / 换段嫌疑", tone: "red", reasons: [mismatch], conflicts: ["bgp"] };
+  // A layer whose own sources disagree can never support a 一致 conclusion.
+  const conflictRow = rows.find((r) => r.signal === "conflict");
+  if (conflictRow) return { label: "证据不足", tone: "grey", conflicts: [conflictRow.id], reasons: [`各家说法相反，没法定论：${conflictRow.evidence}，先不下结论`] };
   if (byId.commercial === "resi" && (byId.peeringdb === "host" || byId.rdns === "host")) {
     const reasons = [];
     if (byId.peeringdb === "host") reasons.push("有商业库说它是住宅，但 PeeringDB 里这家运营商自报是机房 / 内容网络");
@@ -183,7 +186,8 @@ function fiveLayerVerdict(rows, mismatch) {
   const hostRows = rows.filter((r) => r.signal === "host");
   if (resiRows.length && hostRows.length) {
     const minority = resiRows.length <= hostRows.length ? resiRows : hostRows;
-    return { label: "证据不足", tone: "grey", reasons: ["各层说法相反，没法定论，先不下结论"], conflicts: minority.map((r) => r.id) };
+    const names = (rs) => rs.map((r) => r.name).join("、");
+    return { label: "证据不足", tone: "grey", reasons: [`各层说法相反：${names(resiRows)}指向住宅，${names(hostRows)}指向非住宅，没法定论，先不下结论`], conflicts: minority.map((r) => r.id) };
   }
   return {
     label: "一致", tone: "green", conflicts: [],
@@ -195,7 +199,7 @@ const RDAP_TYPE_ZH = { "DIRECT ALLOCATION": "直接分配", "DIRECT ASSIGNMENT":
 const PDB_TYPE_ZH = { "Cable/DSL/ISP": "宽带运营商", "Data Center": "机房", "Content": "内容分发网络", "NSP": "网络服务商", "Enterprise": "企业", "Educational/Research": "教育科研", "Route Server": "路由服务器", "Non-Profit": "非营利组织", "Government": "政府机构", "Exchange": "互联网交换中心" };
 const PDB_SCOPE_ZH = { "Global": "业务遍布全球", "Regional": "业务覆盖一个区域", "North America": "业务主要在北美", "South America": "业务主要在南美", "Europe": "业务主要在欧洲", "Asia Pacific": "业务主要在亚太", "Africa": "业务主要在非洲", "Middle East": "业务主要在中东", "Oceania": "业务主要在大洋洲" };
 const fmtCount = (n) => (n >= 10000 ? `${parseFloat((n / 10000).toFixed(1))} 万` : `${n}`);
-function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw }) {
+function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw, scamFactors }) {
   const ripePrefix = str(ripeData?.prefix);
   const ripeAsns = Array.isArray(ripeData?.asns) ? ripeData.asns.map(String) : [];
   let mismatch = null;
@@ -209,14 +213,21 @@ function buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc
   const said = (src, text) => `${src} 说是${/^[A-Za-z]/.test(text) ? " " : ""}${text}`;
   const l3t = str(l3r?.type);
   if (l3t) claims.push({ src: "layer3intel", say: said("layer3intel", L3_TYPE[l3t] || l3t), signal: l3t === "residential" || l3t === "isp" ? "resi" : l3t === "hosting" || l3t === "datacenter" || l3t === "isp_proxy" ? "host" : "neutral" });
-  if (pc?.type) claims.push({ src: "proxycheck", say: said("proxycheck", PC_TYPE[pc.type]?.label || pc.type), signal: /residential/i.test(pc.type) ? "resi" : /hosting|vpn|proxy/i.test(pc.type) ? "host" : "neutral" });
+  // Business is a non-residential claim, not a neutral one: mapping it to
+  // neutral once let a layer3 "residential" plus a proxycheck "business"
+  // read as consensus. It gets its own side so the mix can conflict.
+  if (pc?.type) claims.push({ src: "proxycheck", say: said("proxycheck", PC_TYPE[pc.type]?.label || pc.type), signal: /residential/i.test(pc.type) ? "resi" : /hosting|vpn|proxy/i.test(pc.type) ? "host" : pc.type === "Business" ? "biz" : "neutral" });
   const isType = str(rec(isRaw)?.company?.type) || str(rec(isRaw)?.asn?.type);
-  if (isType) claims.push({ src: "ipapi.is", say: said("ipapi.is", IS_TYPE[isType]?.[0] || isType), signal: isType === "hosting" ? "host" : isType === "isp" ? "resi" : "neutral" });
+  if (isType) claims.push({ src: "ipapi.is", say: said("ipapi.is", IS_TYPE[isType]?.[0] || isType), signal: isType === "hosting" ? "host" : isType === "isp" ? "resi" : isType === "business" ? "biz" : "neutral" });
+  if (isRaw?.is_datacenter === true) claims.push({ src: "ipapi.is", say: "ipapi.is 标了机房", signal: "host" });
   if (ipApi) claims.push({ src: "ip-api", say: `ip-api ${ipApi.hosting ? "标了托管" : "没标托管"}`, signal: ipApi.hosting ? "host" : "neutral" });
+  if (scamFactors?.server) claims.push({ src: "Scamalytics", say: "Scamalytics 标了机房服务器", signal: "host" });
   const nHost = claims.filter((c) => c.signal === "host").length;
   const nResi = claims.filter((c) => c.signal === "resi").length;
-  const commSignal = !claims.length ? "na" : nHost > nResi ? "host" : nResi > nHost ? "resi" : "neutral";
-  const commClaim = !claims.length ? "商业库无类型数据" : nHost > nResi ? "共识偏机房 / 代理类" : nResi > nHost ? "共识偏住宅类" : "各家说法不一，无共识";
+  const nBiz = claims.filter((c) => c.signal === "biz").length;
+  const commConflict = nResi > 0 && (nHost > 0 || nBiz > 0);
+  const commSignal = !claims.length ? "na" : commConflict ? "conflict" : nHost > 0 && nResi === 0 ? "host" : nResi > 0 && nHost === 0 && nBiz === 0 ? "resi" : "neutral";
+  const commClaim = !claims.length ? "商业库无类型数据" : commConflict ? "各家说法不一，无共识" : commSignal === "host" ? "共识偏机房 / 代理类" : commSignal === "resi" ? "共识偏住宅类" : "各家说法不一，无共识";
   const rSig = rdnsSignal(rdnsHost);
   const rdapTypeZh = str(rdap?.type) ? RDAP_TYPE_ZH[str(rdap.type).toUpperCase()] : null;
   const asnOrg = asnNum && ripeAsns.includes(String(asnNum))
@@ -361,18 +372,61 @@ const L3_TYPE = {
   hosting: "机房托管", datacenter: "机房托管", isp_proxy: "ISP 代理",
   mobile: "移动网络", education: "教育网", government: "政府机构", unknown: "未知",
 };
-function residentialVerdict(l3, pc, ipApi) {
+// Operator-nature signals from every source that names one. A residential
+// claim never stands alone: layer3 once labelled a datacenter range
+// 住宅宽带 while Scamalytics had its server flag set and proxycheck said
+// 企业网 — so any non-residential signal vetoes a 真家宽 conclusion.
+function natureSignals(l3, pc, ipApi, { pdb, isRaw, scamFactors } = {}) {
+  const sig = [];
+  const t = str(l3?.type);
+  if (t === "residential" || t === "isp") sig.push({ kind: "resi", text: "layer3intel 说是住宅宽带" });
+  else if (t === "hosting" || t === "datacenter") sig.push({ kind: "host", text: "layer3intel 说是机房托管" });
+  else if (t === "isp_proxy") sig.push({ kind: "proxy", text: "layer3intel 说是 ISP 代理" });
+  else if (t === "business") sig.push({ kind: "biz", text: "layer3intel 说是商业宽带" });
+  if (rec(l3?.flags)?.hosting) sig.push({ kind: "host", text: "layer3intel 自己的标记带机房托管" });
+  if (pc?.type === "Residential") sig.push({ kind: "resi", text: "proxycheck 说是住宅" });
+  else if (pc?.type === "Hosting") sig.push({ kind: "host", text: "proxycheck 说是机房" });
+  else if (pc?.type === "Business") sig.push({ kind: "biz", text: "proxycheck 说是企业网" });
+  else if (pc?.type === "VPN" || pc?.type === "Proxy") sig.push({ kind: "proxy", text: `proxycheck 说是${PC_TYPE[pc.type].label}` });
+  if (ipApi?.hosting) sig.push({ kind: "host", text: "ip-api 标了机房托管" });
+  if (ipApi?.proxy) sig.push({ kind: "proxy", text: "ip-api 标了代理" });
+  const isType = str(rec(isRaw)?.company?.type) || str(rec(isRaw)?.asn?.type);
+  if (isType === "hosting") sig.push({ kind: "host", text: "ipapi.is 说运营方是机房托管商" });
+  else if (isType === "business") sig.push({ kind: "biz", text: "ipapi.is 说运营方是企业" });
+  else if (isType === "isp") sig.push({ kind: "resi", text: "ipapi.is 说运营方是网络运营商" });
+  if (isRaw?.is_datacenter === true) sig.push({ kind: "host", text: "ipapi.is 标了机房" });
+  const pdbKind = pdbSignal(pdb?.infoType);
+  if (pdbKind === "host") sig.push({ kind: "host", text: `PeeringDB 里运营商自报${PDB_TYPE_ZH[pdb.infoType] || "机房类网络"}` });
+  else if (pdbKind === "resi") sig.push({ kind: "resi", text: "PeeringDB 里运营商自报宽带运营商" });
+  else if (pdb?.infoType === "Enterprise") sig.push({ kind: "biz", text: "PeeringDB 里运营商自报企业" });
+  if (scamFactors?.server) sig.push({ kind: "host", text: "Scamalytics 标了机房服务器" });
+  return sig;
+}
+function residentialVerdict(l3, pc, ipApi, extra = {}) {
   const t = str(l3?.type);
   const ev = [];
   if (t) ev.push(`layer3intel 类型：${L3_TYPE[t] || t}`);
   if (pc?.type) ev.push(`proxycheck 类型：${PC_TYPE[pc.type]?.label || pc.type}`);
   if (ipApi) ev.push(`ip-api：${ipApi.hosting ? "标了托管" : "没标托管"}${ipApi.proxy ? "、标了代理" : ""}`);
-  if (t === "residential" || t === "isp") return { label: "真家宽", tone: "green", evidence: ev };
+  const isType = str(rec(extra.isRaw)?.company?.type) || str(rec(extra.isRaw)?.asn?.type);
+  if (isType) ev.push(`ipapi.is 类型：${IS_TYPE[isType]?.[0] || isType}`);
+  if (extra.pdb?.infoType && PDB_TYPE_ZH[extra.pdb.infoType]) ev.push(`PeeringDB 自报：${PDB_TYPE_ZH[extra.pdb.infoType]}`);
+  if (extra.scamFactors?.server) ev.push("Scamalytics：标了机房服务器");
+  // A residential claim stands only when no other source disagrees.
+  const resiClaim = (who) => {
+    const anti = natureSignals(l3, pc, ipApi, extra).filter((s) => s.kind !== "resi");
+    if (!anti.length) return { label: "真家宽", tone: "green", evidence: ev };
+    ev.push(`说法对不上：${who}，但${anti.map((s) => s.text).join("、")}，先不按真家宽算`);
+    return anti.some((s) => s.kind === "host")
+      ? { label: "家宽存疑 · 偏机房", tone: "red", evidence: ev }
+      : { label: "家宽存疑", tone: "amber", evidence: ev };
+  };
+  if (t === "residential" || t === "isp") return resiClaim("layer3intel 说是住宅宽带");
   if (t === "isp_proxy") return { label: "ISP 代理 · 伪家宽", tone: "red", evidence: ev };
   if (t === "hosting" || t === "datacenter") return { label: "机房托管", tone: "red", evidence: ev };
   if (t === "business") return { label: "商业宽带", tone: "amber", evidence: ev };
   if (t === "mobile") return { label: "移动网络", tone: "amber", evidence: ev };
-  if (pc?.type === "Residential") return { label: "真家宽", tone: "green", evidence: ev };
+  if (pc?.type === "Residential") return resiClaim("proxycheck 说是住宅");
   if (ipApi && !ipApi.hosting && !ipApi.proxy) return { label: "倾向宽带 · 未确证", tone: "amber", evidence: ev };
   return { label: "无法判定", tone: "grey", evidence: ev };
 }
@@ -455,7 +509,6 @@ module.exports = async function handler(req, res) {
   const lowShare = signals.length
     ? Math.round((signals.filter((x) => x.v <= 25).length / signals.length) * 100)
     : null;
-  const verdict = residentialVerdict(l3r, pc, ipApi);
   const blacklistHits = scamText ? scamLists.filter((l) => l.hit).length : null;
 
   const rdap = rec(rdapRaw);
@@ -481,7 +534,9 @@ module.exports = async function handler(req, res) {
   const pdbList = Array.isArray(pdbRaw?.data) ? pdbRaw.data : [];
   const pdbRec = pdbList.find((n) => n && str(n.info_type) && n.info_type !== "Not Disclosed") || pdbList[0] || null;
   const pdb = pdbRec ? { name: str(pdbRec.name), infoType: str(pdbRec.info_type), prefixes4: num(pdbRec.info_prefixes4), scope: str(pdbRec.info_scope) } : null;
-  const layers = buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw });
+  // The verdict waits for PeeringDB: it cross-checks every nature signal.
+  const verdict = residentialVerdict(l3r, pc, ipApi, { pdb, isRaw, scamFactors });
+  const layers = buildLayers({ rdap, rdapEvent, ripeData, asnNum, pdb, rdnsHost, l3r, pc, ipApi, isRaw, scamFactors });
 
   // ---- plain-language per-source summaries (chip + one sentence) ----
   const l3Score = num(l3Risk?.score);

@@ -913,7 +913,12 @@ function doBackend(ip){
     return Promise.resolve();
   }
   return timed("api", fetchJSON("api/ip?ip="+encodeURIComponent(ip), 25000))
-    .then(function(d){ S.api=d; })
+    .then(function(d){
+      S.api=d;
+      /* 后端一答就有主数据了：立刻让鹦鹉起飞，不必等个别慢的浏览器直连源把动画拖住；
+         结果仍在「数据齐」或最多再等 4s 之后才揭示 */
+      if(detecting && flightPhase==="loop" && !burstPrimed) primeBurst();
+    })
     .catch(function(e){ S.apiErr=e.message; });
 }
 
@@ -1922,7 +1927,7 @@ var homeEl=$("home"), vid=$("flyvid"), vidB=$("flyvid2"), sceneWrap=$("sceneWrap
 var homeCardEl=document.querySelector?document.querySelector("#home .home-card"):null;
 var V={cur:vid, other:vidB, parked:null};
 var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
-var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false, vidStall=0, vidTries=0, vidReadyT=0;
+var detecting=false, revealed=false, flightPhase="idle", fetchState=null, videoBroken=false, plainMode=false, vidStall=0, vidTries=0, vidReadyT=0, fetchDone=false, dataWait=0;
 var burstAt=0, burstPrimed=false, burstFx=false, vidBbroken=false, px=0, py=0, tx=0, ty=0, shakeUntil=0, irisOn=false, irisT=0, hasMouse=false;
 var fgEl=$("fg"), spotEl=$("spot");
 var introOn=true, introT=0, entS=0.25, whiteFired=false;
@@ -1986,21 +1991,23 @@ function swapLoop(){
 /* 数据到了：把后台那路 seek 到悬停尾段；换过去后它会连续播完 悬停→起飞→冲镜，全程不再 seek */
 function primeBurst(){
   if(burstPrimed) return;
-  var o=V.parked; if(!o || vidBbroken || !o.paused) return;
+  /* 数据到手：锁定「不再换路」，让当前这一路从悬停位置连续播到片尾（零 seek、零切换）。
+     旧写法要求后台那一路 readyState>=2 且 paused，换路时 V.parked 会短暂为 null，
+     一旦被换路抢先就永远锁不上 → 起飞触发点 TAIL_T(3.55s) 又被换路点(LOOP_END-XFADE=3.35s) 抢在前面，
+     结果就是「数据到了也永远停在悬停循环、看不到起飞和黑洞」。 */
   burstPrimed=true;
-  try{ o.currentTime=TAIL_T; }catch(e){ burstPrimed=false; }
 }
-function startTakeoff(){
+function startTakeoff(noSwap){
   flightPhase="takeoff";
   if(flightEl) flightEl.classList.add("show");
   var o=V.parked;
-  if(o && burstPrimed && !vidBbroken && o.readyState>=2){
+  if(!noSwap && o && burstPrimed && !vidBbroken && o.readyState>=2){
     V.parked=null; burstPrimed=false;
     var old=V.cur;
     playSafe(o); setActive(o);
     setTimeout(function(){ try{ old.pause(); }catch(e){} }, XFADE*1000+20);
   } else {
-    var v=V.cur; try{ v.currentTime=TAIL_T; }catch(e){} playSafe(v);
+    var v=V.cur; playSafe(v);          /* 不 seek：接着当前进度连续播到片尾 */
   }
 }
 function fireBurstFx(){
@@ -2110,11 +2117,12 @@ function logicTick(){
   var v=V.cur, t=v?v.currentTime:0;
   if(v && !videoBroken && !revealed && !v.paused){
     if(flightPhase==="idle" || flightPhase==="loop"){
-      if(burstPrimed && V.parked && flightPhase==="loop") startTakeoff();
-      else if(t>=LOOP_END-XFADE || v.ended) swapLoop();
+      if(burstPrimed && flightPhase==="loop" && t>=TAIL_T) startTakeoff(true);
+      else if(!burstPrimed && (t>=LOOP_END-XFADE || v.ended)) swapLoop();
     } else if(flightPhase==="takeoff" || flightPhase==="burst"){
       if(flightPhase==="takeoff" && t>=BURST_START) fireBurstFx();
-      if(t>=FILL_T || v.ended) fireCurl();
+      if(flightPhase==="burst" && !fetchDone) dataWait+=33;
+      if((t>=FILL_T || v.ended) && (fetchDone || dataWait>4000)) fireCurl();
     }
   }
   /* 速度曲线：等待数据时鹦鹉越查越兴奋；起飞加速，撞镜头前急慢动作，再白场 */
@@ -2213,13 +2221,13 @@ function runQuery(ip, self, opts){
   var v=validate(ip);
   if(v.err){ hint(v.err, true); if(!opts.silent) setStatus(v.err,"err"); return; }
   if(detecting) return;
-  detecting=true; fetchState=null; revealed=false;
+  detecting=true; fetchState=null; revealed=false; fetchDone=false; dataWait=0;
   introOn=false; entS=0; whiteFired=false; homeEl.classList.remove("intro","whiteout");
   homeEl.classList.add("leaving");
   plainMode=!!opts.noFlight;
   if(opts.noFlight){ flightPhase="plain"; } else { startFlight(); }
   start(v.ip, self).then(function(){
-    fetchState={ok:true};
+    fetchDone=true; fetchState={ok:true};
     if(plainMode || flightPhase==="plain" || !vid) fireCurl();
     else primeBurst();
   }).catch(function(e){

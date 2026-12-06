@@ -3067,6 +3067,7 @@ function probeWebRTC(){
    播放/seek/双路切换在浏览器里出过「首屏完全不播放」的问题。现在首屏没有任何
    视频元素，全部由 canvas 2D 绘制（见下面的 CV 对象与 cvFrame）。 */
 var HERO={phase:"idle", at:0, armAt:0, wait:0, launched:false};
+var STAGE_MS=8800; /* 首页固定舞台时长（ms）：点检测起算，起飞+悬停至少演满此时长才放行冲镜——数据先到先等，数据后到则悬停续等 */
 var exitPt={x:0.5,y:0.46}, exitScr={x:50,y:46}, exitSamples=0;
 var homeEl=$("home"), zoomEl=null, resEl=$("results"), flightEl=$("flight");
 var homeCardEl=document.querySelector?document.querySelector("#home .home-card"):null;
@@ -3726,6 +3727,7 @@ function startFlight(){
 }
 function primeBurst(){
   if(burstPrimed || flightPhase==="plain") return;
+  if(flightPhase==="arm" && HERO.armAt && (now()-HERO.armAt)<STAGE_MS) return; /* 舞台没演满：数据再快也先等鹦鹉飞够 */
   burstPrimed=true;
   if(flightPhase==="arm") startTakeoff();
 }

@@ -1168,6 +1168,17 @@ body.oilOn .oilbox{opacity:1;transform:none}
 .oilcap a{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.22)}
 .oilcap a:hover{color:var(--hg);border-bottom-color:rgba(163,230,53,.5)}
 body.oilOn #brandrow{display:none!important}
+/* ===== io5 首页：烟雾胶囊为核心（MetalForge Smoke Pill，免费版署名见页脚） ===== */
+.pillband{display:flex;justify-content:center;margin:6px 0 10px;min-height:46px}
+.pillband smoke-pill{flex:none}
+#home .scene-img{filter:saturate(1.16) contrast(1.05) brightness(1.01);animation:heroDrift 30s ease-in-out infinite alternate}
+@keyframes heroDrift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.1) translate(-0.6%,-1.2%)}}
+#home .fog{position:absolute;border-radius:50%;pointer-events:none;filter:blur(50px);opacity:.5}
+#home .fog1{width:55vw;height:34vh;left:-8vw;bottom:-6vh;background:radial-gradient(ellipse at center,rgba(214,236,205,.34),rgba(214,236,205,0) 65%);animation:fogDrift1 26s ease-in-out infinite alternate}
+#home .fog2{width:44vw;height:28vh;right:-6vw;top:6vh;background:radial-gradient(ellipse at center,rgba(168,205,180,.26),rgba(168,205,180,0) 65%);animation:fogDrift2 32s ease-in-out infinite alternate}
+@keyframes fogDrift1{from{transform:translateX(0) scale(1)}to{transform:translateX(6vw) scale(1.15)}}
+@keyframes fogDrift2{from{transform:translateX(0) scale(1.1)}to{transform:translateX(-5vw) scale(.95)}}
+@media (prefers-reduced-motion:reduce){#home .scene-img,#home .fog{animation:none}}
 </style>
 </head>
 <body>
@@ -1175,9 +1186,8 @@ body.oilOn #brandrow{display:none!important}
 <section id="home" class="intro" aria-label="IP 体检首页">
   <div class="scene-wrap" id="sceneWrap">
     <img class="scene scene-img" id="sceneImg" src="assets/hero.webp" alt="">
-    <video class="scene scene-vid" id="flyvid" src="assets/hover.mp4" poster="assets/hero.webp" muted playsinline preload="auto" aria-label="鹦鹉悬停"></video>
-    <video class="scene scene-vid" id="flyvid2" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline preload="auto"></video>
-    <div id="irisRing" aria-hidden="true"></div>
+    <div class="fog fog1" aria-hidden="true"></div>
+    <div class="fog fog2" aria-hidden="true"></div>
   </div>
   <div class="shade" aria-hidden="true"></div>
   <div class="bloom" aria-hidden="true"></div>
@@ -1208,6 +1218,7 @@ body.oilOn #brandrow{display:none!important}
         <span class="oilbox" id="oilbox" aria-hidden="true"><oil-logo id="oil" text="ondvv" effect="drop" mark="letter" appearance="dark"></oil-logo></span>
         <span class="oilcap">ondvv.com · Logo: Made with <a href="https://metalforge.xyz" target="_blank" rel="noopener noreferrer">MetalForge</a> · 字体 Geist（SIL OFL 1.1）</span>
       </div>
+      <div class="pillband"><smoke-pill id="pill" text="O N D V V" dots="false"></smoke-pill></div>
       <span class="hchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l1.5 5.1 5.3.4-4.2 3.3 1.4 5.2L12 14.6 7.9 17.2l1.4-5.2L5.2 8.7l5.3-.4z"/></svg>IP DIAGNOSTICS</span>
       <h1 class="tagline">IP <span>体检</span></h1>
       <p class="hsub">查一个 IP 的纯净度、家宽成色与风险</p>
@@ -1281,10 +1292,11 @@ body.oilOn #brandrow{display:none!important}
   <div class="hero-foot" aria-hidden="true">
     <span class="hf-brand">ONDVV</span>
     <span class="hf-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    <span class="hf-note">数据来自公开源 · 结论可复核</span>
+    <span class="hf-note">数据来自公开源 · 结论可复核 · 动效 <a href="https://metalforge.xyz" target="_blank" rel="noopener noreferrer" style="color:inherit">MetalForge</a></span>
   </div>
   <div class="flight" id="flight"><span class="spin"></span><span id="flighttxt">正在核验来源…</span></div>
 </section>
+<div id="irisRing" aria-hidden="true"></div>
 
 <div id="bg" aria-hidden="true"><img src="assets/hero.webp" alt=""><div class="veil"></div><div class="grain"></div></div>
 <div id="results" class="under">
@@ -3692,6 +3704,7 @@ function heroAnchor(){ cvCenter(); }
 function idleHover(){
   if(detecting || revealed) return;
   vidRewind();
+  pillSet("O N D V V",1.2);
   flightPhase=(flightPhase==="plain")?"plain":"idle";
   burstPrimed=false; HERO.wait=0; CV.tension=0; CV.band=0; CV.sweep=0; CV.bloom=0;
   CV.fade=1; CV.gs=1; CV.last=0; cvSeed(); cvCenter();
@@ -3700,6 +3713,7 @@ function idleHover(){
 }
 function startFlight(){
   vidArm();
+  pillSet("正在核验来源",1.7);
   if(!CV.ok){ flightPhase="plain"; return; }
   flightPhase="arm"; HERO.armAt=now(); HERO.wait=0;
   if(flightEl) flightEl.classList.add("show");
@@ -3718,8 +3732,10 @@ function startTakeoff(){
   homeEl.classList.remove("arm"); homeEl.classList.add("launch","leaving");
   vidTakeoff();
   var ft=$("flighttxt"); if(ft) ft.textContent="正在收束到结果…";
+  pillSet("正在收束到结果",1.9);
 }
 function fireBurstFx(){ startTakeoff(); }
+function pillSet(t,sp){ var p=$("pill"); if(p&&p.set){ try{ p.set(sp?{text:t,speed:sp,dots:(t!=="O N D V V")}:{text:t}); }catch(e){} } }
 function fireCurl(){
   if(revealed) return;
   revealed=true; detecting=false;
@@ -4026,6 +4042,7 @@ var VID={a:null,b:null,img:null,cur:null,other:null,on:false,dead:false,still:fa
 function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.img=$("sceneImg"); }
 function vidAsset(n){ return {w:2048,h:1152,fx:0.508,fy:0.435}; }   /* hero.webp 量到的鹦鹉脸（素材归一化坐标） */
 function vidFacePx(){                        /* 素材坐标 → 屏幕像素（和 CSS 的 object-fit:cover / object-position:50% 42% 一致） */
+  var pl=$("pill"); if(pl && pl.getClientRects && pl.getClientRects().length){ var rr=pl.getBoundingClientRect(); if(rr.width>10) return {x:rr.left+rr.width/2, y:rr.top+rr.height/2}; }
   var W=window.innerWidth||1500, H=window.innerHeight||900, a=vidAsset(), sr=a.w/a.h, vr=W/H, sw,sh,ox,oy;
   if(vr<sr){ sh=H; sw=H*sr; } else { sw=W; sh=W/sr; }
   ox=(sw-W)*0.50; oy=(sh-H)*0.42;
@@ -4182,7 +4199,7 @@ function vidCheck(){
   try{ c.load(); var p=c.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
   setTimeout(function(){ vidCheck(); },1500);
 }
-vidBoot();
+try{ VID.dead=true; VID.still=true; if(typeof CV!=="undefined") CV.noParrot=true; if(homeEl) homeEl.classList.add("bgclean"); }catch(e){}   /* io5：静态主视觉（照片+雾+烟雾胶囊），视频引擎停用 */
 
 /* ===== 首页动态字标：无 WebGL2 或用户开启减少动效 → 回退原矢量字标 ===== */
 (function(){
@@ -4214,5 +4231,6 @@ vidBoot();
   setTimeout(tick, waits[0]);
 })();
 </script>
+<script src="assets/smoke-pill.js"></script>
 </body>
 </html>

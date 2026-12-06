@@ -3733,7 +3733,7 @@ function primeBurst(){
 }
 function startTakeoff(){
   if(flightPhase==="burst") return;
-  flightPhase="burst"; HERO.at=now(); CV.t0=now(); CV.last=0; cvCenter();
+  flightPhase="burst"; HERO.at=now(); HERO.wait=0; CV.t0=now(); CV.last=0; cvCenter();   /* wait 必须从冲镜起算：arm 阶段攒下的等待时长会让 7000 兜底抢先触发、把冲镜截断在 1.6s */
   if(CV.par){ CV.par.fly=0; CV.par.wing=0; }
   homeEl.classList.remove("arm"); homeEl.classList.add("launch","leaving");
   vidTakeoff();

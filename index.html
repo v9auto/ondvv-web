@@ -1167,33 +1167,14 @@ body.oilOn .oilbox{opacity:1;transform:none}
 .oilcap a:hover{color:var(--hg);border-bottom-color:rgba(163,230,53,.5)}
 body.oilOn #brandrow{display:none!important}
 </style>
-
-<style>
-/* ===== 2026-12-06 结果页紧凑化：只收间距与字号，不删任何内容 ===== */
-#results{padding-bottom:64px}
-#results .grid{gap:10px}
-#results .card{padding:12px 13px 13px}
-#results .chead{margin-bottom:8px}
-#results .verdict{gap:14px}
-#results .kv dt,#results .kv dd{padding-top:3px;padding-bottom:3px}
-#results .svcgrid{gap:5px}
-#results .svcgrid .svc{padding:5px 8px}
-#sec-src table{line-height:1.35}
-#sec-method .tight li{line-height:1.5;margin-bottom:5px}
-.methfold>summary{cursor:pointer;color:var(--em,#a3e635);font-size:12.5px;padding:4px 0 2px;list-style:none}
-.methfold>summary::-webkit-details-marker{display:none}
-.methfold>summary::before{content:"▸ "}
-.methfold[open ]>summary::before{content:"▾ "}
-.methfold{margin-top:2px}
-</style>
 </head>
 <body>
 
 <section id="home" class="intro" aria-label="IP 体检首页">
   <div class="scene-wrap" id="sceneWrap">
     <img class="scene scene-img" id="sceneImg" src="assets/hero.webp" alt="">
-    <video class="scene scene-vid" id="flyvid" src="assets/idle.mp4" poster="assets/hero.webp" muted playsinline controls preload="auto" aria-label="鹦鹉飞出镜头"></video>
-    <video class="scene scene-vid" id="flyvid2" src="assets/idle.mp4" poster="assets/hero.webp" muted playsinline controls preload="auto"></video>
+    <video class="scene scene-vid" id="flyvid" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline controls preload="auto" aria-label="鹦鹉飞出镜头"></video>
+    <video class="scene scene-vid" id="flyvid2" src="assets/flyout.mp4" poster="assets/hero.webp" muted playsinline controls preload="auto"></video>
   </div>
   <div class="shade" aria-hidden="true"></div>
   <div class="bloom" aria-hidden="true"></div>
@@ -3806,7 +3787,7 @@ function logicTick(){
   if(detecting && !revealed){
     if(flightPhase==="arm" && fetchState && fetchState.ok) primeBurst();
     if(!burstPrimed) HERO.wait+=33;
-    if(flightPhase==="burst" && (now()-HERO.at)>2100){
+    if(flightPhase==="burst" && (now()-HERO.at)>905){
       if(fetchDone || HERO.wait>4000) fireCurl(); else HERO.wait+=33;
     }
   }
@@ -4027,13 +4008,10 @@ setTimeout(function(){ var h=$("home"); if(h && !CV.ok) h.classList.add("nocv");
    这一段只在文件末尾的启动代码里初始化。素材取不到（本地双击、没有 assets/ 目录、视频坏掉/不动）时按
    静帧 → canvas 鹦鹉 → 静止 SVG 鹦鹉 顺序回退，任何情况下首屏都不会空白。 */
 var VID={a:null,b:null,img:null,cur:null,other:null,on:false,dead:false,still:false,tail:false,
-  LOOP_START:0.2,LOOP_END:19.7,XFADE:0.35,TAIL:3.55,BURST:2.1,
-  LOOP_FILE:"assets/idle.mp4",BURST_FILE:"assets/burst.mp4",BURST_START:0.1,
-  GAP_MIN:0.3,GAP_MAX:0.9,RATES:[1.00,1.06,1.12,1.16],rate:1,   /* 每轮之间停一会儿，长短随机；每轮速度也换 */
+  LOOP_START:1.35,LOOP_END:3.85,XFADE:0.35,TAIL:3.55,BURST:0.905,
+  GAP_MIN:2.0,GAP_MAX:4.8,RATES:[1.00,1.06,1.12,1.16],rate:1,   /* 每轮之间停一会儿，长短随机；每轮速度也换 */
   swaps:0,jumps:0,retries:0,prepared:false,last:0,ct:0,stallMs:0,sx:0,sy:0,scl:1.05,breath:0,failed:"",face:null,seeks:0,armed:false,hold:false,holdAt:0,holdFrom:0,gapMs:0,cyc:0,slowBreath:0,holdPrep:false};
-function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.img=$("sceneImg");
-  if(VID.a) VID.a.__f=VID.a.getAttribute("src"); if(VID.b) VID.b.__f=VID.b.getAttribute("src"); }
-function vidSetFile(el, f){ if(!el || el.__f===f) return; el.__f=f; try{ el.src=f; el.load(); }catch(e){} }
+function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.img=$("sceneImg"); }
 function vidAsset(n){ return {w:2048,h:1152,fx:0.508,fy:0.435}; }   /* hero.webp 量到的鹦鹉脸（素材归一化坐标） */
 function vidFacePx(){                        /* 素材坐标 → 屏幕像素（和 CSS 的 object-fit:cover / object-position:50% 42% 一致） */
   var W=window.innerWidth||1500, H=window.innerHeight||900, a=vidAsset(), sr=a.w/a.h, vr=W/H, sw,sh,ox,oy;
@@ -4059,18 +4037,16 @@ function vidStill(why){                      /* 视频不可用 → 只留 3D �
   if(typeof CV!=="undefined") CV.noParrot=true;   /* 藏掉 canvas 扁平鹦鹉，别叠在 3D 静帧上 */
   if(homeEl) homeEl.classList.add("stillOnly");
 }
-function vidArm(){                          /* 查询已发出：后台那一路换成冲镜片（burst.mp4）预置待发，起飞时直接切 */
+function vidArm(){                          /* 查询已发出：把后台那一路预置到起飞尾巴（暂停在 TAIL 上等数据），起飞时直接切 */
   if(VID.dead||VID.tail||VID.armed) return;
   VID.hold=false; VID.holdAt=0; if(VID.cur&&VID.cur.paused){ try{ VID.cur.play(); }catch(e){} }
   var o=VID.other; if(!o) return;
   VID.armed=true; VID.prepared=false;
-  vidSetFile(o, VID.BURST_FILE);
   try{ o.playbackRate=1; }catch(e){}
-  try{ if(o.readyState<1) o.load(); o.currentTime=VID.BURST_START; }catch(e){}
+  try{ if(o.readyState<1) o.load(); o.currentTime=VID.TAIL; }catch(e){}
 }
 function vidPrep(){
   var o=VID.other; if(!o) return;
-  if(o.__f && o.__f!==VID.LOOP_FILE) vidSetFile(o, VID.LOOP_FILE);
   VID.prepared=true;
   try{ o.playbackRate=VID.rate||1; }catch(e){}
   try{ o.currentTime=VID.LOOP_START; }catch(e){}
@@ -4101,7 +4077,7 @@ function vidRewind(){                        /* 复位：回到悬停循环（id
   if(VID.dead) return;
   VID.tail=false; VID.prepared=false; VID.armed=false; VID.retries=0; VID.stallMs=0; VID.ct=0; VID.hold=false; VID.holdAt=0; VID.holdPrep=false;
   var vs=[VID.a,VID.b], i;
-  for(i=0;i<vs.length;i++){ if(vs[i]){ vidSetFile(vs[i], VID.LOOP_FILE); try{ vs[i].playbackRate=VID.rate||1; }catch(e){} } }
+  for(i=0;i<vs.length;i++){ if(vs[i]){ try{ vs[i].playbackRate=VID.rate||1; }catch(e){} } }
   var c=VID.cur;
   if(c){ try{ c.currentTime=VID.LOOP_START; }catch(e){} var p=c.play(); if(p&&p.catch) p.catch(function(){}); c.classList.add("on"); }
   if(VID.other) VID.other.classList.remove("on");
@@ -4111,23 +4087,27 @@ function vidUse(el){                          /* 把某一路推上前台（交�
   var old=VID.cur; VID.cur=el; VID.other=old; VID.prepared=false;
   el.classList.add("on"); if(old) old.classList.remove("on");
 }
-function vidTakeoff(){                       /* 起飞：切到冲镜片 burst.mp4 全速俯冲约 2.1s，和 canvas 的 burst 同步；没备好就用常飞片加速兜底 */
+function vidTakeoff(){                       /* 起飞：切到素材的尾巴（3.55s 起），加速放完 ≈ 905ms，和 canvas 的 burst 同步 */
   if(VID.dead||VID.tail) return;
   VID.hold=false; VID.holdAt=0;
   var c=VID.cur; if(!c) return;
   var o0=(VID.other&&VID.other!==c)?VID.other:null;
-  if(o0 && o0.__f===VID.BURST_FILE && o0.readyState>=2) vidUse(o0);
+  if(o0 && o0.readyState>=2 && Math.abs((o0.currentTime||0)-VID.TAIL)<1.2) vidUse(o0);
+  else if(c.readyState<2 && o0 && o0.readyState>=2) vidUse(o0);
   c=VID.cur; VID.armed=false;
   VID.tail=true; VID.prepared=false; VID.seeks=0;
-  var isBurst=(c.__f===VID.BURST_FILE);
-  var dur=c.duration||(isBurst?4.83:19.92), from=isBurst?VID.BURST_START:VID.TAIL;
-  var span=Math.max(0.6,dur-from), rate=Math.max(1.0,Math.min(6,span/VID.BURST));
-  try{ c.playbackRate=rate; }catch(err){}
-  try{ if(Math.abs((c.currentTime||0)-from)>0.6) c.currentTime=from; }catch(err){}
-  var pp=null; try{ pp=c.play(); }catch(err){}
-  if(pp&&pp.catch) pp.catch(function(){});
-  c.classList.add("on");
+  var dur=c.duration||8.4, tail=Math.max(0.6,dur-VID.TAIL);
+  var rate=Math.max(1.2,Math.min(6,tail/VID.BURST)), pair=[c,(VID.other&&VID.other!==c)?VID.other:null], i;
+  for(i=0;i<pair.length;i++){ var e=pair[i]; if(!e) continue;
+    try{ e.playbackRate=rate; }catch(err){}
+    try{ e.currentTime=VID.TAIL; }catch(err){}
+    var pp=null; try{ pp=e.play(); }catch(err){}
+    if(pp&&pp.catch) pp.catch(function(){});
+  }
+  if(VID.other && VID.other.readyState>=2 && c.readyState<2) vidUse(VID.other);
+  VID.cur.classList.add("on");
   if(VID.other) VID.other.classList.remove("on");
+  c=VID.cur;
 }
 function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 静帧呼吸 + 循环换路 + 看门狗 */
   if(!VID || !VID.a) return;
@@ -4144,14 +4124,8 @@ function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 
   var c=VID.cur; if(!c) return;
   if(typeof CV!=="undefined" && CV.noParrot!==true) CV.noParrot=true;   /* 视频在放 → canvas 不画扁平鹦鹉 */
   if(VID.tail){
-    var bo=(VID.other&&VID.other.__f===VID.BURST_FILE)?VID.other:null;
-    if(bo && c.__f!==VID.BURST_FILE && bo.readyState>=2){ vidUse(bo); c=VID.cur;
-      try{ c.playbackRate=Math.max(1.0,Math.min(6,((c.duration||4.83)-VID.BURST_START)/VID.BURST)); }catch(e){}
-      try{ c.currentTime=VID.BURST_START; }catch(e){}
-      var pb2=null; try{ pb2=c.play(); }catch(e){} if(pb2&&pb2.catch) pb2.catch(function(){});
-    }
     if(c.readyState<2 && VID.other && VID.other.readyState>=2){ vidUse(VID.other); c=VID.cur; }
-    if(c.__f!==VID.BURST_FILE && c.currentTime<VID.TAIL-0.25 && (VID.seeks<60)){ var tnow=now(); if(!VID.seekAt || tnow-VID.seekAt>250){ VID.seekAt=tnow; VID.seeks++; try{ c.currentTime=VID.TAIL; }catch(e){} } }   /* 数据没到就被丢掉的 seek 补回来 */
+    if(c.currentTime<VID.TAIL-0.25 && (VID.seeks<60)){ var tnow=now(); if(!VID.seekAt || tnow-VID.seekAt>250){ VID.seekAt=tnow; VID.seeks++; try{ c.currentTime=VID.TAIL; }catch(e){} } }   /* 数据没到就被丢掉的 seek 补回来 */
   }
   if(!VID.tail && VID.armed){
     if(c.currentTime>=VID.LOOP_END-0.06){ try{ c.currentTime=VID.LOOP_START; }catch(e){} VID.jumps++; }
@@ -4199,7 +4173,6 @@ function vidBoot(){
     vs[i].setAttribute("muted",""); vs[i].muted=true;
   }
   VID.cur=VID.a; VID.other=VID.b;
-  vidSetFile(VID.b, VID.BURST_FILE);   /* 冲镜片提前预载到备用路，起飞零等待 */
   try{ VID.b.load(); }catch(e){}
   var p=null; try{ p=VID.a.play(); }catch(e){}
   if(p&&p.catch) p.catch(function(){});
@@ -4217,11 +4190,6 @@ function vidCheck(){
   setTimeout(function(){ vidCheck(); },1500);
 }
 vidBoot();
-/* 口径一节全文静态：默认折叠，点开才占版面（内容一项不少） */
-(function(){ var m=document.querySelector("#sec-method .methgrid"); if(!m) return;
-  var d=document.createElement("details"); d.className="methfold";
-  var sm=document.createElement("summary"); sm.textContent="展开评分口径 · 证据等级与局限（点开看全文）";
-  m.parentNode.insertBefore(d,m); d.appendChild(sm); d.appendChild(m); })();
 
 /* ===== 首页动态字标：无 WebGL2 或用户开启减少动效 → 回退原矢量字标 ===== */
 (function(){

@@ -1193,8 +1193,9 @@ body.oilOn #brandrow{display:none!important}
   <div class="scene-wrap" id="sceneWrap">
     <div class="scene-bg" aria-hidden="true"></div>
     <img class="scene scene-img" id="sceneImg" src="assets/macaw.webp" alt="">
-    <video class="scene scene-vid" id="flyvid" src="assets/flight2.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉起飞"></video>
-    <video class="scene scene-vid" id="flyvid2" src="assets/dive2.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉冲镜"></video>
+    <video class="scene scene-vid" id="flyvid" src="assets/away.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉起飞飞远"></video>
+    <video class="scene scene-vid" id="flyvid2" src="assets/circle.mp4" poster="assets/macaw.webp" muted playsinline preload="metadata" aria-label="金刚鹦鹉远处盘旋"></video>
+    <video class="scene scene-vid" id="flyvid3" src="assets/circle.mp4" poster="assets/macaw.webp" muted playsinline preload="metadata" aria-hidden="true"></video>
     <div class="fog fog1" aria-hidden="true"></div>
     <div class="fog fog2" aria-hidden="true"></div>
   </div>
@@ -1972,8 +1973,9 @@ function renderSrc(){
   var box=$("srcstrip"); if(!box) return;
   var ft=$("flighttxt");
   if(ft && typeof detecting!=="undefined" && detecting && (typeof flightPhase==="undefined" || flightPhase!=="burst")){
-    var okN=0, totN=0;
-    Object.keys(SRC).forEach(function(k){ totN++; if(SRC[k].state==="ok") okN++; });
+    var okN=0, totN=0, waitN=0;
+    Object.keys(SRC).forEach(function(k){ totN++; if(SRC[k].state==="ok") okN++; if(SRC[k].state==="wait") waitN++; });
+    window.__srcWait=waitN;   /* io11：鹦鹉归来放行信号（还剩几个数据源没回） */
     ft.textContent="正在核验来源 · 已取回 "+okN+"/"+totN+" 个数据源";
   }
   box.innerHTML = Object.keys(SRC).map(function(k){
@@ -3733,7 +3735,7 @@ function startFlight(){
 }
 function primeBurst(){
   if(burstPrimed || flightPhase==="plain") return;
-  if(flightPhase==="arm" && HERO.armAt && (now()-HERO.armAt)<STAGE_MS) return; /* 舞台没演满：数据再快也先等鹦鹉飞够 */
+  if(flightPhase==="arm" && HERO.armAt && !(typeof VID!=="undefined" && (VID.returnDone || VID.dead)) && (now()-HERO.armAt)<45000) return; /* io11：等归来片飞完才揭页（数据先到就等鸟，鸟飞完数据没到则继续等数据）；45s 绝对兜底 */
   burstPrimed=true;
   if(flightPhase==="arm") startTakeoff();
 }
@@ -4120,11 +4122,11 @@ setTimeout(function(){ var h=$("home"); if(h && !CV.ok) h.classList.add("nocv");
 /* ===== 2026-12-06 io：首页恢复原版「立体鹦鹉」= assets/hero.webp 静帧 + assets/flyout.mp4（悬停/扇翅/冲出镜头）
    这一段只在文件末尾的启动代码里初始化。素材取不到（本地双击、没有 assets/ 目录、视频坏掉/不动）时按
    静帧 → canvas 鹦鹉 → 静止 SVG 鹦鹉 顺序回退，任何情况下首屏都不会空白。 */
-var VID={a:null,b:null,img:null,cur:null,other:null,on:false,dead:false,still:false,tail:false,
+var VID={a:null,b:null,c:null,img:null,cur:null,other:null,on:false,dead:false,still:false,tail:false,phase:"",circleAt:0,circleCur:null,returnFrom:0.02,returnDone:false,plog:[],
   LOOP_START:1.35,LOOP_END:3.85,XFADE:0.35,TAIL:3.55,BURST:1.6,ARM_START:4.0,ARM_END:5.83,HOVER_END:6.62,LOOP_FROM:5.10,XF_AT:5.7,DIVE_AT:5.85,CIRCLE_DIVE_FROM:8.55,
   GAP_MIN:2.0,GAP_MAX:4.8,RATES:[1.00,1.06,1.12,1.16],rate:1,   /* 每轮之间停一会儿，长短随机；每轮速度也换 */
   swaps:0,jumps:0,retries:0,prepared:false,last:0,ct:0,stallMs:0,sx:0,sy:0,scl:1.05,breath:0,failed:"",face:null,seeks:0,armed:false,hold:false,holdAt:0,holdFrom:0,gapMs:0,cyc:0,slowBreath:0,holdPrep:false};
-function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.img=$("sceneImg"); }
+function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.c=$("flyvid3"); VID.img=$("sceneImg"); }
 function vidAsset(n){ return {w:2048,h:1152,fx:0.508,fy:0.435}; }   /* hero.webp 量到的鹦鹉脸（素材归一化坐标） */
 function vidFacePx(){                        /* 素材坐标 → 屏幕像素（和 CSS 的 object-fit:cover / object-position:50% 42% 一致） */
   if(typeof VID!=="undefined" && VID.tail){ return {x:(window.innerWidth||1500)*0.5, y:(window.innerHeight||900)*0.44}; }
@@ -4138,7 +4140,7 @@ function vidFacePct(){ var f=vidFacePx(); return {x:Math.max(3,Math.min(97,f.x/(
 function vidStill(why){                      /* 视频不可用 → 只留 3D 静帧；静帧也没有 → 交给 canvas 鹦鹉 */
   if(VID.dead) return;
   VID.dead=true; VID.on=false; VID.tail=false; VID.failed=why||"";
-  var vs=[VID.a,VID.b], i;
+  var vs=[VID.a,VID.b,VID.c], i;
   for(i=0;i<vs.length;i++){ if(vs[i]){ try{ vs[i].pause(); }catch(e){} vs[i].classList.remove("on"); vs[i].style.display="none"; } }
   var im=VID.img;
   if(!im || im.__bad || !im.complete || im.naturalWidth===0){   /* 静帧不可用（缺文件 / 还在加载 / 加载不动）→ canvas 鹦鹉 */
@@ -4156,6 +4158,8 @@ function vidArm(){                          /* 查询已发出：金刚鹦鹉起
   if(VID.dead||VID.tail||VID.armed) return;
   VID.hold=false; VID.holdAt=0;
   VID.armed=true; VID.prepared=false; VID.xfaded=false; VID.tailDone=false; VID.on=true;
+  VID.phase="away"; VID.circleAt=0; VID.circleCur=null; VID.returnFrom=0.02; VID.returnDone=false; VID.plog=[["away",0]];
+  try{ VID.a.animate([{transform:"translate(0,0)"},{transform:"translate(-3px,5px) rotate(-0.5deg)",offset:0.3},{transform:"translate(2px,-2px)",offset:0.65},{transform:"translate(0,0)"}],{duration:260,easing:"ease-out"}); }catch(e){}   /* 起飞瞬间视频本体一记抖（树枝弹动） */
   var a=VID.a;
   if(a){
     try{ a.playbackRate=1; }catch(e){}
@@ -4196,8 +4200,10 @@ function vidRevive(why){
 function vidRewind(){                        /* 复位：视频退场，回到站枝静帧 */
   if(VID.dead) return;
   VID.tail=false; VID.prepared=false; VID.armed=false; VID.diveArmed=false; VID.seekCheck=false; VID.retries=0; VID.stallMs=0; VID.ct=0; VID.hold=false; VID.holdAt=0; VID.holdPrep=false; VID.xfaded=false; VID.tailDone=false; VID.on=false;
-  var vs=[VID.a,VID.b], i;
+  VID.phase=""; VID.circleAt=0; VID.circleCur=null; VID.returnFrom=0.02; VID.returnDone=false;
+  var vs=[VID.a,VID.b,VID.c], i;
   for(i=0;i<vs.length;i++){ if(vs[i]){ try{ vs[i].playbackRate=1; vs[i].pause(); vs[i].currentTime=0.02; }catch(e){} vs[i].classList.remove("on"); } }
+  if(VID.a){ try{ VID.a.src="assets/away.mp4"; VID.a.load(); }catch(e){} }   /* a 在盘旋期被换成归来片，复位时装回飞远片 */
   VID.cur=VID.b; VID.other=VID.a;
 }
 function vidUse(el){                          /* 把某一路推上前台（交叉淡化） */
@@ -4205,23 +4211,33 @@ function vidUse(el){                          /* 把某一路推上前台（交�
   var old=VID.cur; VID.cur=el; VID.other=old; VID.prepared=false;
   el.classList.add("on"); if(old) old.classList.remove("on");
 }
-function vidTakeoff(){                        /* 数据到手：正在盘旋就先挂上冲镜许可，等它绕回到正面（衔接点）再由 vidTick 放行；还在起飞段就直接切 */
+function vidTakeoff(){                        /* io11：数据到手时归来多半已在飞/已飞完；还在飞远或盘旋就立刻放行归来 */
   if(VID.dead) return false;
-  var a=VID.a; if(!a||a.readyState<1) return false;
-  if(VID.armed && !VID.tail && VID.cur===VID.a){ VID.diveArmed=true; VID.diveArmAt=now(); return true; }
-  return vidDiveSwitch();
+  if(VID.tail || VID.returnDone) return true;
+  return vidReturn();
 }
-function vidDiveSwitch(){                     /* 切到冲镜片：它的第一帧就是飞行片的最后一帧，同帧衔接 */
-  if(VID.dead) return false;
-  var b=VID.b; if(!b||b.readyState<1) return false;
-  VID.tail=true; VID.tailDone=false; VID.seekCheck=false;
-  if(typeof HERO!=="undefined") HERO.wait=0;   /* 兜底计时从真正冲镜起算 */
-  try{ b.playbackRate=1; b.currentTime=0.02; }catch(e){}
+function vidEnterCircle(){                    /* 飞远片播完 → 切远处盘旋（b/c 双路交替无缝循环），同时把归来片装进已空闲的 a */
+  if(VID.phase!=="away") return;
+  VID.phase="circle"; VID.circleAt=now(); VID.circleCur=VID.b; VID.plog.push(["circle",Math.round(now()-HERO.armAt)]);
+  var b=VID.b, a=VID.a;
+  try{ b.currentTime=0.42; }catch(e){}
   var pb=null; try{ pb=b.play(); }catch(e){} if(pb&&pb.catch) pb.catch(function(){});
   vidUse(b);
-  var a=VID.a; if(a){ setTimeout(function(){ if(VID.cur!==a){ try{ a.pause(); }catch(e){} } },560); }
+  setTimeout(function(){ if(VID.cur!==a){ try{ a.pause(); a.src="assets/return.mp4"; a.load(); }catch(e){} } },560);
+}
+function vidReturn(){                         /* 放行归来：a 已装好 return.mp4，从远处直飞冲镜（VID.tail 机制接管片尾判定） */
+  if(VID.dead || VID.tail) return false;
+  var a=VID.a; if(!a) return false;
+  VID.phase="return"; VID.tail=true; VID.tailDone=false; VID.plog.push(["return",Math.round(now()-HERO.armAt)]);
+  if(typeof HERO!=="undefined") HERO.wait=0;
+  try{ a.playbackRate=1; a.currentTime=VID.returnFrom||0.02; }catch(e){}
+  var pa=null; try{ pa=a.play(); }catch(e){} if(pa&&pa.catch) pa.catch(function(){});
+  vidUse(a);
+  var cc=VID.circleCur;
+  if(cc && cc!==a) setTimeout(function(){ if(VID.cur!==cc){ try{ cc.pause(); }catch(e){} } },560);
   return true;
 }
+function vidDiveSwitch(){ return vidReturn(); }   /* io11：旧冲镜切换并入归来放行 */
 function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 静帧呼吸 + 循环换路 + 看门狗 */
   if(!VID || !VID.a) return;
   var t=now(), dt=Math.min(0.25,(t-(VID.last||t))/1000); VID.last=t;
@@ -4237,22 +4253,38 @@ function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 
   var c=VID.cur; if(!c) return;
   if(typeof CV!=="undefined" && CV.noParrot!==true) CV.noParrot=true;   /* 视频在放 → canvas 不画扁平鹦鹉 */
   if(VID.tail){
-    /* 冲镜：dive2 一路播到片尾（脸贴满 + 暖光穿屏），停在最后一帧等虹膜接管 */
+    /* 归来片一路播到片尾（远处小点 → 贴脸 → 暖光穿屏），停在最后一帧等转场接管 */
     var a2=VID.cur;
-    if(a2 && a2.duration && a2.currentTime>=a2.duration-0.06){ try{ a2.pause(); }catch(e){} VID.tailDone=true; }
+    if(a2 && a2.duration && a2.currentTime>=a2.duration-0.06){
+      try{ a2.pause(); }catch(e){}
+      if(VID.phase==="return" && !(typeof fetchDone!=="undefined" && fetchDone)){
+        /* 数据还没到齐：退回远处盘旋继续等，下次放行从中段续飞，不冻在暖光帧上干等 */
+        VID.tail=false; VID.phase="circle"; VID.returnFrom=2.4; VID.plog.push(["return-wait",Math.round(now()-HERO.armAt)]);
+        var cb=VID.circleCur||VID.b;
+        try{ cb.currentTime=0.42; var pcb=cb.play(); if(pcb&&pcb.catch) pcb.catch(function(){}); }catch(e){}
+        vidUse(cb);
+      } else { VID.tailDone=true; VID.returnDone=true; }
+    }
     else if(a2 && a2.paused && !VID.tailDone){ try{ var pt2=a2.play(); if(pt2&&pt2.catch) pt2.catch(function(){}); }catch(e){} }
   }
   if(!VID.tail && VID.armed){
     var c2=VID.cur;
-    if(c2===VID.a){
-      if(VID.diveArmed && c2.currentTime>=VID.HOVER_END-0.35){ VID.diveArmed=false; vidDiveSwitch(); }
-      else if(c2.currentTime>=VID.HOVER_END){ try{ c2.currentTime=VID.LOOP_FROM; }catch(e){} VID.jumps++; }
+    if(VID.phase==="away" && c2===VID.a){
+      if(c2.currentTime>=5.80){ if(typeof fetchDone!=="undefined" && fetchDone) vidReturn(); else vidEnterCircle(); }
       if(c2.paused){ try{ var pa9=c2.play(); if(pa9&&pa9.catch) pa9.catch(function(){}); }catch(e){} }
-      else {
-        if(c2.currentTime<=VID.ct+0.002) VID.stallMs+=33; else VID.stallMs=0;
-        VID.ct=c2.currentTime;
-        if(VID.stallMs>1500) vidRevive("stalled");
+    }
+    else if(VID.phase==="circle"){
+      var cc2=VID.circleCur||VID.b;
+      if(cc2.currentTime>=1.95){   /* 2.04s 盘旋段将尽：换另一路从头播，0.45s 交叉淡化盖住接缝 */
+        var nx=(cc2===VID.b)?VID.c:VID.b;
+        try{ nx.currentTime=0.42; var pn=nx.play(); if(pn&&pn.catch) pn.catch(function(){}); }catch(e){}
+        VID.circleCur=nx; vidUse(nx); VID.swaps++;
+        setTimeout(function(){ if(VID.cur!==cc2){ try{ cc2.pause(); }catch(e){} } },560);
       }
+      if(cc2.paused && VID.cur===cc2){ try{ var pc9=cc2.play(); if(pc9&&pc9.catch) pc9.catch(function(){}); }catch(e){} }
+      var wN=(typeof window!=="undefined" && typeof window.__srcWait==="number")?window.__srcWait:99;
+      var cEl=now()-VID.circleAt;
+      if((wN<=2 && cEl>=3500) || (typeof fetchDone!=="undefined" && fetchDone) || (wN<=4 && cEl>25000)) vidReturn();
     }
   }
 }
@@ -4261,14 +4293,14 @@ function vidBoot(){
   try{ if(typeof CV!=="undefined"){ CV.noParrot=true; } if(homeEl){ homeEl.classList.add("bgclean"); } }catch(e){}
   if(VID.img && VID.img.addEventListener) VID.img.addEventListener("error", function(){ VID.img.__bad=1; });
   if(!VID.a || !VID.b || typeof VID.a.play!=="function"){ vidStill("no-video-el"); return; }
-  var vs=[VID.a,VID.b], i;
+  var vs=[VID.a,VID.b,VID.c], i;
   for(i=0;i<vs.length;i++){
     vs[i].addEventListener("error", function(){ vidStill("video-error"); });
     vs[i].addEventListener("stalled", function(){ vidRevive("stalled"); });
     vs[i].setAttribute("muted",""); vs[i].muted=true;
   }
   VID.cur=VID.b; VID.other=VID.a; VID.tailDone=false;
-  try{ VID.a.load(); VID.b.load(); }catch(e){}
+  try{ VID.a.load(); VID.b.load(); if(VID.c) VID.c.load(); }catch(e){}
   VID.last=now();
 }
 function vidCheck(){

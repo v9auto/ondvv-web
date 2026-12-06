@@ -1186,10 +1186,104 @@ body.oilOn #brandrow{display:none!important}
 @keyframes fogDrift2{from{transform:translateX(0) scale(1.1)}to{transform:translateX(-5vw) scale(.95)}}
 @media (prefers-reduced-motion:reduce){#home .scene-img,#home .fog{animation:none}}
 </style>
+<script>window.__OWL=1;document.documentElement.classList.add("owl");</script>
+<style id="owlCss">
+html.owl #home{background:linear-gradient(180deg,#f4f8f4 0%,#eaf2eb 52%,#dfe9df 100%);}
+html.owl #home::before{content:"";position:absolute;inset:0;background:radial-gradient(720px 460px at 82% 16%,rgba(64,190,150,.14),transparent 65%),radial-gradient(640px 480px at 8% 88%,rgba(255,196,90,.10),transparent 65%);pointer-events:none;}
+html.owl .scene-wrap,html.owl #stageCv,html.owl #fx,html.owl .sgrid,html.owl .scrim,html.owl .hcopy,html.owl .hero-foot,html.owl .oilband,html.owl .pillband,html.owl .brandrow,html.owl .hchip,html.owl .hlegend,html.owl .flight,html.owl .shade,html.owl .lift,html.owl .hleft>svg,html.owl .hperch{display:none!important;}
+html.owl .hleft{grid-column:1;grid-row:1;}
+html.owl .hwrap{display:grid;grid-template-columns:minmax(400px,1fr) minmax(360px,540px);align-items:center;gap:2vw;width:min(1220px,94vw);margin:0 auto;height:100%;position:relative;z-index:5;}
+html.owl .hleft{background:none!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;text-align:left;animation:owlFadeUp .8s cubic-bezier(.22,.61,.36,1) backwards;}
+@keyframes owlFadeUp{from{opacity:0;transform:translateY(18px)}}
+.owleyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.65);border:1px solid rgba(16,42,28,.10);color:#2c4a38;font-size:12px;letter-spacing:.22em;font-weight:600;backdrop-filter:blur(8px);}
+.owleyebrow .oedot{width:7px;height:7px;border-radius:50%;background:#12b76a;box-shadow:0 0 0 0 rgba(18,183,106,.5);animation:oePulse 2.2s infinite;}
+@keyframes oePulse{70%{box-shadow:0 0 0 7px rgba(18,183,106,0)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0)}}
+html.owl #home .tagline{color:#0c2317!important;text-align:left;font-size:clamp(42px,4.4vw,66px);line-height:1.14;font-weight:800;letter-spacing:.01em;margin:20px 0 14px;text-shadow:none;}
+html.owl .tagline em{font-style:normal;background:linear-gradient(92deg,#0d9d68,#2f6fd0);-webkit-background-clip:text;background-clip:text;color:transparent;}
+html.owl #home .hsub{color:#3c5546!important;font-size:16.5px;line-height:1.65;margin:0 0 22px;}
+html.owl #home .hmeta{color:#7c8d80!important;font-size:12.5px;margin-top:14px;}
+html.owl #home .qbox{background:rgba(255,255,255,.88)!important;border:1px solid rgba(16,42,28,.13);box-shadow:0 20px 44px -20px rgba(13,50,32,.30);border-radius:18px;}
+html.owl #home .hip{color:#10231a!important;}
+html.owl #home .hip::placeholder{color:#93a498!important;opacity:1;}
+html.owl .caret{background:#0d9d68;}
+html.owl #home .hgo{background:#0c2a1b!important;color:#eafff3!important;border-radius:12px;}
+html.owl #home .home-hint{color:#7c8d80!important;}
+html.owl #home .chip{background:rgba(255,255,255,.68)!important;color:#274434!important;border:1px solid rgba(16,42,28,.12);backdrop-filter:blur(8px);}
+html.owl .chip:hover{border-color:rgba(13,157,104,.5);color:#0b6b45;}
+.owlnav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px 3.5vw;z-index:9;}
+.owllogo{display:flex;gap:10px;align-items:center;color:#0c2317;font-weight:800;letter-spacing:.16em;font-size:15px;}
+.owllogo .omark{width:32px;height:32px;border-radius:10px;background:linear-gradient(140deg,#0d9d68,#2f6fd0);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px -8px rgba(13,80,52,.55);}
+.owllogo .omark svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.owllogo small{letter-spacing:.3em;font-weight:600;color:#5c7263;font-size:10px;display:block;margin-top:1px;}
+.owlnav .nbtns{display:flex;gap:8px;}
+.nbtn{padding:9px 17px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid rgba(16,42,28,.10);color:#274434;font-size:13px;backdrop-filter:blur(10px);cursor:pointer;font-family:inherit;transition:border-color .2s,color .2s;}
+.nbtn:hover{border-color:rgba(13,157,104,.55);color:#0b6b45;}
+.nbtn.solid{background:#0c2a1b;color:#eafff3;border-color:#0c2a1b;}
+.owlstage{grid-column:2;grid-row:1;position:relative;width:min(505px,100%);aspect-ratio:1/1;justify-self:center;perspective:1000px;animation:owlIn 1.05s .12s cubic-bezier(.22,.61,.36,1) backwards;}
+@keyframes owlIn{from{opacity:0;transform:translateY(28px) scale(.965)}}
+.owlhalo{position:absolute;inset:6% 4% 2%;border-radius:50%;background:radial-gradient(closest-side,rgba(120,220,180,.20),rgba(120,220,180,0) 72%);filter:blur(6px);}
+.owltilt{position:absolute;inset:0;transform:rotateY(var(--rx,0deg)) rotateX(var(--ry,0deg));transform-style:preserve-3d;}
+.owlfloat{position:absolute;inset:0;animation:owlBob 7.5s ease-in-out infinite;}
+@keyframes owlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.owlimg{width:100%;height:100%;object-fit:contain;display:block;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 82%);mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 82%);}
+.owlshadow{position:absolute;left:50%;bottom:1.5%;width:52%;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(15,45,28,.26),transparent 70%);filter:blur(5px);animation:owlSh 7.5s ease-in-out infinite;}
+@keyframes owlSh{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.85}50%{transform:translateX(-50%) scaleX(.9);opacity:.6}}
+.lenscap{position:absolute;width:19.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scaleY(0);transform-origin:center;background:radial-gradient(circle at 38% 30%,#f0d488,#b28c34 55%,#77591a);box-shadow:inset 0 0 0 3px rgba(62,44,8,.5),inset 0 -7px 13px rgba(0,0,0,.35),0 2px 7px rgba(40,30,5,.3);transition:transform .085s ease-in;z-index:4;}
+.lenscap::after{content:"";position:absolute;left:50%;top:50%;width:16%;height:16%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffeeb2,#8a6a1f);box-shadow:inset 0 0 0 2px rgba(62,44,8,.45);}
+.lc-l{left:47.3%;top:28.3%;}
+.lc-r{left:68.4%;top:28.3%;}
+.owlstage.attentive .lenscap{transform:translate(-50%,-50%) scaleY(.30);}
+.owlstage.blink .lenscap{transform:translate(-50%,-50%) scaleY(1)!important;}
+.glint{position:absolute;width:16.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);overflow:hidden;z-index:3;pointer-events:none;}
+.gl-l{left:47.3%;top:28.3%;}
+.gl-r{left:68.4%;top:28.3%;}
+.glint i{position:absolute;top:-30%;left:0;width:42%;height:160%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(18deg) translateX(-240%);}
+.owlstage.sweep .glint i{transition:transform 1.05s ease;transform:rotate(18deg) translateX(340%);}
+.beam{position:absolute;left:57.9%;top:28.3%;width:150%;height:37%;transform-origin:0 50%;transform:translateY(-50%) rotate(160deg);background:linear-gradient(90deg,rgba(255,206,96,.32),rgba(255,206,96,0) 68%);clip-path:polygon(0 44%,100% 0,100% 100%,0 56%);filter:blur(7px);opacity:0;transition:opacity .6s;pointer-events:none;z-index:2;}
+.owlstage.scanning .beam{opacity:.55;animation:beamSweep 2.8s ease-in-out infinite alternate;}
+@keyframes beamSweep{from{transform:translateY(-50%) rotate(153deg)}to{transform:translateY(-50%) rotate(167deg)}}
+.feye{position:absolute;width:4.8%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(150,242,255,.95) 0%,rgba(64,180,255,.45) 44%,rgba(64,180,255,0) 72%);opacity:0;transition:opacity .5s;z-index:3;pointer-events:none;}
+.feye.on{opacity:1;animation:feyePulse 1.5s ease-in-out infinite alternate;}
+@keyframes feyePulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+.owlstage.excited .owlfloat{animation:owlShake .6s ease;}
+@keyframes owlShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg)}55%{transform:rotate(1.4deg)}80%{transform:rotate(-.7deg)}}
+.owlstatus{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:rgba(255,255,255,.68);border:1px solid rgba(16,42,28,.09);backdrop-filter:blur(10px);color:#33503f;font-size:12px;white-space:nowrap;box-shadow:0 10px 22px -12px rgba(13,50,32,.3);z-index:5;}
+.owlstatus svg{width:14px;height:14px;stroke:#5c7263;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+.owlstage.scanning .owlstatus svg{animation:gearSpin 1.15s linear infinite;stroke:#0d9d68;}
+@keyframes gearSpin{to{transform:rotate(360deg)}}
+.featrow{position:absolute;left:3.5vw;bottom:4.2vh;display:flex;gap:12px;z-index:6;}
+.feat{width:210px;padding:15px 17px;border-radius:18px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 36px -20px rgba(13,50,32,.30);animation:owlFadeUp .9s .35s cubic-bezier(.22,.61,.36,1) backwards;}
+.feat .fic{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;}
+.feat .fic svg{width:19px;height:19px;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.feat h4{margin:0 0 5px;font-size:13.5px;color:#122a1c;font-weight:700;}
+.feat p{margin:0;font-size:12px;line-height:1.6;color:#5a6f61;}
+html.owl #home.arm .hwrap,html.owl #home.launch .hwrap{opacity:1!important;transform:none!important;filter:none!important;}
+html.owl #home.arm .hleft,html.owl #home.launch .hleft,html.owl #home.leaving .hleft{opacity:1!important;transform:none!important;filter:none!important;}
+@media (max-width:1060px){ .featrow{display:none;} }
+@media (max-width:900px){
+  html.owl #home{overflow-y:auto;}
+  html.owl .hwrap{grid-template-columns:1fr;height:auto;padding:104px 0 46px;gap:8px;}
+  .owlstage{width:min(300px,78vw);order:-1;grid-column:1;grid-row:auto;}
+  html.owl #home .hsub{text-align:left!important;}
+  html.owl #home .hmeta{text-align:left!important;font-size:12px;line-height:1.7;white-space:normal;}
+  html.owl .hleft{grid-column:1;grid-row:auto;}
+  .nbtn{padding:8px 12px;font-size:12px;}
+  .owlstatus{bottom:-10px;font-size:11px;}
+  html.owl .tagline{font-size:40px;}
+  .owlnav{padding:16px 5vw;}
+}
+@media (prefers-reduced-motion:reduce){
+  .owlfloat,.owlimg,.owlstage,.owlshadow,.feat,html.owl .hleft{animation:none!important;}
+}
+</style>
 </head>
 <body>
 
 <section id="home" class="intro" aria-label="IP 体检首页">
+  <nav class="owlnav" aria-label="站点导航">
+    <div class="owllogo"><span class="omark"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span>ONDVV<small>IP 体检</small></span></div>
+    <div class="nbtns"><button class="nbtn" id="owlDemo" type="button">示例 · 8.8.8.8</button><button class="nbtn solid" id="owlMe" type="button">检测本机出口</button></div>
+  </nav>
   <div class="scene-wrap" id="sceneWrap">
     <div class="scene-bg" aria-hidden="true"></div>
     <img class="scene scene-img" id="sceneImg" src="assets/macaw.webp" alt="">
@@ -1217,7 +1311,8 @@ body.oilOn #brandrow{display:none!important}
 
     <div class="hwrap">
     <div class="hleft home-card hero-card center-card">
-      <div class="brandrow" id="brandrow">
+      <div class="owleyebrow"><span class="oedot"></span>ONDVV · IP 体检</div>
+        <div class="brandrow" id="brandrow">
         <span class="bdot" aria-hidden="true"></span>
         <span class="bname">ondvv.com</span>
         <span class="bline" aria-hidden="true"></span>
@@ -1231,9 +1326,9 @@ body.oilOn #brandrow{display:none!important}
       </div>
       <div class="pillband"><smoke-pill id="pill" text="O N D V V" dots="false"></smoke-pill></div>
       <span class="hchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l1.5 5.1 5.3.4-4.2 3.3 1.4 5.2L12 14.6 7.9 17.2l1.4-5.2L5.2 8.7l5.3-.4z"/></svg>IP DIAGNOSTICS</span>
-      <h1 class="tagline">IP <span>体检</span></h1>
-      <p class="hsub">查一个 IP 的纯净度、家宽成色与风险</p>
-      <p class="hmeta">多源交叉核对 · 每项结论标注证据等级 · 证据不足就说不确定</p>
+      <h1 class="tagline">看清一个 IP<br>的<em>真面目</em></h1>
+      <p class="hsub">纯净度、家宽成色、风险记录与解锁适用性，一次查清。</p>
+      <p class="hmeta">13 个数据源交叉核对 · 每项结论标注证据等级 · 证据不足就说不确定</p>
       <div class="qbox" id="qbox">
         <input id="hip" class="hip" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入要查的 IP，如 8.8.8.8" aria-label="IP 地址">
         <span class="caret" id="caret" aria-hidden="true"></span>
@@ -1298,8 +1393,28 @@ body.oilOn #brandrow{display:none!important}
         </g>
       </svg>
     </div>
+  <div class="owlstage" id="owlStage" title="双击试试">
+    <div class="owlhalo" aria-hidden="true"></div>
+    <div class="owltilt" id="owlTilt">
+      <div class="owlfloat" id="owlFloat">
+        <img class="owlimg" src="assets/owl.webp" alt="机械猫头鹰" draggable="false">
+        <div class="beam" aria-hidden="true"></div>
+        <div class="glint gl-l" aria-hidden="true"><i></i></div>
+        <div class="glint gl-r" aria-hidden="true"><i></i></div>
+        <div class="lenscap lc-l" aria-hidden="true"></div>
+        <div class="lenscap lc-r" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="owlshadow" aria-hidden="true"></div>
+    <div class="owlstatus"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span id="owlStatusTxt">待机中 · 13 个数据源就绪</span></div>
+  </div>
   </div>
 
+  <div class="featrow" aria-hidden="true">
+    <div class="feat"><span class="fic" style="background:rgba(13,157,104,.13)"><svg viewBox="0 0 24 24" stroke="#0d9d68"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h4>属性判定</h4><p>机房、家宽还是疑似伪家宽，多源否决制，不靠单一数据库拍板。</p></div>
+    <div class="feat"><span class="fic" style="background:rgba(47,111,208,.12)"><svg viewBox="0 0 24 24" stroke="#2f6fd0"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4.2-4.2"/><path d="M2.5 19h19"/></svg></span><h4>纯净度评分</h4><p>欺诈评分、黑名单与滥用记录交叉核对，给出可复核的分数。</p></div>
+    <div class="feat"><span class="fic" style="background:rgba(217,119,6,.12)"><svg viewBox="0 0 24 24" stroke="#d97706"><rect x="3" y="5" width="18" height="13" rx="3"/><path d="M10.2 9.3l4.5 2.7-4.5 2.7z"/></svg></span><h4>场景适用性</h4><p>AI 与流媒体等场景能不能用，逐项标注，一眼看清。</p></div>
+  </div>
   <div class="hero-foot" aria-hidden="true">
     <span class="hf-brand">ONDVV</span>
     <span class="hf-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -3735,7 +3850,7 @@ function startFlight(){
 }
 function primeBurst(){
   if(burstPrimed || flightPhase==="plain") return;
-  if(flightPhase==="arm" && HERO.armAt && !(typeof VID!=="undefined" && (VID.returnDone || VID.dead)) && (now()-HERO.armAt)<45000) return; /* io11：等归来片飞完才揭页（数据先到就等鸟，鸟飞完数据没到则继续等数据）；45s 绝对兜底 */
+  if(flightPhase==="arm" && HERO.armAt && ((now()-HERO.armAt)<2100 || (!(typeof VID!=="undefined" && (VID.returnDone || VID.dead)) && (now()-HERO.armAt)<45000))) return; /* io11：等归来片飞完才揭页（数据先到就等鸟，鸟飞完数据没到则继续等数据）；45s 绝对兜底 */
   burstPrimed=true;
   if(flightPhase==="arm") startTakeoff();
 }
@@ -4290,6 +4405,7 @@ function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 
 }
 function vidBoot(){
   vidEls();
+  if(window.__OWL){ vidStill("owl-mode"); return; }
   try{ if(typeof CV!=="undefined"){ CV.noParrot=true; } if(homeEl){ homeEl.classList.add("bgclean"); } }catch(e){}
   if(VID.img && VID.img.addEventListener) VID.img.addEventListener("error", function(){ VID.img.__bad=1; });
   if(!VID.a || !VID.b || typeof VID.a.play!=="function"){ vidStill("no-video-el"); return; }
@@ -4345,5 +4461,37 @@ vidBoot();
 })();
 </script>
 <script src="assets/smoke-pill.js"></script>
+<script id="owlJs">
+(function(){
+  var stage=document.getElementById("owlStage"); if(!stage) return;
+  var tilt=document.getElementById("owlTilt"), floatEl=document.getElementById("owlFloat");
+  var stTxt=document.getElementById("owlStatusTxt"), ft=document.getElementById("flighttxt");
+  window.facePct=function(){ return {x:71,y:25}; };
+  window.bloomPass=function(){ window.__bloomSeen=(window.__bloomSeen||0)+1; try{ var v=document.getElementById("veil"); if(v){ v.style.background="radial-gradient(circle at 71% 25%, rgba(196,244,218,0.95) 0%, rgba(140,220,180,0.5) 30%, rgba(140,220,180,0) 62%)"; v.style.mixBlendMode="screen"; if(v.animate) v.animate([{opacity:0},{opacity:1,offset:0.35},{opacity:0}],{duration:1100,easing:"ease-out",fill:"forwards"}); } var r=document.getElementById("results"); if(r&&r.animate) r.animate([{filter:"blur(6px)",transform:"scale(0.99)"},{filter:"blur(0px)",transform:"scale(1)"}],{duration:800,delay:200,easing:"cubic-bezier(.22,.61,.36,1)",fill:"backwards"}); }catch(e){} };
+  var pts=[[36.4,13.4],[66.8,13.8],[54.1,15.7],[71.2,38.2],[35.3,39.0],[26.2,51.2],[29.8,53.5],[43.1,56.6],[69.8,57.0],[24.2,61.0],[31.7,62.0],[66.3,73.2],[41.7,73.7]];
+  var eyes=[];
+  pts.forEach(function(p){ var d=document.createElement("div"); d.className="feye"; d.style.left=p[0]+"%"; d.style.top=p[1]+"%"; floatEl.appendChild(d); eyes.push(d); });
+  function blink(){ stage.classList.add("blink"); setTimeout(function(){ stage.classList.remove("blink"); },150); setTimeout(blink, 3000+Math.random()*2600); }
+  setTimeout(blink, 1700);
+  function sweep(){ stage.classList.add("sweep"); setTimeout(function(){ stage.classList.remove("sweep"); },1150); setTimeout(sweep, 5400+Math.random()*2800); }
+  setTimeout(sweep, 2800);
+  var tx=0,ty=0,cx=0,cy=0;
+  window.addEventListener("mousemove",function(e){ tx=e.clientX/window.innerWidth-0.5; ty=e.clientY/window.innerHeight-0.5; },{passive:true});
+  (function loop(){ cx+=(tx-cx)*0.045; cy+=(ty-cy)*0.045; tilt.style.setProperty("--rx",(cx*3.4).toFixed(2)+"deg"); tilt.style.setProperty("--ry",(-cy*2.4).toFixed(2)+"deg"); requestAnimationFrame(loop); })();
+  setInterval(function(){
+    var det=(window.detecting===true);
+    stage.classList.toggle("scanning", det);
+    var n=window.__srcOk||0;
+    eyes.forEach(function(d,i){ d.classList.toggle("on", det && i<n); });
+    if(det && ft && ft.textContent) stTxt.textContent=ft.textContent;
+    else if(!document.body.classList.contains("results")) stTxt.textContent="待机中 · 13 个数据源就绪";
+  },220);
+  var hip=document.getElementById("hip");
+  if(hip){ hip.addEventListener("focus",function(){ stage.classList.add("attentive"); }); hip.addEventListener("blur",function(){ stage.classList.remove("attentive"); }); }
+  stage.addEventListener("dblclick",function(){ blink(); setTimeout(blink,250); stage.classList.add("excited"); setTimeout(function(){ stage.classList.remove("excited"); },700); });
+  var om=document.getElementById("owlMe"); if(om) om.addEventListener("click",function(){ var b=document.getElementById("hme"); if(b) b.click(); });
+  var od=document.getElementById("owlDemo"); if(od) od.addEventListener("click",function(){ var c=document.querySelector('.chip[data-ip="8.8.8.8"]'); if(c) c.click(); });
+})();
+</script>
 </body>
 </html>

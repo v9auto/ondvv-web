@@ -3742,6 +3742,21 @@ function startTakeoff(){
 }
 function fireBurstFx(){ startTakeoff(); }
 function pillSet(t,sp){ var p=$("pill"); if(p&&p.set){ try{ p.set(sp?{text:t,speed:sp,dots:(t!=="O N D V V")}:{text:t}); }catch(e){} } }
+function bloomPass(){                          /* 穿屏转场：暖光绽放 + 推镜穿过（无遮罩圆孔、无光环、无白闪） */
+  window.__bloomSeen=(window.__bloomSeen||0)+1;
+  try{
+    var v=$("veil");
+    if(v){
+      v.style.background="radial-gradient(circle at "+exitScr.x.toFixed(1)+"% "+exitScr.y.toFixed(1)+"%, rgba(255,236,200,0.98) 0%, rgba(255,196,110,0.85) 26%, rgba(255,150,70,0.38) 52%, rgba(255,150,70,0) 74%)";
+      v.style.mixBlendMode="screen";
+      if(v.animate) v.animate([{opacity:0},{opacity:1,offset:0.32},{opacity:1,offset:0.55},{opacity:0}],{duration:1250,easing:"ease-out",fill:"forwards"});
+    }
+    var cur=(typeof VID!=="undefined"&&VID.cur)?VID.cur:null;
+    if(cur&&cur.animate) cur.animate([{transform:"scale(1)"},{transform:"scale(1.07)"}],{duration:900,easing:"cubic-bezier(.22,.61,.36,1)",fill:"forwards"});
+    if(homeEl&&homeEl.animate) homeEl.animate([{filter:"blur(0px) brightness(1)"},{filter:"blur(5px) brightness(1.12)"}],{duration:900,easing:"ease-out",fill:"forwards"});
+    if(resEl&&resEl.animate) resEl.animate([{filter:"blur(6px)",transform:"scale(0.988)"},{filter:"blur(0px)",transform:"scale(1)"}],{duration:850,delay:280,easing:"cubic-bezier(.22,.61,.36,1)",fill:"backwards"});
+  }catch(e){}
+}
 function featherEcho(){                        /* 结果页羽毛飘落：6 根彩羽缓缓落下再消失 */
   try{
     var host=resEl; if(!host) return;
@@ -3777,7 +3792,7 @@ function fireCurl(){
   homeEl.style.setProperty("--ex",exitScr.x.toFixed(2)+"%");
   homeEl.style.setProperty("--ey",exitScr.y.toFixed(2)+"%");
   homeEl.classList.add("curl");
-  irisOn=true; irisT=now(); homeEl.classList.add("whiteout");
+  irisOn=true; irisT=now(); bloomPass();
   try{ if(window.__fx){ window.__fx.warp(); window.__fx.feathers(exitScr.x/100*(window.innerWidth||1500), exitScr.y/100*(window.innerHeight||900)); } }catch(e){}
   try{ if(homeEl.animate) homeEl.animate([{transform:"translate(0px,0px) scale(1)"},{transform:"translate(-11px,6px) scale(1.018)",offset:0.16},{transform:"translate(9px,-8px) scale(1.01)",offset:0.34},{transform:"translate(-6px,-3px) scale(1)",offset:0.52},{transform:"translate(4px,3px)",offset:0.7},{transform:"translate(-2px,-1px)",offset:0.86},{transform:"translate(0px,0px) scale(1)"}],{duration:560,easing:"ease-out"}); }catch(e){}
   setTimeout(function(){ homeEl.classList.remove("whiteout"); }, 700);
@@ -3801,6 +3816,8 @@ function stopFlight(msg){
   vidRewind();
   detecting=false; fetchState=null; flightPhase="idle"; revealed=false; plainMode=false;
   burstPrimed=false; irisOn=false; fetchDone=false; dataWait=0; HERO.wait=0; HERO.launched=false;
+  try{ if(homeEl&&homeEl.getAnimations) homeEl.getAnimations().forEach(function(a){ a.cancel(); }); }catch(e){}
+  try{ if(typeof VID!=="undefined"){ [VID.a,VID.b].forEach(function(el){ if(el&&el.getAnimations) el.getAnimations().forEach(function(a){ a.cancel(); }); }); } }catch(e){}
   CV.tension=0; CV.band=0; CV.sweep=0; CV.bloom=0; CV.fade=1; CV.gs=1;
   if(CV.flock&&CV.flock.list) CV.flock.list.length=0;
   if(CV.par){ CV.par.fly=0; CV.par.wing=0; CV.par.turn=0; CV.par.tail=0; }
@@ -3846,19 +3863,7 @@ function logicTick(){
     }
   }
   if(irisOn){
-    var k2=Math.min(1,(now()-irisT)/880), e2=1-Math.pow(1-k2,3);
-    var R=e2*Math.max(window.innerWidth,window.innerHeight)*1.25;
-    var mk="radial-gradient(circle at "+exitScr.x.toFixed(2)+"% "+exitScr.y.toFixed(2)+"%, transparent 0px, transparent "+R.toFixed(0)+"px, #000 "+(R+110).toFixed(0)+"px)";
-    homeEl.style.webkitMaskImage=mk; homeEl.style.maskImage=mk;
-    var ring=$("irisRing");
-    if(ring){
-      var cxp=exitScr.x/100*(window.innerWidth||1500), cyp=exitScr.y/100*(window.innerHeight||900);
-      ring.style.left=cxp.toFixed(0)+"px"; ring.style.top=cyp.toFixed(0)+"px";
-      ring.style.width=(2*R).toFixed(0)+"px"; ring.style.height=(2*R).toFixed(0)+"px";
-      var rop=Math.min(1,k2/0.15)*(1-Math.max(0,(k2-0.78)/0.22));
-      ring.style.opacity=(rop*0.95).toFixed(3);
-    }
-    if(k2>=1){ irisOn=false; if(ring) ring.style.opacity="0"; }
+    if(now()-irisT>950) irisOn=false;   /* 转场走 bloomPass 暖光绽放，虹膜遮罩与光环已退役 */
   }
 }
 setInterval(logicTick, 33);

@@ -1188,7 +1188,7 @@ body.oilOn #brandrow{display:none!important}
   <div class="scene-wrap" id="sceneWrap">
     <img class="scene scene-img" id="sceneImg" src="assets/macaw.webp" alt="">
     <video class="scene scene-vid" id="flyvid" src="assets/flight.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉起飞"></video>
-    <video class="scene scene-vid" id="flyvid2" src="assets/hover.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉悬停"></video>
+    <video class="scene scene-vid" id="flyvid2" src="assets/circle.mp4" poster="assets/macaw.webp" muted playsinline preload="auto" aria-label="金刚鹦鹉盘旋"></video>
     <div class="fog fog1" aria-hidden="true"></div>
     <div class="fog fog2" aria-hidden="true"></div>
   </div>
@@ -3816,7 +3816,7 @@ function logicTick(){
     if(flightPhase==="arm" && fetchState && fetchState.ok) primeBurst();
     if(!burstPrimed) HERO.wait+=33;
     if(flightPhase==="burst" && (now()-HERO.at)>1600){
-      if((fetchDone && (typeof VID==="undefined" || VID.dead || VID.tailDone)) || HERO.wait>7000) fireCurl(); else HERO.wait+=33;
+      if((fetchDone && (typeof VID==="undefined" || VID.dead || VID.tailDone)) || HERO.wait>9000) fireCurl(); else HERO.wait+=33;
     }
   }
   if(irisOn){
@@ -4084,7 +4084,7 @@ setTimeout(function(){ var h=$("home"); if(h && !CV.ok) h.classList.add("nocv");
    这一段只在文件末尾的启动代码里初始化。素材取不到（本地双击、没有 assets/ 目录、视频坏掉/不动）时按
    静帧 → canvas 鹦鹉 → 静止 SVG 鹦鹉 顺序回退，任何情况下首屏都不会空白。 */
 var VID={a:null,b:null,img:null,cur:null,other:null,on:false,dead:false,still:false,tail:false,
-  LOOP_START:1.35,LOOP_END:3.85,XFADE:0.35,TAIL:3.55,BURST:1.6,ARM_START:4.0,ARM_END:5.83,HOVER_END:2.68,XF_AT:5.7,DIVE_AT:5.85,
+  LOOP_START:1.35,LOOP_END:3.85,XFADE:0.35,TAIL:3.55,BURST:1.6,ARM_START:4.0,ARM_END:5.83,HOVER_END:9.80,XF_AT:5.7,DIVE_AT:5.85,CIRCLE_DIVE_FROM:8.55,
   GAP_MIN:2.0,GAP_MAX:4.8,RATES:[1.00,1.06,1.12,1.16],rate:1,   /* 每轮之间停一会儿，长短随机；每轮速度也换 */
   swaps:0,jumps:0,retries:0,prepared:false,last:0,ct:0,stallMs:0,sx:0,sy:0,scl:1.05,breath:0,failed:"",face:null,seeks:0,armed:false,hold:false,holdAt:0,holdFrom:0,gapMs:0,cyc:0,slowBreath:0,holdPrep:false};
 function vidEls(){ VID.a=$("flyvid"); VID.b=$("flyvid2"); VID.img=$("sceneImg"); }
@@ -4125,6 +4125,7 @@ function vidArm(){                          /* 查询已发出：金刚鹦鹉起
     try{ if(a.readyState<1) a.load(); a.currentTime=0.02; }catch(e){}
     var pa=null; try{ pa=a.play(); }catch(e){} if(pa&&pa.catch) pa.catch(function(){});
     vidUse(a);
+    try{ homeEl.animate([{transform:"translate(0,0)"},{transform:"translate(0,7px) rotate(-0.4deg)",offset:0.25},{transform:"translate(0,-3px)",offset:0.6},{transform:"translate(0,0)"}],{duration:340,easing:"cubic-bezier(.2,.7,.3,1)"}); }catch(e){}   /* 蹬枝起飞的反弹震动 */
   }
 }
 function vidPrep(){
@@ -4157,7 +4158,7 @@ function vidRevive(why){
 }
 function vidRewind(){                        /* 复位：视频退场，回到站枝静帧 */
   if(VID.dead) return;
-  VID.tail=false; VID.prepared=false; VID.armed=false; VID.retries=0; VID.stallMs=0; VID.ct=0; VID.hold=false; VID.holdAt=0; VID.holdPrep=false; VID.xfaded=false; VID.tailDone=false; VID.on=false;
+  VID.tail=false; VID.prepared=false; VID.armed=false; VID.diveArmed=false; VID.seekCheck=false; VID.retries=0; VID.stallMs=0; VID.ct=0; VID.hold=false; VID.holdAt=0; VID.holdPrep=false; VID.xfaded=false; VID.tailDone=false; VID.on=false;
   var vs=[VID.a,VID.b], i;
   for(i=0;i<vs.length;i++){ if(vs[i]){ try{ vs[i].playbackRate=1; vs[i].pause(); vs[i].currentTime=0.02; }catch(e){} vs[i].classList.remove("on"); } }
   VID.cur=VID.b; VID.other=VID.a;
@@ -4167,10 +4168,17 @@ function vidUse(el){                          /* 把某一路推上前台（交�
   var old=VID.cur; VID.cur=el; VID.other=old; VID.prepared=false;
   el.classList.add("on"); if(old) old.classList.remove("on");
 }
-function vidTakeoff(){                        /* 数据到手：切回 flight 片从迎面悬停处放行冲镜；若 flight 片还在台上就直接放行、不跳切 */
+function vidTakeoff(){                        /* 数据到手：正在盘旋就先挂上冲镜许可，等它绕回到正面（衔接点）再由 vidTick 放行；还在起飞段就直接切 */
   if(VID.dead) return false;
   var a=VID.a; if(!a||a.readyState<1) return false;
-  VID.tail=true; VID.tailDone=false;
+  if(VID.armed && !VID.tail && VID.cur===VID.b){ VID.diveArmed=true; VID.diveArmAt=now(); return true; }
+  return vidDiveSwitch();
+}
+function vidDiveSwitch(){                     /* 真正切回 flight 片放行冲镜 */
+  if(VID.dead) return false;
+  var a=VID.a; if(!a||a.readyState<1) return false;
+  VID.tail=true; VID.tailDone=false; VID.seekCheck=true; VID.diveAtT=now();
+  if(typeof HERO!=="undefined") HERO.wait=0;   /* 兜底计时从真正切冲镜这一刻起算（盘旋等待不算） */
   try{ a.playbackRate=1.05; }catch(e){}
   if(VID.cur!==a){
     try{ a.currentTime=VID.DIVE_AT; }catch(e){}
@@ -4199,6 +4207,10 @@ function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 
   if(VID.tail){
     /* 冲镜：flight 片一路播到片尾（脸贴满屏 + 辉光已烧进片尾），停在最后一帧等虹膜接管 */
     var a2=VID.a;
+    if(VID.seekCheck && a2){   /* 久停后的冷 seek 可能被浏览器吞掉、从 0 重播：1.5s 窗口内发现不在冲镜起点就重新 seek */
+      if(now()-VID.diveAtT>=1500) VID.seekCheck=false;
+      else if(a2.currentTime>0.05 && a2.currentTime<VID.DIVE_AT-0.3){ try{ a2.currentTime=VID.DIVE_AT; }catch(e){} }
+    }
     if(a2 && a2.duration && a2.currentTime>=a2.duration-0.06){ try{ a2.pause(); }catch(e){} VID.tailDone=true; }
     else if(a2 && a2.paused && !VID.tailDone){ try{ var pt2=a2.play(); if(pt2&&pt2.catch) pt2.catch(function(){}); }catch(e){} }
   }
@@ -4211,7 +4223,8 @@ function vidTick(){                          /* 33ms 逻辑拍里跑：视差 + 
       }
       if(c.paused && VID.cur===VID.a){ try{ var pa3=c.play(); if(pa3&&pa3.catch) pa3.catch(function(){}); }catch(e){} }
     }else{
-      if(c.currentTime>=VID.HOVER_END){ try{ c.currentTime=0.03; }catch(e){} VID.jumps++; }
+      if(VID.diveArmed && (c.currentTime>=VID.CIRCLE_DIVE_FROM || (VID.diveArmAt && now()-VID.diveArmAt>10500))){ VID.diveArmed=false; vidDiveSwitch(); }
+      else if(c.currentTime>=VID.HOVER_END){ try{ c.currentTime=0.70; }catch(e){} VID.jumps++; }
       if(!c.paused){
         if(c.currentTime<=VID.ct+0.002) VID.stallMs+=33; else VID.stallMs=0;
         VID.ct=c.currentTime;

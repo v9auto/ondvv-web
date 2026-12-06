@@ -475,8 +475,14 @@ async function s_ip2location(ip, key) {
 }
 async function s_scamalytics(ip, key, user) {
   const url = 'https://api11.scamalytics.com/v3/' + encodeURIComponent(user || 'ondvv') + '/?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip);
-  const d = await getJSON(url, 9000);
-  const s = d && (d.score != null ? d.score : (d.scamalytics && d.scamalytics.score));
+  let d = await getJSON(url, 9000);
+  let s = d && (d.score != null ? d.score : (d.scamalytics && d.scamalytics.score));
+  if (s == null) {
+    const url2 = 'https://api.scamalytics.com/' + encodeURIComponent(user || 'ondvv') + '/ip/' + encodeURIComponent(ip) + '?key=' + encodeURIComponent(key);
+    const d2 = await getJSON(url2, 9000).catch(() => null);
+    const s2 = d2 && (d2.score != null ? d2.score : (d2.scamalytics && d2.scamalytics.score));
+    if (s2 != null) { d = d2; s = s2; }
+  }
   if (s == null) throw new Error('无评分');
   const num = Number(s);
   return {

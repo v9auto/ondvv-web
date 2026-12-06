@@ -1225,31 +1225,35 @@ html.owl .chip:hover{border-color:rgba(13,157,104,.5);color:#0b6b45;}
 .owltilt{position:absolute;inset:0;transform:rotateY(var(--rx,0deg)) rotateX(var(--ry,0deg));transform-style:preserve-3d;}
 .owlfloat{position:absolute;inset:0;animation:owlBob 7.5s ease-in-out infinite;}
 @keyframes owlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.owlimg{width:100%;height:100%;object-fit:contain;display:block;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 82%);mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 82%);}
+@keyframes owlSway{0%,100%{transform:rotate(-2.3deg) translateY(0)}50%{transform:rotate(2.3deg) translateY(-4px)}}
+@keyframes haloPulse{0%,100%{opacity:.55;transform:translate(-50%,0) scale(1)}50%{opacity:.95;transform:translate(-50%,0) scale(1.07)}}
+.owlstage.owlscan .owlfloat{animation:owlSway 1.7s ease-in-out infinite;}
+.owlstage.owlscan .owlhalo{animation:haloPulse 1.7s ease-in-out infinite;}
+.owlimg{width:100%;height:100%;object-fit:contain;display:block;}
 .owlshadow{position:absolute;left:50%;bottom:1.5%;width:52%;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(15,45,28,.26),transparent 70%);filter:blur(5px);animation:owlSh 7.5s ease-in-out infinite;}
 @keyframes owlSh{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.85}50%{transform:translateX(-50%) scaleX(.9);opacity:.6}}
 .lenscap{position:absolute;width:19.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scaleY(0);transform-origin:center;background:radial-gradient(circle at 38% 30%,#f0d488,#b28c34 55%,#77591a);box-shadow:inset 0 0 0 3px rgba(62,44,8,.5),inset 0 -7px 13px rgba(0,0,0,.35),0 2px 7px rgba(40,30,5,.3);transition:transform .085s ease-in;z-index:4;}
 .lenscap::after{content:"";position:absolute;left:50%;top:50%;width:16%;height:16%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffeeb2,#8a6a1f);box-shadow:inset 0 0 0 2px rgba(62,44,8,.45);}
 .lc-l{left:47.3%;top:28.3%;}
 .lc-r{left:68.4%;top:28.3%;}
-.owlstage.attentive .lenscap{transform:translate(-50%,-50%) scaleY(.30);}
-.owlstage.blink .lenscap{transform:translate(-50%,-50%) scaleY(1)!important;}
+.owlstage.owlatt .lenscap{transform:translate(-50%,-50%) scaleY(.30);}
+.owlstage.owlblink .lenscap{transform:translate(-50%,-50%) scaleY(1)!important;}
 .glint{position:absolute;width:16.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);overflow:hidden;z-index:3;pointer-events:none;}
 .gl-l{left:47.3%;top:28.3%;}
 .gl-r{left:68.4%;top:28.3%;}
 .glint i{position:absolute;top:-30%;left:0;width:42%;height:160%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(18deg) translateX(-240%);}
-.owlstage.sweep .glint i{transition:transform 1.05s ease;transform:rotate(18deg) translateX(340%);}
-.beam{position:absolute;left:57.9%;top:28.3%;width:150%;height:37%;transform-origin:0 50%;transform:translateY(-50%) rotate(160deg);background:linear-gradient(90deg,rgba(255,206,96,.32),rgba(255,206,96,0) 68%);clip-path:polygon(0 44%,100% 0,100% 100%,0 56%);filter:blur(7px);opacity:0;transition:opacity .6s;pointer-events:none;z-index:2;}
-.owlstage.scanning .beam{opacity:.55;animation:beamSweep 2.8s ease-in-out infinite alternate;}
+.owlstage.owlsweep .glint i{transition:transform 1.05s ease;transform:rotate(18deg) translateX(340%);}
+.beam{position:absolute;left:57.9%;top:28.3%;width:150%;height:37%;transform-origin:0 50%;transform:translateY(-50%) rotate(160deg);background:linear-gradient(90deg,rgba(255,206,96,.66),rgba(255,206,96,0) 68%);clip-path:polygon(0 44%,100% 0,100% 100%,0 56%);filter:blur(7px);opacity:0;transition:opacity .6s;pointer-events:none;z-index:2;}
+.owlstage.owlscan .beam{opacity:.85;animation:beamSweep 2.8s ease-in-out infinite alternate;}
 @keyframes beamSweep{from{transform:translateY(-50%) rotate(153deg)}to{transform:translateY(-50%) rotate(167deg)}}
 .feye{position:absolute;width:4.8%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(150,242,255,.95) 0%,rgba(64,180,255,.45) 44%,rgba(64,180,255,0) 72%);opacity:0;transition:opacity .5s;z-index:3;pointer-events:none;}
 .feye.on{opacity:1;animation:feyePulse 1.5s ease-in-out infinite alternate;}
 @keyframes feyePulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
-.owlstage.excited .owlfloat{animation:owlShake .6s ease;}
+.owlstage.owlexc .owlfloat{animation:owlShake .6s ease;}
 @keyframes owlShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg)}55%{transform:rotate(1.4deg)}80%{transform:rotate(-.7deg)}}
 .owlstatus{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:rgba(255,255,255,.68);border:1px solid rgba(16,42,28,.09);backdrop-filter:blur(10px);color:#33503f;font-size:12px;white-space:nowrap;box-shadow:0 10px 22px -12px rgba(13,50,32,.3);z-index:5;}
 .owlstatus svg{width:14px;height:14px;stroke:#5c7263;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;}
-.owlstage.scanning .owlstatus svg{animation:gearSpin 1.15s linear infinite;stroke:#0d9d68;}
+.owlstage.owlscan .owlstatus svg{animation:gearSpin 1.15s linear infinite;stroke:#0d9d68;}
 @keyframes gearSpin{to{transform:rotate(360deg)}}
 .featrow{position:absolute;left:3.5vw;bottom:4.2vh;display:flex;gap:12px;z-index:6;}
 .feat{width:210px;padding:15px 17px;border-radius:18px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 36px -20px rgba(13,50,32,.30);animation:owlFadeUp .9s .35s cubic-bezier(.22,.61,.36,1) backwards;}
@@ -3917,7 +3921,7 @@ function fireCurl(){
   homeEl.classList.add("curl");
   irisOn=true; irisT=now(); bloomPass();
   try{ if(window.__fx){ window.__fx.warp(); window.__fx.feathers(exitScr.x/100*(window.innerWidth||1500), exitScr.y/100*(window.innerHeight||900)); } }catch(e){}
-  try{ if(homeEl.animate) homeEl.animate([{transform:"translate(0px,0px) scale(1)"},{transform:"translate(-11px,6px) scale(1.018)",offset:0.16},{transform:"translate(9px,-8px) scale(1.01)",offset:0.34},{transform:"translate(-6px,-3px) scale(1)",offset:0.52},{transform:"translate(4px,3px)",offset:0.7},{transform:"translate(-2px,-1px)",offset:0.86},{transform:"translate(0px,0px) scale(1)"}],{duration:560,easing:"ease-out"}); }catch(e){}
+  /* owl: screen shake removed by user request */
   setTimeout(function(){ homeEl.classList.remove("whiteout"); }, 700);
   setTimeout(featherEcho, 850);   /* 穿屏之后，结果页上飘落几根羽毛——它来过的证据 */
   resEl.classList.remove("under"); resEl.classList.add("go"); resEl.style.opacity="1";
@@ -4471,24 +4475,26 @@ vidBoot();
   var pts=[[36.4,13.4],[66.8,13.8],[54.1,15.7],[71.2,38.2],[35.3,39.0],[26.2,51.2],[29.8,53.5],[43.1,56.6],[69.8,57.0],[24.2,61.0],[31.7,62.0],[66.3,73.2],[41.7,73.7]];
   var eyes=[];
   pts.forEach(function(p){ var d=document.createElement("div"); d.className="feye"; d.style.left=p[0]+"%"; d.style.top=p[1]+"%"; floatEl.appendChild(d); eyes.push(d); });
-  function blink(){ stage.classList.add("blink"); setTimeout(function(){ stage.classList.remove("blink"); },150); setTimeout(blink, 3000+Math.random()*2600); }
+  function blink(){ stage.classList.add("owlblink"); setTimeout(function(){ stage.classList.remove("owlblink"); },150); setTimeout(blink, 3000+Math.random()*2600); }
   setTimeout(blink, 1700);
-  function sweep(){ stage.classList.add("sweep"); setTimeout(function(){ stage.classList.remove("sweep"); },1150); setTimeout(sweep, 5400+Math.random()*2800); }
+  function sweep(){ stage.classList.add("owlsweep"); setTimeout(function(){ stage.classList.remove("owlsweep"); },1150); setTimeout(sweep, 5400+Math.random()*2800); }
   setTimeout(sweep, 2800);
   var tx=0,ty=0,cx=0,cy=0;
   window.addEventListener("mousemove",function(e){ tx=e.clientX/window.innerWidth-0.5; ty=e.clientY/window.innerHeight-0.5; },{passive:true});
-  (function loop(){ cx+=(tx-cx)*0.045; cy+=(ty-cy)*0.045; tilt.style.setProperty("--rx",(cx*3.4).toFixed(2)+"deg"); tilt.style.setProperty("--ry",(-cy*2.4).toFixed(2)+"deg"); requestAnimationFrame(loop); })();
+  (function loop(){ cx+=(tx-cx)*0.03; cy+=(ty-cy)*0.03; tilt.style.setProperty("--rx",(cx*2.4).toFixed(2)+"deg"); tilt.style.setProperty("--ry",(-cy*1.7).toFixed(2)+"deg"); requestAnimationFrame(loop); })();
   setInterval(function(){
     var det=(window.detecting===true);
-    stage.classList.toggle("scanning", det);
+    stage.classList.toggle("owlscan", det);
     var n=window.__srcOk||0;
-    eyes.forEach(function(d,i){ d.classList.toggle("on", det && i<n); });
+    window.__chase=(window.__chase||0)+1;
+    var chasePos=(n<13)? n+(Math.floor(window.__chase/2)%(13-n)) : -1;
+    eyes.forEach(function(d,i){ d.classList.toggle("on", det && (i<n || i===chasePos)); });
     if(det && ft && ft.textContent) stTxt.textContent=ft.textContent;
     else if(!document.body.classList.contains("results")) stTxt.textContent="待机中 · 13 个数据源就绪";
   },220);
   var hip=document.getElementById("hip");
-  if(hip){ hip.addEventListener("focus",function(){ stage.classList.add("attentive"); }); hip.addEventListener("blur",function(){ stage.classList.remove("attentive"); }); }
-  stage.addEventListener("dblclick",function(){ blink(); setTimeout(blink,250); stage.classList.add("excited"); setTimeout(function(){ stage.classList.remove("excited"); },700); });
+  if(hip){ hip.addEventListener("focus",function(){ stage.classList.add("owlatt"); }); hip.addEventListener("blur",function(){ stage.classList.remove("owlatt"); }); }
+  stage.addEventListener("dblclick",function(){ blink(); setTimeout(blink,250); stage.classList.add("owlexc"); setTimeout(function(){ stage.classList.remove("owlexc"); },700); });
   var om=document.getElementById("owlMe"); if(om) om.addEventListener("click",function(){ var b=document.getElementById("hme"); if(b) b.click(); });
   var od=document.getElementById("owlDemo"); if(od) od.addEventListener("click",function(){ var c=document.querySelector('.chip[data-ip="8.8.8.8"]'); if(c) c.click(); });
 })();

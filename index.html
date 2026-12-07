@@ -4450,7 +4450,7 @@ vidBoot();
   var KEYS=["who","ipapis","rdap","ripe","ripeas","rpki","pdb","ptr","ipr","ipsb","otx","sfs","api"];
   var dots=KEYS.map(function(){ var i=document.createElement("i"); dotsBox.appendChild(i); return i; });
 
-  var J={scanning:false,dataReady:false,flyDone:true,revealed:false,start:0,poll:0,capT:0,hardT:0};
+  var J={scanning:false,dataReady:false,flyDone:true,revealed:false,start:0,poll:0,capT:0,hardT:0,waitT:0};
 
   function play(el){ if(!el) return; try{ var p=el.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
   function tnow(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
@@ -4534,6 +4534,7 @@ vidBoot();
     if(hipEl) hipEl.blur();
     warm();
     launch();
+    clearTimeout(J.waitT); J.waitT=0;
     clearInterval(J.poll); J.poll=setInterval(pollScan,140); pollScan();
     clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 9000);
     clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 7500);
@@ -4542,14 +4543,20 @@ vidBoot();
 
   /* 不再干等最慢的第三方源：
      · 起飞片播完（雾化收尾，约 6.3s）且数据已齐 → 立刻进报告；
-     · 数据早齐：让画面飞进瀑布水雾（≥5.1s）再转场，不留「僵在半空」；
+     · 数据早齐：先飞满 3.6s 再转场，起飞看得完整也不让用户干等；
      · 数据没齐但已飞到雾里 → 停在雾化空镜上等，绝不定格一只鸟；
      · 7.5s 硬兜底，报告页自己的实时更新继续收齐慢源。 */
   function tryGo(force){
     if(!J.scanning || J.revealed) return;
     var el=tnow()-J.start;
-    var canReveal = !!force || (J.flyDone ? J.dataReady : (J.dataReady && el>=5100));
-    if(!canReveal) return;
+    var canReveal = !!force || (J.flyDone ? J.dataReady : (J.dataReady && el>=3600));
+    if(!canReveal){
+      /* 数据已齐但还没飞满 3.6s：到点自己再来看一次，别等下一件事件 */
+      if(J.dataReady && !J.flyDone && !J.waitT){
+        J.waitT=setTimeout(function(){ J.waitT=0; tryGo(); }, Math.max(80,(J.start+3600)-tnow()));
+      }
+      return;
+    }
     if(!force && el<1200){ setTimeout(function(){ tryGo(); }, 1260-el); return; }
     reveal();
   }
@@ -4569,7 +4576,7 @@ vidBoot();
   function reveal(){
     if(J.revealed) return;
     J.revealed=true; J.scanning=false;
-    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT);
+    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     try{ detecting=false; }catch(e){}
     home.classList.add("vout");
     try{ veil.classList.add("flash"); }catch(e){}
@@ -4587,7 +4594,7 @@ vidBoot();
 
   function quickReveal(){
     J.scanning=false; J.revealed=true;
-    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT);
+    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     document.body.classList.remove("vscan");
     try{ detecting=false; }catch(e){}
     showResults();
@@ -4595,7 +4602,7 @@ vidBoot();
 
   function cancelScan(msg){
     J.scanning=false; J.revealed=false; J.dataReady=false;
-    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT);
+    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     document.body.classList.remove("vscan");
     home.classList.remove("vout");
     try{ fly.pause(); fly.currentTime=0; fly.classList.remove("is-on"); idle.classList.add("is-on"); play(idle); }catch(e){}
@@ -4605,7 +4612,7 @@ vidBoot();
 
   function vReset(){
     J.scanning=false; J.revealed=false; J.dataReady=false; J.flyDone=true;
-    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT);
+    clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     document.body.classList.remove("vscan");
     home.hidden=false; home.classList.remove("vout");
     for(var i=0;i<dots.length;i++) dots[i].className="";
@@ -4655,6 +4662,7 @@ vidBoot();
   /* 首次进入可能被自动播放策略挡住：一次点击后补播 */
   document.addEventListener("click", function once(){ if(!J.scanning) play(idle); document.removeEventListener("click", once, true); }, true);
 
+  J.tryGo=tryGo;
   window.__vhome=J;
 })();
 </script>

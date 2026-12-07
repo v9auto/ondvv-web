@@ -3270,17 +3270,82 @@ function decideRisk(sig,t){
 }
 function purityWord(r){ return r.level==="未知" ? "未知" : (r.level+"风险"); }
 function trigText(r,n){ return r.trig.slice(0,n||3).map(function(x){return x.k;}).join("；"); }
+/* ================= 唯一主地理源 =================
+   2026-12-08：页面上所有地理与身份字段（国家、国家代码、省 / 市、时区、经纬度、ISP、ASN）
+   都只从这一个对象读取，避免顶栏用 ipwho.is 的 San Jose、归属卡却用站点后端的 Ashburn。
+   优先级：ipwho.is → ipapi.is → 站点后端 /api/ip → ip.sb → ipregistry；
+   先选「国家 + 城市 + 国家代码」都齐的第一个源，再退到「国家 + 国家代码」，再退到有国家的。
+   其他源报出的不同城市只放在归属卡的「多源交叉核对」一行里展示，不参与主字段。 */
+function geoNum(v){ var n=parseFloat(v); return isFinite(n)?n:null; }
+function geoCC(v){
+  if(v==null) return null;
+  if(typeof v==="object") v=v.code||v.alpha2||v.iso_code||v.alpha_2||v.name||null;
+  var s=String(v||"").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(s)? s : null;
+}
+function geoAsn(v){
+  if(v==null) return null;
+  var m=String(v).match(/(\d{1,10})/); return m? m[1] : null;
+}
+function geoSourceList(){
+  var out=[], add=function(src,o){
+    if(!o) return;
+    var g={src:src, country:o.country||null, cc:geoCC(o.cc), region:o.region||null, city:o.city||null,
+           tz:o.tz||null, tzOff:o.tzOff||null, lat:geoNum(o.lat), lon:geoNum(o.lon),
+           isp:o.isp||null, org:o.org||null, asn:geoAsn(o.asn)};
+    if(g.country||g.city||g.cc||g.lat!=null) out.push(g);
+  };
+  if(S.who && S.who.success!==false) add("ipwho.is", {country:S.who.country, cc:S.who.country_code, region:S.who.region, city:S.who.city,
+    tz:(S.who.timezone&&(S.who.timezone.id||S.who.timezone))||null, tzOff:S.who.timezone&&S.who.timezone.utc,
+    lat:S.who.latitude, lon:S.who.longitude,
+    isp:(S.who.connection&&(S.who.connection.isp||S.who.connection.org))||null, org:S.who.connection&&S.who.connection.org, asn:S.who.connection&&S.who.connection.asn});
+  if(S.ipapis) add("ipapi.is", {country:S.ipapis.country, cc:S.ipapis.country_code, region:S.ipapis.region, city:S.ipapis.city,
+    tz:(S.ipapis.timezone&&(S.ipapis.timezone.id||S.ipapis.timezone))||null,
+    lat:(S.ipapis.latitude!=null?S.ipapis.latitude:(S.ipapis.location&&S.ipapis.location.latitude)),
+    lon:(S.ipapis.longitude!=null?S.ipapis.longitude:(S.ipapis.location&&S.ipapis.location.longitude)),
+    isp:S.ipapis.company||S.ipapis.isp||null, org:S.ipapis.company, asn:S.ipapis.asn});
+  if(S.api && S.api.geo) add("站点后端", {country:S.api.geo.countryName||S.api.geo.country, cc:S.api.geo.country,
+    region:S.api.geo.region, city:S.api.geo.city, tz:S.api.geo.timezone, lat:S.api.geo.lat, lon:S.api.geo.lon,
+    isp:S.api.geo.org||null, org:S.api.geo.org, asn:S.api.geo.asn});
+  if(S.ipsb) add("ip.sb", {country:S.ipsb.country, cc:S.ipsb.country_code, region:S.ipsb.region, city:S.ipsb.city,
+    tz:S.ipsb.timezone, lat:S.ipsb.latitude, lon:S.ipsb.longitude, isp:S.ipsb.isp||S.ipsb.organization||null, org:S.ipsb.organization, asn:S.ipsb.asn});
+  if(S.ipr && S.ipr.location){
+    var L2=S.ipr.location, ctry=L2.country, regn=L2.region, tzm=L2.time_zone||L2.timezone;
+    add("ipregistry", {country:(ctry&&(ctry.name||ctry))||null, cc:(ctry&&(ctry.code||ctry))||L2.country_code,
+      region:(regn&&(regn.name||regn))||null, city:L2.city, tz:(tzm&&(tzm.id||tzm))||null,
+      lat:L2.latitude, lon:L2.longitude,
+      isp:(S.ipr.connection&&(S.ipr.connection.organization||S.ipr.connection.isp))||null,
+      org:S.ipr.connection&&S.ipr.connection.organization, asn:S.ipr.connection&&S.ipr.connection.asn});
+  }
+  return out;
+}
+function primaryGeo(){
+  var list=geoSourceList();
+  var full=null, code=null, any=null;
+  list.forEach(function(g){
+    if(!any) any=g;
+    if(!code && g.country && g.cc) code=g;
+    if(!full && g.country && g.cc && g.city) full=g;
+  });
+  return full||code||any||{src:null,country:null,cc:null,region:null,city:null,tz:null,tzOff:null,lat:null,lon:null,isp:null,org:null,asn:null};
+}
 function countryCode(){
-  if(S.who && S.who.country_code) return S.who.country_code;
-  if(S.ipapis && S.ipapis.country_code) return S.ipapis.country_code;
-  if(S.api && S.api.geo && S.api.geo.country) return S.api.geo.country;
+  var g=primaryGeo();
+  if(g && g.cc) return g.cc;
   return null;
 }
 function normCountry(n){ return String(n||"").toLowerCase().replace(/[^a-z]/g,""); }
 function countryName(){
-  if(S.who && S.who.country) return S.who.country;
-  if(S.ipapis && S.ipapis.country) return S.ipapis.country;
-  if(S.api && S.api.geo && S.api.geo.country) return S.api.geo.country;
+  var g=primaryGeo();
+  if(g && g.country) return g.country;
+  if(g && g.cc) return g.cc;
+  return null;
+}
+/* 注册国只看 RDAP（登记数据），不拿另一家地理库的国家冒充注册国 */
+function regCountry(){
+  if(S.rdap && S.rdap.country) return String(S.rdap.country).toUpperCase();
+  var f=iFacts();
+  if(f && f.rdapCountry) return String(f.rdapCountry).toUpperCase();
   return null;
 }
 
@@ -3332,7 +3397,7 @@ function asnTypeF(){ var f=iFacts(); if(f&&f.asnType) return String(f.asnType); 
 function proxyTypeF(){ var v=srcF("proxycheck","type")||srcF("proxycheck","proxy_type"); return v?String(v):null; }
 
 function nativeScore(){
-  var reg=(S.api&&S.api.geo&&S.api.geo.country)||(S.rdap&&S.rdap.country)||null;
+  var reg=regCountry();
   var geo=null;
   try{ geo=countryCode(); }catch(e){}
   if(!reg||!geo) return {same:null,reg:reg,geo:geo};
@@ -6057,16 +6122,13 @@ var RP_BRANDS={
     var ip=$id("v-ip"); if(ip) ip.textContent=S.ip;
     var fl=$id("v-flag");
     if(fl){ fl.textContent=cc||""; fl.style.display=cc?"":"none"; }
-    var asn=(S.who&&S.who.connection&&S.who.connection.asn)?"AS"+S.who.connection.asn:((S.api&&S.api.geo&&S.api.geo.asn)||"");
+    var pg=primaryGeo();
+    var asn=pg.asn? ("AS"+pg.asn) : "";
     var ab=$id("v-asn"); if(ab) ab.textContent=asn;
     var g=[];
-    if(S.who&&S.who.country) g.push(esc(S.who.country)+(S.who.city?(" · "+esc(S.who.city)):""));
-    if(S.who&&S.who.connection&&S.who.connection.isp) g.push(esc(S.who.connection.isp));
-    if(!g.length && S.api&&S.api.geo){
-      var ag=S.api.geo;
-      if(ag.countryName||ag.country) g.push(esc(ag.countryName||ag.country)+(ag.city?(" · "+esc(ag.city)):""));
-      if(ag.org) g.push(esc(ag.org));
-    }
+    if(pg.country) g.push(esc(pg.country)+(pg.city?(" · "+esc(pg.city)):""));
+    if(pg.isp) g.push(esc(pg.isp));
+    if(pg.asn) g.push('<span class="mono">AS'+esc(pg.asn)+'</span>');
     var geo=$id("v-geo"); if(geo) geo.innerHTML=g.join('<span class="sep">·</span>');
   }
 
@@ -6147,39 +6209,31 @@ var RP_BRANDS={
   /* ① 归属与运营商 */
   function renderPlace(cc){
     var box=$id("c-place"); if(!box) return;
-    var who=(S.who&&S.who.success!==false)?S.who:null;
-    var g=(S.api&&S.api.geo)||{};
-    var cName=g.countryName||(who&&who.country)||"—";
-    var cCode=ccOf(g.country)||ccOf(who&&who.country_code)||cc||"—";
-    var region=g.region||(who&&who.region)||"—";
-    var city=g.city||(who&&who.city)||"—";
-    var tz=(who&&who.timezone)?(who.timezone.id+" (UTC"+who.timezone.utc+")"):(g.timezone||"—");
-    var lat=(who&&who.latitude!=null)?who.latitude:(g.lat!=null?g.lat:null);
-    var lon=(who&&who.longitude!=null)?who.longitude:(g.lon!=null?g.lon:null);
-    var isp=(who&&who.connection&&who.connection.isp)||g.org||(S.ripeas&&S.ripeas.holder)||"—";
-    var asn=(who&&who.connection&&who.connection.asn)?("AS"+who.connection.asn):(g.asn||"—");
+    var pg=primaryGeo();
+    var cName=pg.country||"—";
+    var cCode=pg.cc||cc||"—";
+    var region=pg.region||"—";
+    var city=pg.city||"—";
+    var tz=pg.tz? (pg.tz+(pg.tzOff? (" (UTC"+pg.tzOff+")"):"")) : "—";
+    var lat=(pg.lat!=null)?pg.lat:null, lon=(pg.lon!=null)?pg.lon:null;
+    var isp=pg.isp||pg.org||"—";
+    var asn=pg.asn? ("AS"+pg.asn) : "—";
+    var list=geoSourceList();
     var set={},srcs=[];
-    function ccOf(v){
-      if(v==null) return null;
-      if(typeof v==="string") return v;
-      if(typeof v==="object") return v.code||v.alpha2||v.iso_code||v.alpha_2||v.name||null;
-      return String(v);
-    }
-    function add(src,code){ code=ccOf(code); if(!code||!/^[A-Za-z]{2}$/.test(String(code).trim())) return; var k=String(code).trim().toUpperCase(); srcs.push(src); set[k]=(set[k]||0)+1; }
-    add("ipwho.is",who&&who.country_code); add("ipapi.is",S.ipapis&&S.ipapis.country_code);
-    add(L("站点后端","site API"),g.country); add("ipregistry",S.ipr&&S.ipr.location&&S.ipr.location.country);
-    add("ip.sb",S.ipsb&&S.ipsb.country);
+    list.forEach(function(g){ if(!g.cc) return; srcs.push(g.src); set[g.cc]=(set[g.cc]||0)+1; });
     var vals=Object.keys(set);
     var same=(srcs.length>0&&vals.length<=1);
     var consist=srcs.length? (same? L(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length+" 个来源一致",(function(n){return n+(n===1?" source agrees":" sources agree");})(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length))
                                   : L("有分歧（"+vals.join(" / ")+"）","Conflict ("+vals.join(" / ")+")")) : L("只有单一来源","Single source");
-    var anycast=(S.ipr&&S.ipr.connection&&S.ipr.connection.is_anycast!=null)
-      ? (S.ipr.connection.is_anycast?L("是（多地就近接入）","Yes (anycast)"):L("否","No")) : L("未查询","Not checked");
+    var acRaw=(S.ipr&&S.ipr.connection&&S.ipr.connection.is_anycast!=null)? S.ipr.connection.is_anycast : null;
+    var anycast=(acRaw!=null)
+      ? (acRaw?L("是（多地就近接入）","Yes (anycast)"):L("否","No")) : L("未查询","Not checked");
+    /* 其他源报出的不同城市只在这里展示，不参与上面的主字段 */
+    var alt=list.filter(function(g){ return g.city && g.city!==pg.city; }).map(function(g){ return g.src+" "+g.city; });
     box.innerHTML='<div class="rp-loc"><span class="rp-bigflag">'+esc(cCode)+'</span>'
       +'<div class="rp-locmain"><b>'+esc(cName)+(city!=="—"?(" · "+esc(city)):"")+'</b>'
       +'<em>'+esc([region!=="—"?region:"",isp].filter(Boolean).join(" · "))+'</em></div>'
-      +'<span class="rp-pill '+(same?"ok":(srcs.length?"warn":"info"))+'">'+esc(consist)+'</span></div>'
-      +'<div class="rp-cells">'
+      +'<span class="rp-pill '+(same?"ok":(srcs.length?"warn":"info"))+'">'+esc(consist)+'</span></div>'      +'<div class="rp-cells">'
       +cell(L("国家 / 地区","Country"),cName+" ("+cCode+")")
       +cell(L("省 / 市","Region / City"),(region!=="—"?region:"—")+" · "+(city!=="—"?city:"—"))
       +cell(L("时区","Timezone"),tz,"",1,1)
@@ -6188,12 +6242,13 @@ var RP_BRANDS={
       +cell(L("ASN 编号","ASN"),asn,"",1)
       +cell("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
       +'</div>'
-      +'<div class="rp-src">'+L("多个地理库交叉核对：","Cross-checked across: ")+esc(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).join(" / ")||"—")+'</div>';
+      +'<div class="rp-src">'+L("主导源与交叉核对：","Primary &amp; cross-check: ")+esc((pg.src||"—")+(pg.city?("（"+pg.city+"）"):""))
+      +(alt.length? (L("；其他源：","; others: ")+esc(alt.join(" · "))) : L("；其余源城市一致","; other sources agree"))+'</div>';
   }
 
   /* ② 网络属性与原生度 */
   function nativeJudge(t){
-    var reg=(S.api&&S.api.geo&&S.api.geo.country)||(S.rdap&&S.rdap.country)||null;
+    var reg=regCountry();
     var geo=countryCode();
     if(reg&&geo){
       var same=String(reg).toUpperCase()===String(geo).toUpperCase();
@@ -6303,7 +6358,7 @@ var RP_BRANDS={
   function renderSelf(cc){
     var box=$id("self-wrap"); if(!box) return;
     var tz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:null;
-    var ipTz=(S.who&&S.who.timezone&&S.who.timezone.id)?S.who.timezone.id:(S.ipapis?S.ipapis.timezone:null);
+    var ipTz=primaryGeo().tz||null;
     var m=(tz&&ipTz)?(tz===ipTz):null;
     var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;
     var tzTxt=m===null?L("浏览器 "+(tz||"—")+" · IP "+(ipTz||"—"),"Browser "+(tz||"—")+" · IP "+(ipTz||"—"))

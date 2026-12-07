@@ -4564,8 +4564,8 @@ vidBoot();
     try{ window.scrollTo(0,0); }catch(e){}
     var cards=res.querySelectorAll(".card");
     for(var i=0;i<cards.length;i++){ (function(c,ix){
-      c.classList.add("rise"); c.style.transitionDelay=(ix*45)+"ms";
-      setTimeout(function(){ c.classList.add("in"); }, 360+ix*45);
+      c.classList.add("rise"); c.style.transitionDelay=(ix*28)+"ms";
+      setTimeout(function(){ c.classList.add("in"); }, 24);
     })(cards[i],i); }
   }
 
@@ -4576,7 +4576,7 @@ vidBoot();
     try{ detecting=false; }catch(e){}
     home.classList.add("vout");
     try{ veil.classList.add("flash"); }catch(e){}
-    setTimeout(showResults, 400);
+    showResults();   /* 报告先铺在底下，首页淡出时直接透出，中间不留黑场 */
     setTimeout(function(){
       try{
         home.hidden=true;

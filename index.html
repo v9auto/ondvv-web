@@ -2992,13 +2992,13 @@ function rbShort(label){
   if((m=/代理（(\d+) 个来源/.exec(s))) return "代理 ×"+m[1];
   if(/VPN.*?（(\d+) 个/.test(s)) return "VPN ×"+RegExp.$1;
   if(/VPN/.test(s)) return "VPN 标记";
+  if(/分歧/.test(s)) return "代理分歧";
   if(/代理/.test(s)) return "代理标记";
   if((m=/黑名单命中 (\d+)/.exec(s))) return "黑名单 ×"+m[1];
   if((m=/滥用举报置信度.*?（(\d+)）/.exec(s))) return "滥用 "+m[1];
   if((m=/风险分.*?(\d+)/.exec(s))) return "风险分 "+m[1];
   if(/扫描器/.test(s)) return "扫描器";
   if(/机房/.test(s)) return "机房属性";
-  if(/分歧/.test(s)) return "代理分歧";
   if(/PeeringDB/.test(s)) return /Cable|DSL|ISP/i.test(s)?"PeeringDB ISP":"PeeringDB 非 ISP";
   return s.length>9 ? s.slice(0,8)+"…" : s;
 }
@@ -3110,7 +3110,7 @@ function renderProfile(sig,t,r,cc){
   else { aiTagCls="info"; aiTagTxt="待确认"; }
 $("v-badges").innerHTML =
     '<span class="tag '+t.tone+'">属性 · '+esc(t.label)+'</span>'+
-    '<span class="tag '+r.tone+'">综合 · '+esc(purityWord(r))+'</span>'+
+    '<span class="tag '+r.tone+'">综合 · '+esc(SCORE.purity?SCORE.purity.level:purityWord(r))+'</span>'+
     (cc?'<span class="tag info">地区 · '+esc(cc)+'</span>':'')+
     '<span class="tag '+aiTagCls+'">AI · '+aiTagTxt+'</span>'+
     (proxyConflict(sig)?'<span class="tag warn">代理判定 · 来源分歧</span>':'');

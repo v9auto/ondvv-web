@@ -1281,18 +1281,20 @@ html.owl #home.arm .hleft,html.owl #home.launch .hleft,html.owl #home.leaving .h
 }
 </style>
 <style id="homeV2Css">
-/* ================= 2026-12-07 首页 v2：雨林瀑布 · 金刚鹦鹉双视频 ================= */
+/* ================= 2026-12-07 首页 v3：极简电影感（雨林瀑布 · 金刚鹦鹉） ================= */
 html.owl #home.v2{background:#06110b}
 #home.v2,#home.v2 *{box-sizing:border-box}
 #home.v2::before{display:none!important}
-#home.v2{overflow:hidden}
-#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transition:transform 7s cubic-bezier(.2,.6,.2,1)}
-body.vscan #home.v2 .vstage{transform:scale(1.06)}
-#home.v2 .vvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 44%;opacity:0;transition:opacity .5s ease;will-change:opacity;backface-visibility:hidden;pointer-events:none}
+#home.v2{overflow:hidden;background:#06110b;opacity:1;transition:opacity .9s cubic-bezier(.4,0,.2,1),transform 1s cubic-bezier(.4,0,.2,1)}
+#home.v2.vout{opacity:0;transform:translateY(-3.5vh)}
+#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transition:transform 8s cubic-bezier(.2,.6,.2,1)}
+body.vscan #home.v2 .vstage{transform:scale(1.05)}
+#home.v2 .vvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 44%;opacity:0;transition:opacity .55s ease;will-change:opacity;backface-visibility:hidden;transform:translateZ(0);pointer-events:none}
 #home.v2 .vvid.is-on{opacity:1}
+/* 上下过渡全部用多段柔和渐变，避免手机端出现一条生硬的横线 */
 #home.v2 .vscrim{position:absolute;inset:0;pointer-events:none;background:
-  linear-gradient(90deg,rgba(3,10,7,.86) 0%,rgba(3,10,7,.62) 26%,rgba(3,10,7,.18) 55%,rgba(3,10,7,0) 76%),
-  linear-gradient(180deg,rgba(3,10,7,.46) 0%,rgba(3,10,7,.04) 24%,rgba(3,10,7,.10) 58%,rgba(3,10,7,.62) 100%)}
+  linear-gradient(180deg,rgba(3,10,7,.50) 0%,rgba(3,10,7,.26) 12%,rgba(3,10,7,.08) 26%,rgba(3,10,7,.03) 42%,rgba(3,10,7,.08) 60%,rgba(3,10,7,.28) 76%,rgba(3,10,7,.58) 90%,rgba(3,10,7,.74) 100%),
+  linear-gradient(90deg,rgba(3,10,7,.62) 0%,rgba(3,10,7,.28) 20%,rgba(3,10,7,.05) 44%,rgba(3,10,7,0) 62%)}
 #home.v2 .vbloom{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.7;
   background:radial-gradient(620px 520px at 46% 12%,rgba(255,240,196,.16),rgba(180,235,190,.06) 45%,transparent 70%)}
 #home.v2 .vveil{position:absolute;inset:0;pointer-events:none;opacity:0;
@@ -1300,7 +1302,7 @@ body.vscan #home.v2 .vstage{transform:scale(1.06)}
 #home.v2 .vveil.flash{animation:vflash 1.15s cubic-bezier(.3,.7,.2,1) forwards}
 @keyframes vflash{0%{opacity:0}26%{opacity:1}62%{opacity:.75}100%{opacity:0}}
 
-#home.v2 .vnav{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;
+#home.v2 .vnav{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:flex-start;
   gap:12px;padding:clamp(14px,2.4vw,26px) clamp(16px,4vw,44px);transition:opacity .4s ease}
 #home.v2 .vlogo{display:inline-flex;align-items:center;gap:11px;color:#eafaf0;text-decoration:none}
 #home.v2 .vmark{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
@@ -1308,96 +1310,72 @@ body.vscan #home.v2 .vstage{transform:scale(1.06)}
 #home.v2 .vmark svg{width:20px;height:20px;stroke:#04231a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #home.v2 .vword{font-weight:800;letter-spacing:.2em;font-size:14.5px;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 #home.v2 .vword small{display:block;margin-top:3px;font-size:9.5px;letter-spacing:.3em;font-weight:600;color:rgba(214,240,226,.66)}
-#home.v2 .vnb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#home.v2 .vnb1,#home.v2 .vnb2{font-family:inherit;font-size:12.5px;line-height:1;padding:10px 15px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.18);background:rgba(8,20,14,.42);color:#e9f7ef;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  transition:border-color .2s,background .2s,color .2s;white-space:nowrap}
-#home.v2 .vnb1:hover{border-color:rgba(126,240,176,.55);color:#eafff4;background:rgba(12,32,22,.6)}
-#home.v2 .vnb2{border-color:transparent;background:linear-gradient(135deg,#43e293,#17a45a);color:#04241a;font-weight:700;
-  box-shadow:0 10px 24px -12px rgba(34,197,94,.9)}
-#home.v2 .vnb2:hover{filter:brightness(1.06)}
+body.vscan #home.v2 .vnav{opacity:.45}
 
-#home.v2 .vmain{position:absolute;inset:0;z-index:5;display:flex;align-items:center;
-  padding:clamp(76px,11vh,120px) clamp(18px,6vw,96px) clamp(90px,13vh,150px)}
-#home.v2 .vcard{width:min(470px,92vw);padding:28px 28px 24px;border-radius:26px;
-  background:linear-gradient(160deg,rgba(14,28,20,.60),rgba(7,16,11,.42));
-  border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
-  box-shadow:0 34px 80px -26px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.16);
-  transition:opacity .45s ease,transform .45s ease,filter .45s ease}
-body.vscan #home.v2 .vcard{opacity:0;transform:translateY(10px);pointer-events:none}
-#home.v2 .vtag{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 9px;border-radius:999px;
-  border:1px solid rgba(110,231,183,.30);background:rgba(16,185,129,.10);
-  font:600 10.5px/1 var(--mono);letter-spacing:.16em;color:#a8f4cc;text-transform:uppercase}
-#home.v2 .vtag i{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.9);flex:0 0 auto}
-#home.v2 .vh1{margin:16px 0 10px;font-size:clamp(30px,3vw,42px);line-height:1.16;font-weight:800;letter-spacing:-.02em;
-  color:#f5fbf7;text-shadow:0 3px 26px rgba(0,0,0,.5)}
-#home.v2 .vh1 em{font-style:normal;background:linear-gradient(92deg,#8df5bf 0%,#d9f77c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-#home.v2 .vsub{margin:0 0 18px;font-size:14px;line-height:1.66;color:rgba(228,244,235,.75);letter-spacing:.01em}
-#home.v2 .vrow{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 13px;border-radius:16px;
-  background:rgba(4,11,7,.62);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-  transition:border-color .2s,box-shadow .2s}
-#home.v2 .vrow:focus-within{border-color:rgba(110,231,183,.55);box-shadow:0 0 0 3px rgba(52,211,153,.14),inset 0 1px 0 rgba(255,255,255,.06)}
-#home.v2 .vico{display:flex;flex:0 0 auto;color:rgba(180,230,200,.55)}
-#home.v2 .vico svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#home.v2 .vinput{flex:1 1 auto;min-width:0;width:100%;height:46px;border:0;outline:0;background:transparent;
-  color:#f7fffa;font:600 16px/1.2 var(--mono);letter-spacing:.01em;text-overflow:ellipsis;
+/* ---- 唯一的界面元素：液态磨砂胶囊搜索条 ---- */
+#home.v2 .vsearch{position:absolute;z-index:6;left:clamp(28px,5vw,72px);bottom:clamp(68px,14vh,130px);width:min(460px,42vw);
+  transition:opacity .45s ease,transform .55s cubic-bezier(.22,.61,.36,1)}
+body.vscan #home.v2 .vsearch{opacity:0;transform:translateY(12px) scale(.985);pointer-events:none}
+#home.v2 .vbar{display:flex;align-items:center;gap:10px;height:60px;padding:0 7px 0 20px;border-radius:999px;
+  background:rgba(10,18,14,.44);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 22px 48px -22px rgba(0,0,0,.78),0 2px 10px rgba(0,0,0,.16);
+  transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
+#home.v2 .vbar:focus-within{border-color:rgba(126,240,176,.55);background:rgba(9,20,15,.56);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 22px 52px -22px rgba(0,0,0,.82),0 0 0 4px rgba(52,211,153,.13)}
+#home.v2 .vico{display:flex;flex:0 0 auto;color:rgba(214,240,226,.62)}
+#home.v2 .vico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#home.v2 .vinput{flex:1 1 auto;min-width:0;height:58px;border:0;outline:0;background:transparent;color:#fff;
+  font:500 16px/1.2 var(--mono);letter-spacing:.01em;text-overflow:ellipsis;
   -webkit-appearance:none;appearance:none;border-radius:0}
-#home.v2 .vinput::placeholder{color:rgba(224,244,234,.46);font-weight:500;letter-spacing:.02em;opacity:1}
-#home.v2 .vgo{flex:0 0 auto;height:46px;padding:0 20px;border:0;border-radius:12px;cursor:pointer;white-space:nowrap;
-  background:linear-gradient(135deg,#45e294,#18a75b);color:#042315;font-family:inherit;font-size:14.5px;font-weight:700;letter-spacing:.03em;
-  box-shadow:0 10px 22px -10px rgba(34,197,94,.85);transition:filter .18s,transform .12s}
-#home.v2 .vgo:hover{filter:brightness(1.07)}
+#home.v2 .vinput::placeholder{color:rgba(234,248,240,.56);font-weight:400;opacity:1}
+#home.v2 .vgo{flex:0 0 auto;height:46px;padding:0 24px;border:0;border-radius:999px;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(135deg,#4ae89c 0%,#1aab5e 62%,#0f9350 100%);color:#04231a;
+  font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.04em;
+  box-shadow:0 10px 22px -10px rgba(34,197,94,.92),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:filter .18s ease,transform .12s ease,box-shadow .18s ease}
+#home.v2 .vgo:hover{filter:brightness(1.08);box-shadow:0 12px 26px -10px rgba(52,211,153,1),inset 0 1px 0 rgba(255,255,255,.4)}
 #home.v2 .vgo:active{transform:translateY(1px)}
 #home.v2 .vgo:disabled{opacity:.6;cursor:default}
-#home.v2 .vhint{margin:10px 2px 0;min-height:18px;font-size:12.5px;line-height:1.5;letter-spacing:.01em;color:rgba(224,244,234,.52)}
-#home.v2 .vhint.err{color:#ffb4a2}
-#home.v2 .vchips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:14px}
-#home.v2 .vchip{font-family:inherit;font:600 12px/1 var(--mono);letter-spacing:.01em;padding:7px 11px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.055);color:rgba(232,246,238,.78);
-  transition:border-color .18s,color .18s,background .18s;white-space:nowrap}
-#home.v2 .vchip:hover{border-color:rgba(126,240,176,.5);color:#effff6;background:rgba(45,212,160,.12)}
-#home.v2 .vnote{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.10);
-  font-size:11.5px;line-height:1.6;color:rgba(224,244,234,.44)}
+#home.v2 .vhint{position:absolute;left:22px;right:22px;top:calc(100% + 10px);margin:0;
+  font-size:12.5px;line-height:1.5;letter-spacing:.01em;color:#ffc3b2;opacity:0;transform:translateY(-3px);
+  transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.65)}
+#home.v2 .vhint.err{opacity:1;transform:none}
 
-#home.v2 .vdock{position:absolute;left:50%;bottom:clamp(22px,5vh,56px);z-index:7;width:min(560px,calc(100vw - 32px));
-  transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s cubic-bezier(.22,.61,.36,1);
-  padding:14px 16px 12px;border-radius:18px;background:rgba(6,16,11,.74);border:1px solid rgba(255,255,255,.14);
+/* ---- 检测中：只在起飞时浮现的 13 格极细进度 ---- */
+#home.v2 .vdock{position:absolute;left:50%;bottom:clamp(24px,5vh,56px);z-index:7;width:min(520px,calc(100vw - 40px));
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .45s ease,transform .5s cubic-bezier(.22,.61,.36,1);
+  padding:13px 16px 11px;border-radius:18px;background:rgba(6,16,11,.66);border:1px solid rgba(255,255,255,.13);
   backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);
-  box-shadow:0 26px 60px -26px rgba(0,0,0,.8)}
+  box-shadow:0 24px 56px -26px rgba(0,0,0,.8)}
 body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
 #home.v2 .vdockhead{display:flex;align-items:center;gap:9px;font-size:12.5px;line-height:1.3;color:rgba(236,250,241,.88)}
 #home.v2 .vping{width:7px;height:7px;border-radius:50%;background:#34d399;flex:0 0 auto;box-shadow:0 0 0 0 rgba(52,211,153,.55);animation:vping 1.7s infinite}
 @keyframes vping{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 #home.v2 .vcount{margin-left:auto;font:600 12px/1 var(--mono);color:#a7f3c9;white-space:nowrap}
-#home.v2 .vdots{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin:11px 0 9px}
-#home.v2 .vdots i{display:block;height:5px;border-radius:999px;background:rgba(255,255,255,.15);transition:background .25s,box-shadow .25s}
+#home.v2 .vdots{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin:10px 0 8px}
+#home.v2 .vdots i{display:block;height:4px;border-radius:999px;background:rgba(255,255,255,.14);transition:background .25s,box-shadow .25s}
 #home.v2 .vdots i.d{background:#34d399;box-shadow:0 0 9px rgba(52,211,153,.6)}
 #home.v2 .vdots i.e{background:#fbbf24;box-shadow:0 0 9px rgba(251,191,36,.45)}
 #home.v2 .vlast{font-size:11.5px;line-height:1.4;color:rgba(224,244,234,.52);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#home.v2.vout{opacity:0;transition:opacity .8s ease}
-body.vscan #home.v2 .vnav{opacity:.45}
 
 @media (max-width:820px){
-  #home.v2 .vvid{object-position:62% 42%}
+  #home.v2 .vvid{object-position:64% 42%}
   #home.v2 .vscrim{background:
-    linear-gradient(180deg,rgba(3,10,7,.58) 0%,rgba(3,10,7,.06) 22%,rgba(3,10,7,.10) 44%,rgba(3,10,7,.80) 74%,rgba(3,10,7,.92) 100%)}
-  #home.v2 .vmain{align-items:flex-end;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px))}
-  #home.v2 .vcard{width:100%;padding:20px 18px 18px;border-radius:22px}
-  #home.v2 .vh1{font-size:31px;margin:12px 0 8px}
-  #home.v2 .vsub{font-size:13px;margin-bottom:14px}
-  #home.v2 .vinput{height:48px;font-size:16px}
-  #home.v2 .vgo{height:48px;padding:0 18px;font-size:15px}
-  #home.v2 .vnote{display:none}
-  #home.v2 .vnav{padding:13px 15px}
-  #home.v2 .vnb1{padding:9px 12px;font-size:12px}
-  #home.v2 .vnb2{padding:9px 13px;font-size:12px}
-  body.vscan #home.v2 .vnav{opacity:.85}
-  #home.v2 .vdock{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);padding:13px 14px 11px}
+    linear-gradient(180deg,rgba(3,10,7,.60) 0%,rgba(3,10,7,.34) 13%,rgba(3,10,7,.11) 28%,rgba(3,10,7,.04) 46%,rgba(3,10,7,.10) 60%,rgba(3,10,7,.38) 76%,rgba(3,10,7,.66) 90%,rgba(3,10,7,.82) 100%)}
+  #home.v2 .vsearch{left:18px;right:18px;width:auto;bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+  #home.v2 .vbar{height:56px;padding:0 6px 0 16px;gap:8px}
+  #home.v2 .vinput{height:54px;font-size:16px}
+  #home.v2 .vgo{height:44px;padding:0 20px;font-size:14.5px}
+  #home.v2 .vnav{padding:14px 16px}
+  body.vscan #home.v2 .vnav{opacity:.8}
+  #home.v2 .vdock{bottom:calc(18px + env(safe-area-inset-bottom,0px));width:calc(100vw - 28px);padding:12px 14px 10px}
 }
 @media (max-height:520px){
-  #home.v2 .vcard{padding:16px 18px}
-  #home.v2 .vh1{font-size:24px;margin:8px 0 6px}
-  #home.v2 .vsub,#home.v2 .vnote{display:none}
+  #home.v2 .vsearch{bottom:16px}
+  #home.v2 .vbar{height:50px}
+  #home.v2 .vinput{height:48px}
+  #home.v2 .vgo{height:40px}
   #home.v2 .vdock{bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1405,6 +1383,7 @@ body.vscan #home.v2 .vnav{opacity:.45}
   #home.v2 .vping{animation:none}
 }
 </style>
+
 </head>
 <body>
 
@@ -1422,35 +1401,15 @@ body.vscan #home.v2 .vnav{opacity:.45}
       <span class="vmark"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
       <span class="vword">ONDVV<small>IP 体检</small></span>
     </a>
-    <div class="vnb">
-      <button class="vnb1" id="vDemo" type="button">示例 · 8.8.8.8</button>
-      <button class="vnb2" id="vSelf" type="button">检测本机出口</button>
-    </div>
   </nav>
 
-  <div class="vmain">
-    <div class="vcard" id="vCard">
-      <div class="vtag"><i></i><span>ONDVV · 13-SOURCE AUDIT</span></div>
-      <h1 class="vh1">看清一个 IP<br>的<em>真面目</em></h1>
-      <p class="vsub">纯净度、家宽成色、风险记录与解锁适用性，13 个数据源一次查清。</p>
-
-      <form class="vrow" id="vForm" autocomplete="off" novalidate>
-        <span class="vico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></span>
-        <input id="hip" class="vinput" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入 IPv4 / IPv6 地址" aria-label="IP 地址">
-        <button class="vgo" id="hgo" type="submit">检测</button>
-      </form>
-
-      <p class="vhint" id="hhint">支持 IPv4 / IPv6 · 不接受域名</p>
-
-      <div class="vchips">
-        <button class="vchip" type="button" data-ip="8.8.8.8">8.8.8.8</button>
-        <button class="vchip" type="button" data-ip="1.1.1.1">1.1.1.1</button>
-        <button class="vchip" type="button" data-ip="114.114.114.114">114.114.114.114</button>
-        <button class="vchip" type="button" id="hme">本机出口</button>
-      </div>
-
-      <p class="vnote">13 个数据源交叉核对 · 每项结论标注证据等级 · 证据不足就说不确定</p>
-    </div>
+  <div class="vsearch" id="vSearch">
+    <form class="vbar" id="vForm" autocomplete="off" novalidate>
+      <span class="vico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></span>
+      <input id="hip" class="vinput" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入 IPv4 / IPv6 地址" aria-label="IP 地址">
+      <button class="vgo" id="hgo" type="submit">检测</button>
+    </form>
+    <p class="vhint" id="hhint" aria-live="polite"></p>
   </div>
 
   <div class="vdock" id="vDock" aria-live="polite">
@@ -4091,7 +4050,7 @@ function backHome(){
   homeEl.classList.remove("leaving","wind","cine","arm","launch","curl","whiteout");
   if(flightEl) flightEl.classList.remove("show");
   try{ if(zoomEl){ zoomEl.style.filter=""; zoomEl.style.transformOrigin=""; } }catch(e){}
-  hint("支持 IPv4 / IPv6，不接受域名", false);
+  hint("", false);
   Array.prototype.forEach.call(resEl.querySelectorAll(".card"), function(c){ c.classList.remove("rise","in"); c.style.transitionDelay=""; });
   idleHover();
 }
@@ -4107,7 +4066,7 @@ function detectSelf(){
     else hint("未能取得本机出口 IP，请手动输入。", true);
   }).catch(function(){ hint("未能取得本机出口 IP，请手动输入。", true); });
 }
-$("hme").addEventListener("click", detectSelf);
+var hmeEl=$("hme"); if(hmeEl) hmeEl.addEventListener("click", detectSelf);
 $("me").addEventListener("click", function(){ runQuery("",false,{noFlight:true}); detectSelf(); });
 Array.prototype.forEach.call(document.querySelectorAll("[data-ip]"), function(c){
   c.addEventListener("click", function(){
@@ -4476,11 +4435,11 @@ vidBoot();
 })();
 </script>
 <script id="vhomeJs">
-/* ===== 2026-12-07 首页 v2 控制：待机循环 → 起飞定格 → 等数据齐 → 丝滑转场 ===== */
+/* ===== 2026-12-07 首页 v3：极简搜索条 → 起飞（雾化收尾）→ 丝滑进报告 ===== */
 (function(){
   var home=document.getElementById("home");
   var idle=document.getElementById("vIdle"), fly=document.getElementById("vFly");
-  var dock=document.getElementById("vDock"), dotsBox=document.getElementById("vDots");
+  var dotsBox=document.getElementById("vDots");
   var cnt=document.getElementById("vCount"), st=document.getElementById("vStatus"), lastEl=document.getElementById("vLast");
   var veil=document.getElementById("vVeil");
   if(!home || !idle || !fly || !dotsBox) return;
@@ -4497,12 +4456,21 @@ vidBoot();
   function tnow(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
 
   play(idle);
-  /* 窄屏换短占位文字，保证 placeholder 完整可见（旧版被「检测」按钮遮住的问题） */
-  (function(){
-    var ip=document.getElementById("hip"); if(!ip) return;
-    function fit(){ ip.placeholder = (window.innerWidth<372) ? "IPv4 / IPv6 地址" : "输入 IPv4 / IPv6 地址"; }
-    fit(); window.addEventListener("resize", fit);
-  })();
+
+  /* fly 预缓冲：聚焦输入框、首次触摸、待机 2.4s 后各静默 load 一次，点「检测」时秒出帧 */
+  var warmed=false;
+  function warm(){
+    if(warmed) return; warmed=true;
+    try{ fly.preload="auto"; if(fly.readyState<2) fly.load(); }catch(e){}
+  }
+  var hipEl=document.getElementById("hip");
+  if(hipEl){
+    hipEl.addEventListener("focus", warm, {passive:true});
+    hipEl.addEventListener("pointerdown", warm, {passive:true});
+  }
+  try{ document.addEventListener("pointerdown", warm, {once:true, passive:true, capture:true}); }catch(e){ document.addEventListener("pointerdown", warm, true); }
+  try{ document.addEventListener("touchstart", warm, {once:true, passive:true, capture:true}); }catch(e){}
+  setTimeout(warm, 2400);
 
   fly.addEventListener("ended", function(){ J.flyDone=true; try{ fly.pause(); }catch(e){} tryGo(); });
   fly.addEventListener("error", function(){ J.flyDone=true; tryGo(); });
@@ -4527,6 +4495,32 @@ vidBoot();
     }
   }
 
+  /* 起飞：idle 继续播，等 fly 真的走帧才交叉淡入，Safari 不留黑闪 */
+  function launch(){
+    if(!canFly) return;
+    try{ fly.pause(); }catch(e){}
+    try{ fly.currentTime=0; }catch(e){}
+    var t0=tnow(), swapped=false;
+    function swap(){
+      if(swapped || J.revealed) return;
+      swapped=true;
+      fly.classList.add("is-on");            /* 0.55s 交叉淡入，盖在仍在播放的 idle 上 */
+      setTimeout(function(){                 /* fly 全不透明之后再停 idle，看不到空帧 */
+        if(!J.scanning) return;
+        try{ idle.pause(); idle.classList.remove("is-on"); }catch(e){}
+      }, 640);
+    }
+    var p=null;
+    try{ p=fly.play(); }catch(e){ J.flyDone=true; }
+    if(p&&p.catch) p.catch(function(){ J.flyDone=true; tryGo(); });
+    (function waitFrames(){
+      if(swapped || J.revealed) return;
+      var ok=false;
+      try{ ok = fly.readyState>=2 && fly.currentTime>0.04 && !fly.paused; }catch(e){}
+      if(ok || tnow()-t0>340){ swap(); } else { setTimeout(waitFrames, 40); }
+    })();
+  }
+
   function startScan(){
     if(home.hidden) return false;
     J.scanning=true; J.dataReady=false; J.revealed=false; J.flyDone=!canFly; J.start=tnow();
@@ -4537,23 +4531,26 @@ vidBoot();
     cnt.textContent="0 / 13";
     st.textContent=(J.ip?("正在核验 "+J.ip+" · "):"正在核验 ")+"13 个数据源并发返回…";
     lastEl.textContent="各源并发返回，慢的不会拖住结论";
-    if(canFly){
-      try{ fly.pause(); fly.currentTime=0; }catch(e){}
-      fly.classList.add("is-on"); idle.classList.remove("is-on");
-      try{ var p=fly.play(); if(p&&p.catch) p.catch(function(){ J.flyDone=true; tryGo(); }); }catch(e){ J.flyDone=true; }
-      setTimeout(function(){ try{ idle.pause(); }catch(e){} }, 520);
-    }
+    if(hipEl) hipEl.blur();
+    warm();
+    launch();
     clearInterval(J.poll); J.poll=setInterval(pollScan,140); pollScan();
-    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 13000);
-    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 22000);
+    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 9000);
+    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 7500);
     return true;
   }
 
+  /* 不再干等最慢的第三方源：
+     · 起飞片播完（雾化收尾，约 6.3s）且数据已齐 → 立刻进报告；
+     · 数据早齐：让画面飞进瀑布水雾（≥5.1s）再转场，不留「僵在半空」；
+     · 数据没齐但已飞到雾里 → 停在雾化空镜上等，绝不定格一只鸟；
+     · 7.5s 硬兜底，报告页自己的实时更新继续收齐慢源。 */
   function tryGo(force){
-    if(!J.scanning || J.revealed || !J.dataReady) return;
-    if(!force && !J.flyDone) return;
+    if(!J.scanning || J.revealed) return;
     var el=tnow()-J.start;
-    if(!force && el<1000){ setTimeout(function(){ tryGo(); }, 1050-el); return; }
+    var canReveal = !!force || (J.flyDone ? J.dataReady : (J.dataReady && el>=5100));
+    if(!canReveal) return;
+    if(!force && el<1200){ setTimeout(function(){ tryGo(); }, 1260-el); return; }
     reveal();
   }
 
@@ -4585,7 +4582,7 @@ vidBoot();
         fly.classList.remove("is-on"); idle.classList.add("is-on");
         fly.currentTime=0;
       }catch(e){}
-    }, 1600);
+    }, 1500);
   }
 
   function quickReveal(){
@@ -4619,6 +4616,7 @@ vidBoot();
       fly.pause(); fly.currentTime=0; fly.classList.remove("is-on");
       idle.classList.add("is-on"); idle.currentTime=0; play(idle);
     }catch(e){}
+    try{ hint("", false); }catch(e){}
     try{ detecting=false; }catch(e){}
     try{ window.scrollTo(0,0); }catch(e){}
   }
@@ -4648,13 +4646,6 @@ vidBoot();
   var back=document.getElementById("back");
   if(back) back.addEventListener("click", vReset);
 
-  var demo=document.getElementById("vDemo");
-  if(demo) demo.addEventListener("click", function(){
-    var ip=document.getElementById("hip"); if(ip) ip.value="8.8.8.8";
-    window.runQuery("8.8.8.8", false);
-  });
-  var selfBtn=document.getElementById("vSelf");
-  if(selfBtn) selfBtn.addEventListener("click", function(){ try{ detectSelf(); }catch(e){} });
   var form=document.getElementById("vForm");
   if(form) form.addEventListener("submit", function(e){
     e.preventDefault();

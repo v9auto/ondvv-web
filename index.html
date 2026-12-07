@@ -4641,15 +4641,29 @@ vidBoot();
     reveal();
   }
 
+  function dropSheens(el){
+    if(!el) return;
+    for(var k=el.children.length-1;k>=0;k--){
+      if(el.children[k].className==="sheen") el.removeChild(el.children[k]);
+    }
+  }
   function addSheen(el,delay){
     if(!el) return;
-    for(var k=0;k<el.children.length;k++){
-      if(el.children[k].className==="sheen") return;
-    }
+    dropSheens(el);
     var sh=document.createElement("i");
     sh.className="sheen";
     sh.style.setProperty("--d",Math.max(0,delay|0)+"ms");
     el.appendChild(sh);
+  }
+  /* 第二次查询也要重新入场：先把上一轮的 rise/in 与流光清干净，强制重排后再加回去 */
+  function resetCards(res){
+    var cards=res.querySelectorAll(".card");
+    for(var i=0;i<cards.length;i++){
+      cards[i].classList.remove("rise","in");
+      cards[i].style.animationDelay="";
+      dropSheens(cards[i]);
+    }
+    return cards;
   }
 
   function showResults(deep){
@@ -4662,7 +4676,7 @@ vidBoot();
       res.style.transform="translateY(24px) scale(.96)";
       if(document.body.className.indexOf("results")<0) document.body.className+=" results";
       try{ window.scrollTo(0,0); }catch(e){}
-      var deepCards=res.querySelectorAll(".card");
+      var deepCards=resetCards(res); void res.offsetWidth;
       for(var j=0;j<deepCards.length;j++){ (function(c,ix){
         var dl=130+ix*58;
         c.classList.add("rise"); c.style.animationDelay=dl+"ms";
@@ -4679,7 +4693,7 @@ vidBoot();
     res.classList.add("go"); res.style.opacity="1";
     if(document.body.className.indexOf("results")<0) document.body.className+=" results";
     try{ window.scrollTo(0,0); }catch(e){}
-    var cards=res.querySelectorAll(".card");
+    var cards=resetCards(res); void res.offsetWidth;
     for(var i=0;i<cards.length;i++){ (function(c,ix){
       c.classList.add("rise"); c.style.animationDelay=(ix*40)+"ms";
       setTimeout(function(){ c.classList.add("in"); }, 24);

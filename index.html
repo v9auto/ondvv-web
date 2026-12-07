@@ -215,17 +215,28 @@ body.results #bg{opacity:1}
 @keyframes grad{to{background-position:100% 0}}
 @media(prefers-reduced-motion:reduce){.home-card::before,.home-card::after,.chip,.home-card h1 span{animation:none}}
 
-/* 结果卡片依次升起 */
-.card.rise{opacity:0;transform:translateY(26px) scale(.994)}
-.card.rise.in{opacity:1;transform:none;transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+/* 结果卡片逐张入场：长阻尼、小幅上浮，不弹不晃 */
+.card.rise{opacity:0;transform:translateY(18px) scale(.994)}
+.card.rise.in{animation:cardIn 1.05s cubic-bezier(.16,1,.3,1) both;transition:none}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.994)}to{opacity:1;transform:none}}
+/* 胶囊与卡片顶边的流光微扫（一次性，扫过即隐） */
+.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:3}
+.sheen::before{content:"";position:absolute;left:0;top:0;height:2px;width:44%;opacity:0;border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(255,250,236,.92) 38%,rgba(190,255,226,.6) 62%,transparent);
+  animation:sheenLine 1.25s cubic-bezier(.3,.8,.3,1) var(--d,0ms) both}
+.sheen::after{content:"";position:absolute;top:-60%;bottom:-60%;left:-45%;width:36%;opacity:0;transform:skewX(-14deg);
+  background:linear-gradient(100deg,transparent,rgba(255,247,228,.11) 44%,rgba(190,255,222,.09) 56%,transparent);
+  animation:sheenSweep 1.25s cubic-bezier(.3,.8,.3,1) var(--d,0ms) both}
+@keyframes sheenLine{0%{opacity:0;transform:translateX(-64%)}14%{opacity:1}82%{opacity:.85}100%{opacity:0;transform:translateX(196%)}}
+@keyframes sheenSweep{0%{opacity:0;transform:translateX(0) skewX(-14deg)}10%{opacity:1}100%{opacity:0;transform:translateX(430%) skewX(-14deg)}}
 
 /* ---------- 结果区 ---------- */
 #results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
 #results.under{opacity:0;visibility:hidden;transform:scale(.966);transform-origin:50% 12%}
 body:not(.results){overflow:hidden}
-#results.go{opacity:1;transform:scale(1);transition:opacity .72s cubic-bezier(.22,1,.36,1),transform 1.05s cubic-bezier(.22,1,.36,1)}
-/* 报告页从景深处迎面弹现：起始 translateZ(-80) 略小，收尾带一点回弹过冲 */
-#results.go.deep{transform-origin:50% 4%;transition:opacity .58s cubic-bezier(.2,.9,.2,1),transform .95s cubic-bezier(.18,.82,.2,1.06)}
+#results.go{opacity:1;transform:scale(1);transition:opacity .86s cubic-bezier(.16,1,.3,1),transform 1.15s cubic-bezier(.16,1,.3,1)}
+/* 报告页从微景深里长阻尼升起：translateY(24px) scale(.96) → 落定，无回弹、无晃动，稳、深、贵 */
+#results.go.deep{transform-origin:50% 0%;transition:opacity 1.02s cubic-bezier(.16,1,.3,1),transform 1.2s cubic-bezier(.16,1,.3,1)}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
   background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);
   -webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3)}
@@ -1292,10 +1303,12 @@ html.owl #home.v2{background:#06110b}
 #home.v2.vout{opacity:1;transform:none;background:transparent;pointer-events:none}
 html.owl #home.v2.vout{background:transparent}
 #home.v2.vout .vnav,#home.v2.vout .vsearch,#home.v2.vout .vdock{opacity:0!important;transition:opacity .3s ease;pointer-events:none}
-#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transform-origin:50% 47%;will-change:transform,filter,opacity;transition:transform 8s cubic-bezier(.2,.6,.2,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
-body.vscan #home.v2 .vstage{transform:scale(1.05)}
-/* 3D 冲镜：鹦鹉头部贴满镜头的瞬间，整块舞台沿透视轴冲到眼前，边放大边失焦淡出 */
-#home.v2.vout .vstage,body.vscan #home.v2.vout .vstage{transform:perspective(900px) translateZ(190px) scale(1.26);filter:blur(7px) brightness(1.16) saturate(1.16);opacity:0;transition:transform .82s cubic-bezier(.3,.85,.18,1),filter .72s cubic-bezier(.22,1,.36,1),opacity .45s ease-in .08s}
+#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:perspective(1100px) translateZ(0px) scale(1.015);transform-origin:50% 46%;will-change:transform,filter,opacity;backface-visibility:hidden;transition:transform 8s cubic-bezier(.2,.6,.2,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
+body.vscan #home.v2 .vstage{transform:perspective(1100px) translateZ(0px) scale(1.05)}
+/* 飞行已结束但数据未齐：不让画面死僵着——整块舞台极慢地向镜头里渗，配合微光呼吸，像悬停在喙前不肯退开 */
+#home.v2.vhold .vstage,body.vscan #home.v2.vhold .vstage{transform:perspective(1100px) translateZ(80px) scale(1.10);transition:transform 15s cubic-bezier(.08,.2,.3,1),filter .8s ease,opacity .6s ease}
+/* 穿镜：喙贴满镜头的瞬间，整块舞台沿透视轴极速推入景深之外，压暗失焦淡出——不是白闪，是雨林暗绿阴影掠过镜头 */
+#home.v2.vout .vstage,body.vscan #home.v2.vout .vstage{transform:perspective(1100px) translateZ(340px) scale(1.38);filter:blur(6px) brightness(.7) saturate(1.1) contrast(1.06);opacity:0;transition:transform .46s cubic-bezier(.32,.72,.1,1),filter .36s cubic-bezier(.4,0,.6,1),opacity .3s cubic-bezier(.5,0,.75,1)}
 #home.v2 .vvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 44%;opacity:0;transition:opacity .42s ease;will-change:opacity;backface-visibility:hidden;transform:translateZ(0);pointer-events:none}
 #home.v2 .vvid.is-on{opacity:1}
 /* 上下过渡全部用多段柔和渐变，避免手机端出现一条生硬的横线 */
@@ -1307,15 +1320,25 @@ body.vscan #home.v2 .vstage{transform:scale(1.05)}
 /* 静止休栖时的极克制光影呼吸（待机片不再循环，停末帧后用它续一口气） */
 #home.v2.vrest .vbloom{animation:vhush 9s ease-in-out infinite}
 @keyframes vhush{0%,100%{opacity:.6}50%{opacity:.84}}
-/* 穿镜光晕：暖香槟金 + 雨林翡翠的径向绽放，柔和不剜眼 */
-#home.v2 .vveil{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:scale(.72);transform-origin:56% 48%;
-  background:
-    radial-gradient(circle at 54% 46%,rgba(255,247,226,.78) 0%,rgba(255,227,170,.56) 13%,rgba(255,203,132,.26) 31%,rgba(255,190,110,0) 56%),
-    radial-gradient(circle at 58% 52%,rgba(122,240,190,.44) 0%,rgba(52,211,153,.18) 26%,rgba(14,165,110,0) 56%)}
-#home.v2 .vveil.flash{animation:vflash .9s cubic-bezier(.16,.92,.2,1) forwards}
-@keyframes vflash{0%{opacity:0;transform:scale(.5)}9%{opacity:1;transform:scale(.7)}20%{opacity:.9;transform:scale(.98)}48%{opacity:.42;transform:scale(1.34)}100%{opacity:0;transform:scale(1.78)}}
-/* 破镜冲击波画布：覆盖全屏、叠加在报告之上，只在转场 0.9s 内出现 */
-#vFX{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none;display:none;mix-blend-mode:screen}
+/* 穿镜时的一点暖光呼吸（极克制，色温偏香槟金，绝不纯白刺眼） */
+#home.v2 .vveil{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:scale(.9);transform-origin:52% 46%;
+  background:radial-gradient(circle at 52% 46%,rgba(255,232,190,.16) 0%,rgba(255,206,144,.07) 30%,rgba(255,190,110,0) 66%)}
+#home.v2 .vveil.flash{animation:vglow 1s cubic-bezier(.22,.8,.24,1) forwards}
+@keyframes vglow{0%{opacity:0;transform:scale(.92)}30%{opacity:.28;transform:scale(1.02)}100%{opacity:0;transform:scale(1.2)}}
+/* 暗绿琉璃景深：一圈深雨林阴影从四周收拢再散开，像掠过镜头的树影 */
+#home.v2 .vvig{position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;
+  background:radial-gradient(120% 105% at 50% 45%,rgba(3,26,18,0) 24%,rgba(3,24,16,.26) 48%,rgba(2,17,12,.62) 76%,rgba(1,11,8,.9) 100%)}
+#home.v2.vout .vvig{animation:vvig .7s cubic-bezier(.3,.12,.2,1) forwards}
+@keyframes vvig{0%{opacity:0}20%{opacity:.62}58%{opacity:.44}100%{opacity:0}}
+/* 斜射体积光束：两缕极柔的香槟金／翡翠光带随冲镜掠过 */
+#home.v2 .vbeam{position:absolute;inset:-16% -34%;z-index:7;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);will-change:transform,opacity}
+#home.v2 .vbeam.b1{background:linear-gradient(103deg,transparent 38%,rgba(255,238,200,.10) 47%,rgba(255,224,172,.045) 53%,transparent 62%)}
+#home.v2 .vbeam.b2{background:linear-gradient(74deg,transparent 42%,rgba(158,246,210,.075) 52%,rgba(110,231,183,.03) 58%,transparent 68%)}
+#home.v2.vout .vbeam{animation:vbeam 1.05s cubic-bezier(.26,.55,.2,1) forwards}
+#home.v2.vout .vbeam.b2{animation-delay:.14s}
+@keyframes vbeam{0%{opacity:0;transform:translateX(-17%)}30%{opacity:.62}100%{opacity:0;transform:translateX(15%)}}
+/* 微尘光斑画布：覆盖全屏、叠加在报告之上，只在转场 1.5s 内出现（无环、无硬线、无白闪） */
+#vFX{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none;display:none}
 
 #home.v2 .vnav{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:flex-start;
   gap:12px;padding:clamp(14px,2.4vw,26px) clamp(16px,4vw,44px);transition:opacity .4s ease}
@@ -1396,9 +1419,10 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){
   #home.v2 .vstage{transition:none}
   #home.v2 .vping{animation:none}
-  #home.v2 .vveil.flash{animation:none}
+  #home.v2 .vveil.flash,#home.v2.vout .vvig,#home.v2.vout .vbeam{animation:none}
   #results.go.deep{transition:none!important}
-  #results .card.rise,.card.rise{transition:none!important}
+  #results .card.rise,.card.rise{transition:none!important;animation:none!important}
+  .sheen{display:none}
 }
 </style>
 
@@ -1413,6 +1437,9 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
     <div class="vbloom" aria-hidden="true"></div>
   </div>
   <div class="vveil" id="vVeil" aria-hidden="true"></div>
+  <div class="vvig" aria-hidden="true"></div>
+  <div class="vbeam b1" aria-hidden="true"></div>
+  <div class="vbeam b2" aria-hidden="true"></div>
 
   <nav class="vnav" aria-label="Site navigation">
     <a class="vlogo" href="./" aria-label="ONDVV home">
@@ -4506,13 +4533,13 @@ vidBoot();
   setTimeout(warm, 2400);
 
   /* 硬规则：飞行未播完（ended）绝不转场；仅播放/解码真的失败（没有片子可等）才放行 */
-  fly.addEventListener("ended", function(){ J.flyDone=true; try{ fly.pause(); }catch(e){} tryGo(); });
+  fly.addEventListener("ended", function(){ J.flyDone=true; try{ fly.pause(); }catch(e){} home.classList.add("vhold"); tryGo(); });
   fly.addEventListener("error", function(){ J.flyDone=true; tryGo(); });
-  /* 头部贴满镜头的最后 0.26s 即算飞行完成：冲击波与片尾的推进叠在一起，衔接更实 */
+  /* 喙快到贴满镜头的最后 0.30s 即算飞行完成：推镜与片尾那几帧的冲刺叠在一起，衔接更实 */
   fly.addEventListener("timeupdate", function(){
     if(J.flyDone || J.revealed) return;
-    var dur=fly.duration||9.6;
-    if(dur>1 && dur-fly.currentTime<=0.26){ J.flyDone=true; tryGo(); }
+    var dur=fly.duration||8.8;
+    if(dur>1 && dur-fly.currentTime<=0.30){ J.flyDone=true; home.classList.add("vhold"); tryGo(); }
   });
 
   /* 手机竖屏只露出视频中间一条窄带：取景窗跟着鹦鹉走——起飞时框住右侧枝头，
@@ -4587,7 +4614,7 @@ vidBoot();
     J.scanning=true; J.dataReady=false; J.revealed=false; J.flyDone=!canFly; J.start=tnow();
     J.ip=(document.getElementById("hip")||{}).value||"";
     document.body.classList.add("vscan");
-    home.classList.remove("vout");
+    home.classList.remove("vout","vhold");
     home.classList.remove("vrest");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
@@ -4614,27 +4641,39 @@ vidBoot();
     reveal();
   }
 
+  function addSheen(el,delay){
+    if(!el) return;
+    for(var k=0;k<el.children.length;k++){
+      if(el.children[k].className==="sheen") return;
+    }
+    var sh=document.createElement("i");
+    sh.className="sheen";
+    sh.style.setProperty("--d",Math.max(0,delay|0)+"ms");
+    el.appendChild(sh);
+  }
+
   function showResults(deep){
     var res=document.getElementById("results"); if(!res) return;
     res.classList.remove("under");
     if(deep){
-      /* 报告页先在景深处待命，下一帧再迎面弹现到眼前（带一点回弹过冲） */
+      /* 报告从微景深处升起：translateY(24px) scale(.96) → 落定，长阻尼，稳而贵 */
       res.classList.add("deep","go");
       res.style.opacity="0";
-      res.style.transform="perspective(900px) translateZ(-80px) scale(.92)";
+      res.style.transform="translateY(24px) scale(.96)";
       if(document.body.className.indexOf("results")<0) document.body.className+=" results";
       try{ window.scrollTo(0,0); }catch(e){}
       var deepCards=res.querySelectorAll(".card");
       for(var j=0;j<deepCards.length;j++){ (function(c,ix){
-        c.classList.add("rise"); c.style.transitionDelay=(110+ix*45)+"ms";
-        setTimeout(function(){ c.classList.add("in"); }, 30);
+        var dl=130+ix*58;
+        c.classList.add("rise"); c.style.animationDelay=dl+"ms";
+        addSheen(c,dl+90);
+        setTimeout(function(){ c.classList.add("in"); }, 40);
       })(deepCards[j],j); }
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){
-        res.style.opacity="1";
-        res.style.transform="perspective(900px) translateZ(0px) scale(1)";
-      }); });
+      addSheen(res.querySelector(".topbar"), 300);
+      /* 目标状态由 reveal() 的第二拍（flareResults）在 150ms 后给出：
+         先把起始帧画出来，"鸟冲出镜头"永远先于"报告升起" */
       /* 落定后卸掉 transform，不在长页面上留一个巨型合成层 */
-      setTimeout(function(){ try{ res.style.transform=""; res.style.opacity=""; }catch(e){} }, 1250);
+      setTimeout(function(){ try{ res.style.transform=""; res.style.opacity=""; }catch(e){} }, 1700);
       return;
     }
     res.classList.add("go"); res.style.opacity="1";
@@ -4642,15 +4681,34 @@ vidBoot();
     try{ window.scrollTo(0,0); }catch(e){}
     var cards=res.querySelectorAll(".card");
     for(var i=0;i<cards.length;i++){ (function(c,ix){
-      c.classList.add("rise"); c.style.transitionDelay=(ix*40)+"ms";
+      c.classList.add("rise"); c.style.animationDelay=(ix*40)+"ms";
       setTimeout(function(){ c.classList.add("in"); }, 24);
     })(cards[i],i); }
+    addSheen(res.querySelector(".topbar"), 120);
     /* 入场缩放结束后卸掉 transform，不在长页面上留一个巨型合成层 */
-    setTimeout(function(){ try{ res.style.transform="none"; }catch(e){} }, 1150);
+    setTimeout(function(){ try{ res.style.transform="none"; }catch(e){} }, 1250);
   }
 
-  /* ===== 3D 破镜冲击波：中心径向速度线 + 三层环形冲击光波 + 青/金/翠三色棱镜光晕 ===== */
-  function fxBurst(){
+  /* ===== 穿镜微尘：暖香槟金 / 翡翠的柔焦光斑随气流向镜头四周散开
+     没有纯白、没有同心圆环、没有任何硬线条；只是景深里的光尘。 ===== */
+  var _sprites=null;
+  function bokehSprites(){
+    if(_sprites) return _sprites;
+    function mk(rgb){
+      var S=128, c=document.createElement("canvas"); c.width=c.height=S;
+      var g=c.getContext("2d");
+      var rad=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+      rad.addColorStop(0,"rgba("+rgb+",0.85)");
+      rad.addColorStop(0.30,"rgba("+rgb+",0.34)");
+      rad.addColorStop(0.64,"rgba("+rgb+",0.08)");
+      rad.addColorStop(1,"rgba("+rgb+",0)");
+      g.fillStyle=rad; g.beginPath(); g.arc(S/2,S/2,S/2,0,6.2832); g.fill();
+      return c;
+    }
+    _sprites=[mk("255,238,202"),mk("255,210,150"),mk("152,246,208"),mk("232,250,242")];
+    return _sprites;
+  }
+  function fxBokeh(){
     var cv=document.getElementById("vFX"); if(!cv) return;
     var reduce=false;
     try{ reduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
@@ -4662,125 +4720,90 @@ vidBoot();
     try{ ctx=cv.getContext("2d"); }catch(e){}
     if(!ctx) return;
     cv.width=W; cv.height=H; cv.style.display="block";
-    var cx=W*0.5, cy=H*0.47;
+    var sp=bokehSprites();
+    var cx=W*0.5, cy=H*0.46;
     var maxR=Math.sqrt(Math.max(cx,W-cx)*Math.max(cx,W-cx)+Math.max(cy,H-cy)*Math.max(cy,H-cy));
-    var t0=(window.performance&&performance.now)?performance.now():Date.now();
-    var DUR=940;
-    var N=Math.round(Math.min(210,Math.max(90,(W*H)/(dpr*dpr)/6500)));
-    var streaks=[],i;
+    var area=(W*H)/(dpr*dpr);
+    var N=Math.round(Math.min(34,Math.max(16,area/44000)));
+    var P=[],i;
     for(i=0;i<N;i++){
-      streaks.push({a:Math.random()*Math.PI*2, r:Math.random()*0.7,
-                    w:1.1+Math.random()*3.2, len:0.22+Math.random()*0.55, h:Math.random()});
+      var r0=Math.random(), r1=Math.random(), r2=Math.random(), r3=Math.random();
+      P.push({
+        a:Math.random()*6.2832,
+        r0:(0.10+0.34*r0)*maxR,
+        r1:(0.72+0.42*r1)*maxR,
+        s:(26+96*Math.pow(r2,1.5))*dpr,
+        al:(0.05+0.09*r3),
+        d:Math.random()*0.26,
+        sw:(Math.random()-0.5)*0.5,
+        sp:sp[(Math.random()*sp.length)|0]
+      });
     }
-    var RINGS=[
-      {d:0.000, c:[190,252,255], w:20, k:1.05},
-      {d:0.055, c:[255,222,158], w:14, k:0.90},
-      {d:0.130, c:[120,246,190], w:10, k:0.78}
-    ];
-    function ease(x){ return x<=0?0:x>=1?1:1-Math.pow(1-x,3); }
-    function clamp(x){ return x<0?0:x>1?1:x; }
-    function done(){
-      try{ ctx.clearRect(0,0,W,H); }catch(e){}
-      cv.style.display="none";
-    }
-    function frame(now){
-      var p=(now-t0)/DUR;
-      if(p>=1){ done(); return; }
+    var haze=sp[0];
+    var t0=(window.performance&&performance.now)?performance.now():Date.now();
+    var DUR=1420;
+    function done(){ try{ ctx.clearRect(0,0,W,H); }catch(e){} cv.style.display="none"; }
+    function drawAt(p){
       ctx.setTransform(1,0,0,1,0,0);
       ctx.clearRect(0,0,W,H);
       ctx.globalCompositeOperation="lighter";
-      ctx.lineCap="round";
 
-      /* 1) 破镜瞬间：0-110ms 全屏一下白闪 */
-      var fl=Math.max(0,1-p/0.115);
-      if(fl>0.002){
-        ctx.fillStyle="rgba(255,252,244,"+(0.40*fl*fl).toFixed(3)+")";
-        ctx.fillRect(0,0,W,H);
-      }
+      /* 中心一团极淡的暖雾，跟着冲镜一起散开（不是闪光） */
+      var hq=Math.min(1,p/0.8);
+      var hr=maxR*(0.20+1.05*Math.pow(hq,1.6));
+      ctx.globalAlpha=0.10*(1-hq)*(1-hq);
+      ctx.drawImage(haze,cx-hr,cy-hr,hr*2,hr*2);
 
-      /* 2) 白热光核 + 青/金/翠三色错位棱镜光晕 */
-      var core=Math.max(0,1-p/0.55);
-      if(core>0.002){
-        var cr=maxR*(0.05+0.30*Math.pow(clamp(p/0.45),0.5));
-        var g=ctx.createRadialGradient(cx,cy,0,cx,cy,cr);
-        g.addColorStop(0,"rgba(255,255,252,"+(0.98*core).toFixed(3)+")");
-        g.addColorStop(0.18,"rgba(255,244,214,"+(0.72*core).toFixed(3)+")");
-        g.addColorStop(0.55,"rgba(255,222,160,"+(0.22*core).toFixed(3)+")");
-        g.addColorStop(1,"rgba(255,214,150,0)");
-        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,cr,0,6.2832); ctx.fill();
-        var off=9*dpr, PR=[[70,220,255,0.20,-1,-0.7],[255,196,104,0.16,1,0.6],[60,232,170,0.16,0,1]];
-        for(i=0;i<PR.length;i++){
-          var d=PR[i], ox=cx+off*d[4], oy=cy+off*d[5];
-          var gg=ctx.createRadialGradient(ox,oy,0,ox,oy,cr*0.72);
-          gg.addColorStop(0,"rgba("+d[0]+","+d[1]+","+d[2]+","+(d[3]*core).toFixed(3)+")");
-          gg.addColorStop(1,"rgba("+d[0]+","+d[1]+","+d[2]+",0)");
-          ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(ox,oy,cr*0.72,0,6.2832); ctx.fill();
-        }
+      for(i=0;i<P.length;i++){
+        var q=(p-P[i].d)/(1-P[i].d);
+        if(q<=0) continue;
+        if(q>1) q=1;
+        var e=Math.pow(q,1.8);
+        var r=P[i].r0+(P[i].r1-P[i].r0)*e;
+        var a=P[i].a+P[i].sw*q;
+        var sz=P[i].s*(0.55+2.1*Math.pow(q,1.4));
+        var al=P[i].al*Math.sin(Math.PI*Math.min(1,q*0.96));
+        if(al<=0.002) continue;
+        ctx.globalAlpha=al;
+        ctx.drawImage(P[i].sp,cx+Math.cos(a)*r-sz/2,cy+Math.sin(a)*r-sz/2,sz,sz);
       }
-
-      /* 3) 三层环形冲击波：柔光晕 + 玻璃亮边，从正中高速扩散到屏外 */
-      for(i=0;i<RINGS.length;i++){
-        var R=RINGS[i], q=clamp((p-R.d)/0.62);
-        if(q<=0||q>=1) continue;
-        var rr=maxR*(0.02+R.k*ease(q));
-        var al=Math.pow(1-q,1.8);
-        var col="rgba("+R.c[0]+","+R.c[1]+","+R.c[2]+",";
-        /* 波面内后的尾迹：9 条渐隐内弧，让环看起来是一道推开的冲击波，而不是一根细线圈 */
-        for(var b=0;b<9;b++){
-          var rb=rr-maxR*0.055*b*(0.35+0.65*(1-q));
-          if(rb<=0) break;
-          var ab=al*Math.pow(1-b/9,2.1);
-          ctx.strokeStyle=col+(0.30*ab).toFixed(3)+")";
-          ctx.lineWidth=Math.max(1.5,R.w*dpr*0.32*Math.pow(1-q,1.6));
-          ctx.beginPath(); ctx.arc(cx,cy,rb,0,6.2832); ctx.stroke();
-        }
-        /* 玻璃亮边 + 柔光晕 */
-        ctx.shadowBlur=24*dpr*(1-q); ctx.shadowColor=col+(0.8*al).toFixed(3)+")";
-        ctx.strokeStyle="rgba(255,255,255,"+(0.85*al).toFixed(3)+")";
-        ctx.lineWidth=Math.max(1.2,2.2*dpr*(1-q));
-        ctx.beginPath(); ctx.arc(cx,cy,rr,0,6.2832); ctx.stroke();
-        ctx.shadowBlur=0;
-      }
-
-      /* 4) 中心径向速度线：越接近结束飞得越快、越长、越淡 */
-      var drift=ease(clamp(p/0.62));
-      var fade=Math.pow(Math.max(0,1-p),1.35);
-      for(i=0;i<streaks.length;i++){
-        var s=streaks[i];
-        var r1=maxR*(s.r*0.55+1.85*Math.pow(drift,1.5));
-        var r2=r1+maxR*s.len*(0.35+1.3*drift);
-        var ca=Math.cos(s.a), sa=Math.sin(s.a);
-        var w1=Math.max(0.8,s.w*dpr*(0.35+drift*0.9)), w2=w1*0.12;
-        var al2=fade*(0.25+s.h*0.55);
-        var col2 = s.h<0.14 ? "126,238,255" : s.h<0.28 ? "255,216,150" : s.h<0.40 ? "122,248,190" : "238,255,248";
-        ctx.fillStyle="rgba("+col2+","+al2.toFixed(3)+")";
-        ctx.beginPath();
-        ctx.moveTo(cx+ca*r1-sa*w1, cy+sa*r1+ca*w1);
-        ctx.lineTo(cx+ca*r1+sa*w1, cy+sa*r1-ca*w1);
-        ctx.lineTo(cx+ca*r2+sa*w2, cy+sa*r2-ca*w2);
-        ctx.lineTo(cx+ca*r2-sa*w2, cy+sa*r2+ca*w2);
-        ctx.closePath(); ctx.fill();
-      }
+      ctx.globalAlpha=1;
+    }
+    window.__bokehAt=function(q){ try{ cv.style.display="block"; drawAt(Math.max(0,Math.min(0.999,q))); }catch(e){} };
+    function frame(now){
+      var p=(now-t0)/DUR;
+      if(p>=1){ done(); return; }
+      drawAt(p);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    setTimeout(function(){ if(cv.style.display!=="none"){ cv.style.display="none"; } }, DUR+150);
+    setTimeout(function(){ if(cv.style.display!=="none"){ cv.style.display="none"; } }, DUR+220);
   }
 
-  /* 破镜转场：鹦鹉头已经贴满镜头 → 报告页从景深处迎面弹现，舞台沿透视轴冲到眼前失焦，
-     同时叠一层 0.9s 的冲击波（速度线 + 环波 + 青/金/翠棱镜光晕）。 */
+  /* 第二拍：报告从微景深处升起（延迟 150ms 起跑，先让鸟冲出镜头） */
+  function flareResults(){
+    var res=document.getElementById("results"); if(!res) return;
+    res.style.opacity="1";
+    res.style.transform="translateY(0) scale(1)";
+  }
+
+  /* 穿镜转场：喙贴满镜头的那一瞬 → 舞台沿透视轴推入景深、压暗失焦，
+     一圈深雨林阴影收拢再散开，报告从微景深处升起，光尘向外散开。
+     没有白闪、没有光核、没有环。 */
   function reveal(){
     if(J.revealed) return;
     J.revealed=true; J.scanning=false;
     clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     try{ detecting=false; }catch(e){}
-    try{ fly.pause(); }catch(e){}          /* 定在头部贴满屏幕的那一帧，交给舞台 3D 冲镜 */
+    home.classList.remove("vhold");
+    /* 不立刻暂停：最后十几帧仍在往镜头里冲，和舞台推镜叠在一起才有扑面而来的速度 */
     showResults(true);
-    fxBurst();
-    /* 报告铺好后等一帧再起动画：先让起始帧真的画出来，冲镜和冲击波才不会被重排吞掉 */
+    fxBokeh();
+    /* 两拍节奏：先让鹦鹉冲出镜头（推镜 + 暗绿树影 + 光尘），再让报告从景深里升起 */
     function fire(){
-      try{ veil.classList.remove("flash"); void veil.offsetWidth; veil.classList.add("flash"); }catch(e){}
+      /* 不点白闪、不点光晕：只用舞台推镜 + 暗绿树影 + 光尘，让画面沉进雨林深处 */
       home.classList.add("vout");
+      setTimeout(function(){ try{ flareResults(); }catch(e){} }, 90);
       setTimeout(function(){
         try{
           home.hidden=true;
@@ -4789,7 +4812,7 @@ vidBoot();
           fly.classList.remove("is-on"); idle.classList.add("is-on");
           fly.currentTime=0;
         }catch(e){}
-      }, 1500);
+      }, 1700);
     }
     try{ requestAnimationFrame(function(){ requestAnimationFrame(fire); }); }catch(e){ fire(); }
   }
@@ -4816,7 +4839,7 @@ vidBoot();
     J.scanning=false; J.revealed=false; J.dataReady=false; J.flyDone=true;
     clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     document.body.classList.remove("vscan");
-    home.hidden=false; home.classList.remove("vout");
+    home.hidden=false; home.classList.remove("vout","vhold");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
     st.textContent=(J.ip?"Checking "+J.ip+" · ":"Checking · ")+"Querying 13 sources…";
@@ -4876,7 +4899,7 @@ vidBoot();
 
   J.tryGo=tryGo;
   J.reveal=reveal;          /* 供本地回归测试直接触发转场 */
-  J.fx=fxBurst;
+  J.fx=fxBokeh;
   window.__vhome=J;
 })();
 </script>

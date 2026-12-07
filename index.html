@@ -1987,6 +1987,7 @@ html[data-lang="zh"] .t-en,html:not([data-lang]) .t-en{display:none!important}
 #results .rp-kv b{font-size:10.2px;font-weight:600;color:rgba(255,255,255,.86);margin-left:auto;text-align:right;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #results .rp-src{margin-top:7px;padding-top:0;font-size:9.2px;line-height:1.45;color:rgba(255,255,255,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-src.rp-srcwrap{white-space:normal;overflow:visible;text-overflow:clip}
 #results .rp-src a{color:#7DD3FC}
 #results .rp-attrline{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
 #results .rp-mix{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
@@ -3265,7 +3266,13 @@ function decideRisk(sig,t){
   if(!hasData){ level="未知"; tone="info"; note="没有取得任何可用的风险数据源，无法评级。"; }
   else if(trig.some(function(x){return x.lv==="high";})){ level="高"; tone="bad"; note="存在黑名单命中、Tor / 住宅代理或高分风险记录。"; }
   else if(trig.length){ level="中"; tone="warn"; note="存在代理 / VPN 标记、机房属性或来源分歧；没有黑名单命中与高分风险。"; }
-  else { level="低"; tone="ok"; note="已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中，属性为家宽 / 移动网络。"; }
+  else {
+    level="低"; tone="ok";
+    /* 黑名单没取得时不能写「无黑名单命中」——没查过不等于没命中 */
+    note = blHits===0
+      ? "已查询的来源均未标记代理 / VPN / Tor，也未命中任何黑名单，属性为家宽 / 移动网络。"
+      : "已查询的来源均未标记代理 / VPN / Tor；黑名单数据未取得，未做黑名单核对。属性为家宽 / 移动网络。";
+  }
   return {level:level,tone:tone,note:note,hits:hits,blHits:blHits,high:high,mid:mid,hasData:hasData,trig:trig};
 }
 function purityWord(r){ return r.level==="未知" ? "未知" : (r.level+"风险"); }
@@ -5960,7 +5967,8 @@ var RP_BRANDS={
     var m={"没有取得任何可用的风险数据源，无法评级。":"No usable risk source — cannot rate.",
       "存在黑名单命中、Tor / 住宅代理或高分风险记录。":"Blacklist hit, Tor / residential proxy or a high-risk score.",
       "存在代理 / VPN 标记、机房属性或来源分歧；没有黑名单命中与高分风险。":"Proxy / VPN flag, datacenter type or source disagreement; no blacklist hit and no high risk score.",
-      "已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中，属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor, no blacklist hit, and the type is residential or mobile."};
+      "已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中，属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor, no blacklist hit, and the type is residential or mobile.",
+      "已查询的来源均未标记代理 / VPN / Tor；黑名单数据未取得，未做黑名单核对。属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor; blacklist data was unavailable, so no blacklist check was made. The type is residential or mobile."};
     return m[n]||n;
   }
   function trigTextX(r,n){
@@ -6242,7 +6250,7 @@ var RP_BRANDS={
       +cell(L("ASN 编号","ASN"),asn,"",1)
       +cell("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
       +'</div>'
-      +'<div class="rp-src">'+L("主导源与交叉核对：","Primary &amp; cross-check: ")+esc((pg.src||"—")+(pg.city?("（"+pg.city+"）"):""))
+      +'<div class="rp-src rp-srcwrap">'+L("主导源与交叉核对：","Primary &amp; cross-check: ")+esc((pg.src||"—")+(pg.city?("（"+pg.city+"）"):""))
       +(alt.length? (L("；其他源：","; others: ")+esc(alt.join(" · "))) : L("；其余源城市一致","; other sources agree"))+'</div>';
   }
 
@@ -6377,9 +6385,13 @@ var RP_BRANDS={
     function push(a,v){ if(v&&a.indexOf(v)<0) a.push(v); }
     function finish(){
       if(done) return; done=true;
+      var cand=out.srflx.filter(function(x){ return x && x!=="0.0.0.0" && x!=="::"; });
       var v;
-      if(!out.srflx.length&&!out.local.length) v='<span class="badge info">'+L("无候选","No candidates")+'</span> '+L("可能被浏览器匿名化","possibly anonymised by the browser");
-      else if(out.srflx.length&&S.ip&&out.srflx.indexOf(S.ip)===-1) v='<span class="badge warn">'+L("出口不一致","Exit mismatch")+'</span> <span class="mono">'+esc(out.srflx.slice(0,2).join(", "))+'</span>';
+      if(!cand.length&&!out.local.length) v='<span class="badge info">'+L("无候选","No candidates")+'</span> '+L("可能被浏览器匿名化","possibly anonymised by the browser");
+      else if(cand.length&&S.ip&&cand.indexOf(S.ip)===-1){
+        if(S.self) v='<span class="badge warn">'+L("出口不一致","Exit mismatch")+'</span> <span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
+        else v='<span class="badge info">'+L("未做出口判定","Not compared")+'</span> '+L("查询的不是本机 IP；本机出口 ","queried IP is not this device; exit ")+'<span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
+      }
       else v='<span class="badge ok">'+L("未见异常","No anomaly")+'</span> '+L("未暴露与出口不同的地址","no different address exposed");
       box.innerHTML=v;
     }

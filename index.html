@@ -216,14 +216,14 @@ body.results #bg{opacity:1}
 @media(prefers-reduced-motion:reduce){.home-card::before,.home-card::after,.chip,.home-card h1 span{animation:none}}
 
 /* 结果卡片依次升起 */
-.card.rise{opacity:0;transform:translateY(24px)}
-.card.rise.in{opacity:1;transform:none;transition:opacity .5s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
+.card.rise{opacity:0;transform:translateY(26px) scale(.994)}
+.card.rise.in{opacity:1;transform:none;transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
 
 /* ---------- 结果区 ---------- */
 #results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
-#results.under{opacity:0;visibility:hidden;position:absolute;left:0;right:0;top:0}
+#results.under{opacity:0;visibility:hidden;position:absolute;left:0;right:0;top:0;transform:scale(.966);transform-origin:50% 12%}
 body:not(.results){overflow:hidden}
-#results.go{opacity:1;transition:opacity .6s ease}
+#results.go{opacity:1;transform:scale(1);transition:opacity .72s cubic-bezier(.22,1,.36,1),transform 1.05s cubic-bezier(.22,1,.36,1)}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
   background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);
   -webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3)}
@@ -1286,9 +1286,13 @@ html.owl #home.v2{background:#06110b}
 #home.v2,#home.v2 *{box-sizing:border-box}
 #home.v2::before{display:none!important}
 #home.v2{overflow:hidden;background:#06110b;opacity:1;transition:opacity .9s cubic-bezier(.4,0,.2,1),transform 1s cubic-bezier(.4,0,.2,1)}
-#home.v2.vout{opacity:0;transform:translateY(-3.5vh)}
-#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transition:transform 8s cubic-bezier(.2,.6,.2,1)}
+/* 穿镜转场：视频舞台向前推进 + 柔化淡出，背景转透明让报告从底下浮现，光晕单独叠在上面 */
+#home.v2.vout{opacity:1;transform:none;background:transparent;pointer-events:none}
+html.owl #home.v2.vout{background:transparent}
+#home.v2.vout .vnav,#home.v2.vout .vsearch,#home.v2.vout .vdock{opacity:0!important;transition:opacity .3s ease;pointer-events:none}
+#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transition:transform 8s cubic-bezier(.2,.6,.2,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
 body.vscan #home.v2 .vstage{transform:scale(1.05)}
+#home.v2.vout .vstage,body.vscan #home.v2.vout .vstage{transform:scale(1.08);filter:blur(8px) brightness(1.12);opacity:0;will-change:transform,filter,opacity;transition:transform .75s cubic-bezier(.22,1,.36,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
 #home.v2 .vvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 44%;opacity:0;transition:opacity .55s ease;will-change:opacity;backface-visibility:hidden;transform:translateZ(0);pointer-events:none}
 #home.v2 .vvid.is-on{opacity:1}
 /* 上下过渡全部用多段柔和渐变，避免手机端出现一条生硬的横线 */
@@ -1297,10 +1301,16 @@ body.vscan #home.v2 .vstage{transform:scale(1.05)}
   linear-gradient(90deg,rgba(3,10,7,.62) 0%,rgba(3,10,7,.28) 20%,rgba(3,10,7,.05) 44%,rgba(3,10,7,0) 62%)}
 #home.v2 .vbloom{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.7;
   background:radial-gradient(620px 520px at 46% 12%,rgba(255,240,196,.16),rgba(180,235,190,.06) 45%,transparent 70%)}
-#home.v2 .vveil{position:absolute;inset:0;pointer-events:none;opacity:0;
-  background:radial-gradient(circle at 46% 16%,rgba(255,248,222,.96) 0%,rgba(255,216,158,.55) 26%,rgba(255,190,110,.16) 48%,rgba(255,190,110,0) 68%)}
-#home.v2 .vveil.flash{animation:vflash 1.15s cubic-bezier(.3,.7,.2,1) forwards}
-@keyframes vflash{0%{opacity:0}26%{opacity:1}62%{opacity:.75}100%{opacity:0}}
+/* 静止休栖时的极克制光影呼吸（待机片不再循环，停末帧后用它续一口气） */
+#home.v2.vrest .vbloom{animation:vhush 9s ease-in-out infinite}
+@keyframes vhush{0%,100%{opacity:.6}50%{opacity:.84}}
+/* 穿镜光晕：暖香槟金 + 雨林翡翠的径向绽放，柔和不剜眼 */
+#home.v2 .vveil{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:scale(.72);transform-origin:56% 48%;
+  background:
+    radial-gradient(circle at 54% 46%,rgba(255,247,226,.78) 0%,rgba(255,227,170,.56) 13%,rgba(255,203,132,.26) 31%,rgba(255,190,110,0) 56%),
+    radial-gradient(circle at 58% 52%,rgba(122,240,190,.44) 0%,rgba(52,211,153,.18) 26%,rgba(14,165,110,0) 56%)}
+#home.v2 .vveil.flash{animation:vflash 1.15s cubic-bezier(.22,.9,.2,1) forwards}
+@keyframes vflash{0%{opacity:0;transform:scale(.72)}18%{opacity:.94}36%{opacity:.86;transform:scale(1)}64%{opacity:.46;transform:scale(1.16)}100%{opacity:0;transform:scale(1.34)}}
 
 #home.v2 .vnav{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:flex-start;
   gap:12px;padding:clamp(14px,2.4vw,26px) clamp(16px,4vw,44px);transition:opacity .4s ease}
@@ -1389,12 +1399,12 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
 
 <section id="home" class="v2" aria-label="ONDVV IP check home">
   <div class="vstage" aria-hidden="true">
-    <video class="vvid is-on" id="vIdle" src="assets/parrot-idle.mp4" poster="assets/parrot-poster.webp" autoplay loop muted playsinline preload="auto" disablepictureinpicture></video>
+    <video class="vvid is-on" id="vIdle" src="assets/parrot-idle.mp4" poster="assets/parrot-poster.webp" autoplay muted playsinline preload="auto" disablepictureinpicture></video>
     <video class="vvid" id="vFly" src="assets/parrot-fly.mp4" poster="assets/parrot-poster.webp" muted playsinline preload="auto" disablepictureinpicture></video>
     <div class="vscrim"></div>
     <div class="vbloom" aria-hidden="true"></div>
-    <div class="vveil" id="vVeil" aria-hidden="true"></div>
   </div>
+  <div class="vveil" id="vVeil" aria-hidden="true"></div>
 
   <nav class="vnav" aria-label="Site navigation">
     <a class="vlogo" href="./" aria-label="ONDVV home">
@@ -4457,7 +4467,17 @@ vidBoot();
   function play(el){ if(!el) return; try{ var p=el.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
   function tnow(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
 
+  /* 待机不循环：打开时安静播一遍，播完停在末帧休栖（CSS 光影微呼吸），
+     只有点击/聚焦搜索框，或每隔 22s 才再播一遍——平时不机械重复。 */
+  function idlePlay(){
+    if(J.scanning || J.revealed || home.hidden) return;
+    home.classList.remove("vrest");
+    try{ idle.currentTime=0; }catch(e){}
+    play(idle);
+  }
+  idle.addEventListener("ended", function(){ try{ home.classList.add("vrest"); }catch(e){} });
   play(idle);
+  setInterval(function(){ if(!J.scanning && !J.revealed && !home.hidden && idle.paused) idlePlay(); }, 22000);
 
   /* fly 预缓冲：聚焦输入框、首次触摸、待机 2.4s 后各静默 load 一次，点「检测」时秒出帧 */
   var warmed=false;
@@ -4469,11 +4489,16 @@ vidBoot();
   if(hipEl){
     hipEl.addEventListener("focus", warm, {passive:true});
     hipEl.addEventListener("pointerdown", warm, {passive:true});
+    hipEl.addEventListener("focus", idlePlay, {passive:true});
+    hipEl.addEventListener("pointerdown", idlePlay, {passive:true});
   }
+  var vSearchBox=document.getElementById("vSearch");
+  if(vSearchBox) vSearchBox.addEventListener("pointerdown", idlePlay, {passive:true});
   try{ document.addEventListener("pointerdown", warm, {once:true, passive:true, capture:true}); }catch(e){ document.addEventListener("pointerdown", warm, true); }
   try{ document.addEventListener("touchstart", warm, {once:true, passive:true, capture:true}); }catch(e){}
   setTimeout(warm, 2400);
 
+  /* 硬规则：飞行未播完（ended）绝不转场；仅播放/解码真的失败（没有片子可等）才放行 */
   fly.addEventListener("ended", function(){ J.flyDone=true; try{ fly.pause(); }catch(e){} tryGo(); });
   fly.addEventListener("error", function(){ J.flyDone=true; tryGo(); });
 
@@ -4529,6 +4554,7 @@ vidBoot();
     J.ip=(document.getElementById("hip")||{}).value||"";
     document.body.classList.add("vscan");
     home.classList.remove("vout");
+    home.classList.remove("vrest");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
     st.textContent=(J.ip?"Checking "+J.ip+" · ":"Checking · ")+"Querying 13 sources…";
@@ -4538,15 +4564,15 @@ vidBoot();
     launch();
     clearTimeout(J.waitT); J.waitT=0;
     clearInterval(J.poll); J.poll=setInterval(pollScan,140); pollScan();
-    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 10000);
-    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 20000);
+    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 16000);
+    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 22000);
     return true;
   }
 
-  /* 等齐再转场，两件事都满足才走：
-     · 起飞片完整播完（ended / error，或 10s 兜底）——鹦鹉要真的飞远进瀑布，不提前掐断；
-     · 13 个数据源与结论就绪（dataReady）——第二页不留「正在查询… 逐个数据源拉取中…」；
-     · 20s 硬兜底（/api/ip 实测近 10s），万一某源卡死也不把用户锁在首页；
+  /* 硬规则：飞行不结束不转场。
+     · flyDone 只在 vFly 真的 ended 时置 true（16s 兜底防异常卡死）；
+     · 即使 13 路数据 2s 就齐，也要等 12s 的完整飞行（飞远 → 转身 → 贴脸冲镜）播完；
+     · 飞完了但慢源没回，就停在冲出镜头的暖光末帧上等数据（22s 硬兜底）；
      · 报告页自己的实时更新继续收齐慢源。 */
   function tryGo(force){
     if(!J.scanning || J.revealed) return;
@@ -4561,19 +4587,24 @@ vidBoot();
     try{ window.scrollTo(0,0); }catch(e){}
     var cards=res.querySelectorAll(".card");
     for(var i=0;i<cards.length;i++){ (function(c,ix){
-      c.classList.add("rise"); c.style.transitionDelay=(ix*28)+"ms";
+      c.classList.add("rise"); c.style.transitionDelay=(ix*40)+"ms";
       setTimeout(function(){ c.classList.add("in"); }, 24);
     })(cards[i],i); }
+    /* 入场缩放结束后卸掉 transform，不在长页面上留一个巨型合成层 */
+    setTimeout(function(){ try{ res.style.transform="none"; }catch(e){} }, 1150);
   }
 
+  /* 穿镜转场：报告页先在底下由远及近铺开，首页舞台同时向前推镜、柔化、淡出，
+     暖香槟金 + 翡翠光晕在中心炸开再消散，像穿过瀑布光进入数据空间。 */
   function reveal(){
     if(J.revealed) return;
     J.revealed=true; J.scanning=false;
     clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     try{ detecting=false; }catch(e){}
+    try{ fly.pause(); }catch(e){}          /* 停在冲出镜头的暖光末帧，交给 CSS 推镜 */
+    showResults();
+    try{ veil.classList.remove("flash"); void veil.offsetWidth; veil.classList.add("flash"); }catch(e){}
     home.classList.add("vout");
-    try{ veil.classList.add("flash"); }catch(e){}
-    showResults();   /* 报告先铺在底下，首页淡出时直接透出，中间不留黑场 */
     setTimeout(function(){
       try{
         home.hidden=true;
@@ -4598,7 +4629,7 @@ vidBoot();
     clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT); clearTimeout(J.waitT); J.waitT=0;
     document.body.classList.remove("vscan");
     home.classList.remove("vout");
-    try{ fly.pause(); fly.currentTime=0; fly.classList.remove("is-on"); idle.classList.add("is-on"); play(idle); }catch(e){}
+    try{ fly.pause(); fly.currentTime=0; fly.classList.remove("is-on"); idle.classList.add("is-on"); idlePlay(); }catch(e){}
     try{ detecting=false; }catch(e){}
     hint(msg||"Check failed, please try again.", true);
   }
@@ -4614,8 +4645,9 @@ vidBoot();
     lastEl.textContent="Querying 13 sources in parallel…";
     try{ veil.classList.remove("flash");
       fly.pause(); fly.currentTime=0; fly.classList.remove("is-on");
-      idle.classList.add("is-on"); idle.currentTime=0; play(idle);
+      idle.classList.add("is-on");
     }catch(e){}
+    idlePlay();
     try{ hint("", false); }catch(e){}
     try{ detecting=false; }catch(e){}
     try{ window.scrollTo(0,0); }catch(e){}
@@ -4662,7 +4694,7 @@ vidBoot();
   });
 
   /* 首次进入可能被自动播放策略挡住：一次点击后补播 */
-  document.addEventListener("click", function once(){ if(!J.scanning) play(idle); document.removeEventListener("click", once, true); }, true);
+  document.addEventListener("click", function once(){ if(!J.scanning) idlePlay(); document.removeEventListener("click", once, true); }, true);
 
   J.tryGo=tryGo;
   window.__vhome=J;

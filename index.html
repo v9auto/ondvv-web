@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IP 体检 — ONDVV</title>
 <meta name="description" content="输入一个 IP，查它的网络属性（机房 / 家宽 / 疑似伪家宽）、纯净度与风险信号、注册与路由事实，以及在 ChatGPT、Claude、Gemini 等 AI 服务和流媒体上的可用性结论。每项结论标注证据等级与来源，证据不足时不给判断。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#FFFFFF; --ink2:#D7DBE2; --dim:#98A0AB; --faint:#6A7280;
@@ -15,8 +12,8 @@
   --ok:#34D399; --warn:#FBBF24; --bad:#FB7185; --info:#38BDF8;
   --okbg:rgba(52,211,153,.14); --warnbg:rgba(251,191,36,.14); --badbg:rgba(251,113,133,.14); --infobg:rgba(56,189,248,.14);
   --em:#34D399; --lime:#A3E635; --sky:#38BDF8; --violet:#A78BFA; --amber:#FBBF24; --rose:#FB7185; --teal:#2DD4BF;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --sans:"Poppins","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,"BlinkMacSystemFont","SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --R:24px;
 }
 *{box-sizing:border-box}
@@ -734,7 +731,7 @@ html{--hg:#A3E635;--he:#34D399;--hs:#38BDF8;--ha:#FFC53D;--hr:#FF5A4D}
   box-shadow:0 0 0 1px rgba(163,230,53,.16), 0 22px 70px rgba(0,0,0,.46), inset 0 0 46px rgba(163,230,53,.045)}
 #home .hip{flex:1;min-width:0;background:none;border:0;outline:0;color:#F2FBF1;text-align:center;
   font-weight:600;font-size:clamp(21px,2.5vw,33px);line-height:1.25;letter-spacing:.015em;
-  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  font-family:var(--mono);
   font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 #home .hip::placeholder{color:rgba(233,255,233,.24);font-weight:500;letter-spacing:.06em}
 #home .caret{position:absolute;top:50%;width:2px;height:26px;margin-top:-13px;border-radius:2px;
@@ -2157,7 +2154,7 @@ body.results #bg .grain::after{content:"";position:absolute;inset:0;opacity:.12;
 <section id="home" class="v2" aria-label="ONDVV IP check home">
   <div class="vstage" aria-hidden="true">
     <video class="vvid is-on" id="vIdle" src="assets/parrot-idle.mp4" poster="assets/parrot-poster.webp" autoplay muted playsinline preload="auto" loop disablepictureinpicture></video>
-    <video class="vvid" id="vFly" src="assets/parrot-fly.mp4" poster="assets/parrot-poster.webp" muted playsinline preload="auto" disablepictureinpicture></video>
+    <video class="vvid" id="vFly" src="assets/parrot-fly.mp4" poster="assets/parrot-poster.webp" muted playsinline preload="none" disablepictureinpicture></video>
     <div class="vscrim"></div>
     <div class="vbloom" aria-hidden="true"></div>
   </div>
@@ -2277,6 +2274,7 @@ body.results #bg .grain::after{content:"";position:absolute;inset:0;opacity:.12;
           <ul class="tight">
             <li>基础分来自属性判定：多源一致确认住宅 55、单一来源 38、移动网络 42、企业 / 机构 14、机房 / 托管 4、无属性数据 12。</li>
             <li>再加证据：PeeringDB 自报 Cable/DSL/ISP +15、商用库自称 Residential/ISP +10、连接类型 isp +8、ASN 类型 isp +8、使用类型 ISP/住宅 +8、rDNS 指向消费级线路 +10、原生 IP（注册国与落地国一致）+5。</li>
+            <li>大运营商纠偏（只看本 IP 的客观证据）：若本 IP 的反向域名是消费级家用命名（如 lightspeed / dsl / res / dyn 等），且无任何机房 / 代理 / VPN / Tor 信号，则商业库的「企业」票按 +30 计（而非 +14），并额外 +28；此情况下企业上限 45 不再生效，家宽分最高 92。没有家用 PTR 的地址（哪怕属于 AT&amp;T）依旧按客观数据判企业 / 未知。</li>
             <li>扣分：代理 −25、VPN −30、Tor −45、住宅代理 −35、广播 / 跨区地址（注册国与落地国不一致）−10；上限同纯净度（机房最高 15、企业 45、属性未知 45）。</li>
             <li>分档：≥80 家宽、60–79 较像家宽、40–59 中等、20–39 偏低、&lt;20 不像家宽。</li>
           </ul>
@@ -2327,6 +2325,7 @@ body.results #bg .grain::after{content:"";position:absolute;inset:0;opacity:.12;
           <ul class="tight">
             <li>Base from the type verdict: 55 several sources agree residential, 38 single source, 42 mobile, 14 business, 4 datacenter, 12 no data.</li>
             <li>Plus: PeeringDB self-reported Cable/DSL/ISP +15, commercial database says Residential/ISP +10, connection type isp +8, ASN type isp +8, usage ISP/residential +8, consumer-looking rDNS +10, native IP +5.</li>
+            <li>Large-ISP correction (the IP's own evidence only): if this IP's reverse DNS is a consumer-grade name (lightspeed / dsl / res / dyn …) and there is no hosting / proxy / VPN / Tor signal, the commercial business vote counts as +30 instead of +14, plus +28 more; the business cap of 45 no longer applies and the home score may go up to 92. An address without a consumer PTR stays business/unknown even if it belongs to AT&amp;T.</li>
             <li>Minus: proxy −25, VPN −30, Tor −45, residential proxy −35, broadcast/cross-region −10; same caps as purity (datacenter 15, business 45, unknown 45).</li>
             <li>Bands: ≥80 residential, 60–79 likely residential, 40–59 moderate, 20–39 low, &lt;20 unlikely residential.</li>
           </ul>
@@ -3196,6 +3195,9 @@ function decideType(sig){
       nT=srcNames(solid(sig.tor)).length, nRP=srcNames(solid(sig.residentialProxy)).length;
   var anySolid = nH+nR+nB+nM+nP+nV+nT+nRP>0;
   var hH=srcNames(sig.hosting).length, hR=srcNames(sig.residential).length;
+  /* 本 IP 的家用 PTR 是客观 IP 级证据：没有机房与代理信号时，允许把 business 的票改判为家宽 */
+  var edge=homeEdge(sig);
+  var edgeSup=function(){ var s=srcNames(sig.residential).slice(); if(s.length<1) s.push("rDNS (DoH)"); else if(s.indexOf("rDNS (DoH)")<0) s.push("rDNS (DoH)"); return s; };
 
   /* 结论优先级：越靠前越「差」。来源互相矛盾时取更保守的一侧，并写明分歧。 */
   var kind,label,tone,sup,opp;
@@ -3205,19 +3207,27 @@ function decideType(sig){
   else if(nP>0){ kind="proxy"; label="代理（Proxy）"; tone="bad"; sup=srcNames(sig.proxy); opp=[]; }
   else if(nH>0){ kind="hosting"; label="机房 / 托管"; tone="bad"; sup=srcNames(sig.hosting); opp=srcNames(sig.residential); }
   else if(nM>0){ kind="mobile"; label="移动网络"; tone="ok"; sup=srcNames(sig.mobile); opp=[]; }
-  else if(nB>=2){ kind="business"; label="企业 / 机构网络"; tone="warn"; sup=srcNames(sig.business); opp=nR>0? srcNames(sig.residential):[]; }
+  else if(nB>=2){
+    if(edge.lift){ kind="residential"; label="家宽 / 住宅 ISP"; tone="ok"; sup=edgeSup(); opp=srcNames(sig.business); }
+    else { kind="business"; label="企业 / 机构网络"; tone="warn"; sup=srcNames(sig.business); opp=nR>0? srcNames(sig.residential):[]; }
+  }
   else if(nR>0){
     kind="residential"; label="家宽 / 住宅 ISP"; tone="ok";
     sup=srcNames(sig.residential); opp=nB>0? srcNames(sig.business):[];
   }
-  else if(nB===1){ kind="business"; label="企业 / 机构网络（单一来源）"; tone="warn"; sup=srcNames(sig.business); opp=[]; }
+  else if(nB===1){
+    if(edge.lift){ kind="residential"; label="家宽 / 住宅 ISP"; tone="ok"; sup=edgeSup(); opp=srcNames(sig.business); }
+    else { kind="business"; label="企业 / 机构网络（单一来源）"; tone="warn"; sup=srcNames(sig.business); opp=[]; }
+  }
   else if(!anySolid && (hH>0 || hR>0)){
-    kind="heur"; tone="warn";
-    label = hH>=hR ? "疑似机房 / 托管（仅名称启发式）" : "疑似家宽（仅名称启发式）";
-    sup = hH>=hR ? srcNames(sig.hosting) : srcNames(sig.residential); opp=[];
+    if(edge.lift){ kind="residential"; label="家宽 / 住宅 ISP"; tone="ok"; sup=edgeSup(); opp=[]; }
+    else { kind="heur"; tone="warn";
+      label = hH>=hR ? "疑似机房 / 托管（仅名称启发式）" : "疑似家宽（仅名称启发式）";
+      sup = hH>=hR ? srcNames(sig.hosting) : srcNames(sig.residential); opp=[]; }
   } else { kind="none"; label="无法判定"; tone="info"; sup=[]; opp=[]; }
 
   var conf = kind==="none" ? "无数据" : (kind==="heur" ? "仅名称关键词，需商业库复核" : (sup.length>=2 ? "多源一致" : "单一来源"));
+  if(kind==="residential" && edge.lift && nR===0) conf="家用 PTR 推断（无代理 / 机房信号）";
   return {kind:kind,label:label,tone:tone,conf:conf,sup:sup,opp:opp,
           nH:nH,nR:nR,nB:nB,nM:nM,nP:nP,nV:nV,nT:nT,nRP:nRP,anySolid:anySolid};
 }
@@ -3282,10 +3292,28 @@ function solidList(l){ return (l||[]).filter(function(x){ return !x.h; }); }
 function blInfo(){ var b=S.api||{}; return b.blacklist||null; }
 function iFacts(){ var b=S.api||{}; return (b.facts&&typeof b.facts==="object")? b.facts : null; }
 function rdnsClass(){
-  var p=String(S.ptr||""); if(!p) return "none";
-  if(/dsl|adsl|vdsl|pppoe|ppp|dyn|dynamic|pool|dhcp|broadband|hsd1|cable|cpe|home|comcast|verizon|charter|cox\.net|att\.net|sbcglobal|optimum|centurylink|frontier|windstream|telefonica|vodafone|dtag|ziggo|kpn|telenor|telia|broadband|isp/i.test(p)) return "consumer";
-  if(/vps|server|dedi|cloud|node|host|static|amazonaws|googleusercontent|compute|digitalocean|linode|vultr|hetzner|ovh|leaseweb|m247|contabo|datacenter/i.test(p)) return "host";
+  var p=String(S.ptr||"").toLowerCase(); if(!p) return "none";
+  /* 明确的企业静态 / 机房特征优先：挂在运营商域名下的静态专线、服务器也不按家用算 */
+  if(/static|vps|server|dedi|cloud|hosting|datacenter|dedicated|colocation|amazonaws|googleusercontent|compute|digitalocean|linode|vultr|hetzner|ovh|leaseweb|m247|contabo|\bhost\b|\bbusiness\b|\bcorp\b|\benterprise\b/i.test(p)) return "host";
+  /* 2026-12-08 扩充：美国家宽 PTR 常见特征。AT&T 的 lightspeed / uverse / sbcglobal、
+     Verizon 的 fios、Comcast 的 hsd1、Charter/Spectrum、Cox、CenturyLink 等，
+     以前没覆盖到的词会被当成「看不出倾向」，白丢家宽证据。 */
+  if(/dsl|adsl|vdsl|pppoe|ppp\d|\bdyn|dynamic|pool|dhcp|broadband|hsd\d|lightspeed|fios|uverse|sbcglobal|bellsouth|ameritech|pacbell|swbell|nvbell|\batt\.net|comcast|xfinity|verizon|charter|spectrum|cox\.net|qwest|centurylink|lumen|optimum|altice|cablevision|mediacom|cable one|frontier|windstream|telstra|bigpond|btcentralplus|virginmedia|sky\.com|ntt\.net|kddi|pccw|\bhkt\b|on\.net|hinet|chinanet|telefonica|vodafone|dtag|ziggo|\bkpn\b|telenor|telia|\bhome[-.]|\bres\.|\bfiber|\.cpe\.|\bcable\./i.test(p)) return "consumer";
   return "none";
+}
+
+/* 2026-12-08：大型 ISP 的家宽误锁，只按这个 IP 自身的客观证据纠偏。
+   AT&T / Verizon 等名下既有家宽段也有政企专线，绝不能凭运营商名字认定家宽：
+   只有当本 IP 的 rDNS 命中消费级家用命名（lightspeed / dsl / res / dyn 等），
+   且没有任何机房、代理、VPN、Tor 信号时，才不再被单源 business 硬卡 45 分。
+   没有家用 PTR 的地址（哪怕属于 AT&T）依旧按客观数据判商业 / 未知。 */
+function homeEdge(sig){
+  var pc=rdnsClass();
+  if(!sig) sig=collectSignals();
+  var clean = !sig.hosting.length && !sig.proxy.length && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length;
+  var homePtr = pc==="consumer";
+  var lift = !!clean && homePtr;
+  return {lift:lift, clean:clean, ptr:pc, homePtr:homePtr};
 }
 function rpkiValid(){
   var r=S.rpki, f=iFacts();
@@ -3318,8 +3346,11 @@ function capP(t){
 }
 function capH(t){
   if(t.kind==="tor") return 8; if(t.kind==="resproxy") return 25; if(t.kind==="proxy") return 20;
-  if(t.kind==="vpn") return 15; if(t.kind==="hosting") return 15; if(t.kind==="business") return 45;
-  if(t.kind==="mobile") return 92; if(t.kind==="residential") return 100; return 45;
+  if(t.kind==="vpn") return 15; if(t.kind==="hosting") return 15;
+  if(t.kind==="business") return 45;
+  if(t.kind==="mobile") return 92; if(t.kind==="residential") return 100;
+  /* 属性无法判定（none / heur）时，若本 IP 的家用 PTR 指向家宽，不再卡在 45 */
+  return homeEdge().lift ? 92 : 45;
 }
 function purityColor(g){ return g==="A"?"#34D399":(g==="B"?"#A3E635":(g==="C"?"#FFC53D":(g==="D"?"#FF9F1C":"#FF5A4D"))); }
 function homeColor(v){ return v>=80?"#34D399":(v>=60?"#A3E635":(v>=40?"#FFC53D":(v>=20?"#FF9F1C":"#FF5A4D"))); }
@@ -3408,11 +3439,16 @@ function scoreHome(sig,t){
   function add(p,label,src){ sc+=p; items.push({p:p,label:label,src:src||""}); }
   var rn=srcNames(solidList(sig.residential)).length, mn=srcNames(solidList(sig.mobile)).length,
       bn=srcNames(solidList(sig.business)).length, hn=srcNames(solidList(sig.hosting)).length;
+  var edge=homeEdge(sig);
   if(rn>=2) add(55,"多来源一致确认为住宅网络（"+rn+" 个）",srcNames(solidList(sig.residential)).join("、"));
   else if(rn===1) add(38,"单一来源标记为住宅网络",srcNames(solidList(sig.residential)).join("、"));
   else if(mn) add(42,"属性为移动网络",srcNames(solidList(sig.mobile)).join("、"));
-  else if(bn) add(14,"属性为企业 / 机构网络",srcNames(solidList(sig.business)).join("、"));
+  else if(bn){
+    if(edge.lift) add(30,"商业库标为企业，但本 IP 的家用 PTR 指向住宅（无代理 / 机房信号）",srcNames(solidList(sig.business)).join("、"));
+    else add(14,"属性为企业 / 机构网络",srcNames(solidList(sig.business)).join("、"));
+  }
   else if(hn) add(4,"属性为机房 / 托管",srcNames(solidList(sig.hosting)).join("、"));
+  else if(edge.lift) add(30,"没有住宅属性标记，但本 IP 的家用 PTR 指向住宅（无代理 / 机房信号）","—");
   else add(12,"没有取得属性数据源","—");
 
   if(S.pdb && S.pdb.info_type){
@@ -3436,6 +3472,11 @@ function scoreHome(sig,t){
   var rc=rdnsClass();
   if(rc==="consumer") add(10,"反解名称指向消费级线路","rDNS (DoH)");
   else if(rc==="host") add(0,"反解名称指向服务器 / 云主机","rDNS (DoH)");
+  /* 2026-12-08：只按本 IP 的客观证据纠偏——PTR 是消费级家用命名、且没有任何机房 / 代理 /
+     VPN / Tor 信号时，不再被 business / NSP 标记压死在 45 分；没有家用 PTR 的地址不享受此项。 */
+  if(edge.lift){
+    add(28,"本 IP 的反向域名为消费级家用命名，且无任何机房 / 代理 / VPN / Tor 信号","rDNS (DoH)");
+  }
 
   var pn=srcNames(solidList(sig.proxy)).length;
   if(pn) add(-25,"被标记为代理（"+pn+" 个来源）",srcNames(solidList(sig.proxy)).join("、"));
@@ -3447,7 +3488,9 @@ function scoreHome(sig,t){
   if(nat.same===true) add(5,"原生 IP（注册国与落地国一致）","RDAP + 地理库");
   else if(nat.same===false) add(-10,"广播 / 跨区地址（注册国与落地国不一致）","RDAP + 地理库");
 
-  var cap=capH(t), final=Math.max(0,Math.min(100,Math.min(sc,cap)));
+  var cap=capH(t);
+  if(t.kind==="residential" && rn===0 && edge.lift) cap=Math.min(cap,92);   /* 仅凭家用 PTR 推断的家宽，天花板 92，不给满分 */
+  var final=Math.max(0,Math.min(100,Math.min(sc,cap)));
   var lv = final>=80?"家宽" : final>=60?"较像家宽" : final>=40?"中等" : final>=20?"偏低" : "不像家宽";
   return {score:final,raw:sc,cap:cap,capped:(sc>cap),level:lv,items:items,rn:rn,mn:mn,bn:bn,hn:hn};
 }
@@ -3463,6 +3506,9 @@ function rbShort(label){
   if(/多来源一致确认为移动网络/.test(s)) return "多源移动";
   if(/单一来源标记为住宅网络/.test(s)) return "单源住宅";
   if(/反解名称指向消费级线路/.test(s)) return "消费级 rDNS";
+  if(/商业库标为企业，但本 IP 的家用 PTR/.test(s)) return "企业库+家用PTR";
+  if(/本 IP 的反向域名为消费级家用命名/.test(s)) return "家用 PTR";
+  if(/没有住宅属性标记，但本 IP 的家用 PTR/.test(s)) return "无属性+PTR";
   if(/数据源取到率/.test(s)) return "取到率";
   if(/注册库有登记主体名称/.test(s)) return "注册主体";
   if(/原生 IP/.test(s)) return "原生 IP";
@@ -5267,7 +5313,8 @@ vidBoot();
   try{ idle.loop=true; }catch(e){}
   play(idle);
 
-  /* fly 预缓冲：聚焦输入框、首次触摸、待机 2.4s 后各静默 load 一次，点「检测」时秒出帧 */
+  /* fly 预缓冲：初始 preload="none"，只有用户真的碰了搜索框（聚焦 / 点击 / 输入）才静默 load，
+     手机首次打开不会和待机片抢带宽；输入到一半就已预好，点「检测」时照样秒出帧。 */
   var warmed=false;
   function warm(){
     if(warmed) return; warmed=true;
@@ -5277,14 +5324,12 @@ vidBoot();
   if(hipEl){
     hipEl.addEventListener("focus", warm, {passive:true});
     hipEl.addEventListener("pointerdown", warm, {passive:true});
+    hipEl.addEventListener("input", warm, {passive:true});
     hipEl.addEventListener("focus", idlePlay, {passive:true});
     hipEl.addEventListener("pointerdown", idlePlay, {passive:true});
   }
   var vSearchBox=document.getElementById("vSearch");
   if(vSearchBox) vSearchBox.addEventListener("pointerdown", idlePlay, {passive:true});
-  try{ document.addEventListener("pointerdown", warm, {once:true, passive:true, capture:true}); }catch(e){ document.addEventListener("pointerdown", warm, true); }
-  try{ document.addEventListener("touchstart", warm, {once:true, passive:true, capture:true}); }catch(e){}
-  setTimeout(warm, 2400);
 
   /* 硬规则：飞行未播完（ended）绝不转场；仅播放/解码真的失败（没有片子可等）才放行 */
   fly.addEventListener("ended", function(){ J.flyDone=true; try{ fly.pause(); }catch(e){} home.classList.add("vhold"); tryGo(); });
@@ -6169,7 +6214,7 @@ var RP_BRANDS={
     var nR=distinctSrc(sig.residential),nH=distinctSrc(sig.hosting),nP=distinctSrc(sig.proxy);
     var sup=t.sup.length,opp=t.opp.length;
     box.innerHTML='<div class="rp-attrline"><span class="rp-pill '+ttone+'">'+esc(typeWord(t))+'</span>'
-      +'<span class="rp-pill info">'+esc(L(t.conf,({"多源一致":"Sources agree","单一来源":"Single source","无数据":"No data","仅名称关键词，需商业库复核":"Name keywords only"})[t.conf]||t.conf))+'</span>'
+      +'<span class="rp-pill info">'+esc(L(t.conf,({"多源一致":"Sources agree","单一来源":"Single source","无数据":"No data","仅名称关键词，需商业库复核":"Name keywords only","家用 PTR 推断（无代理 / 机房信号）":"Home PTR only (no proxy/hosting)"})[t.conf]||t.conf))+'</span>'
       +'<span class="rp-pill '+(nat.ok===true?"ok":(nat.ok===false?"warn":"info"))+'">'+esc(nat.short)+'</span></div>'
       +'<div class="rp-cells">'
       +cell(L("网络类型","Network type"),typeWord(t),ttone)

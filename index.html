@@ -2145,10 +2145,10 @@ html[data-lang="zh"] .t-en,html:not([data-lang]) .t-en{display:none!important}
   #results .rp-cv.mono{font-size:13px}
 }
 
-/* 页面背景：3% 级微噪点纹理（极轻，只在报告页） */
-body.results #results::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:160px 160px}
+/* 页面背景：3% 级微噪点纹理（叠在已有 #bg 颗粒层上，只让报告页出现） */
+body.results #bg .grain::after{content:"";position:absolute;inset:0;opacity:.12;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:180px 180px}
 </style>
 
 </head>

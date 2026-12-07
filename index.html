@@ -1396,6 +1396,9 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){
   #home.v2 .vstage{transition:none}
   #home.v2 .vping{animation:none}
+  #home.v2 .vveil.flash{animation:none}
+  #results.go.deep{transition:none!important}
+  #results .card.rise,.card.rise{transition:none!important}
 }
 </style>
 
@@ -4519,8 +4522,8 @@ vidBoot();
     var W=fly.clientWidth||0, H=fly.clientHeight||0;
     if(!W||!H) return;
     var s=Math.max(W/vw,H/vh), sw=vw*s;
-    if(sw<=W+2) return;                         /* 宽屏没有横向裁切，保持 CSS 取景 */
-    if(W/sw>0.72) return;                       /* 只刮掉一条边：没必要重新取景 */
+    if(sw<=W+2){ try{ fly.style.objectPosition=""; }catch(e){} return; }   /* 宽屏没有横向裁切，保持 CSS 取景 */
+    if(W/sw>0.72){ try{ fly.style.objectPosition=""; }catch(e){} return; } /* 只刮掉一条边：没必要重新取景 */
     var t=0; try{ t=fly.currentTime||0; }catch(e){}
     var k=Math.max(0,Math.min(1,(t-0.3)/0.95)); k=k*k*(3-2*k);   /* smoothstep：起飞那一秒跟着鸟向左跟拍 */
     /* 与待机片同构：从 70% 的枝头取景，顺着起飞平移回画面中心 52%，落地在正中的头部 */

@@ -6018,7 +6018,7 @@ var RP_BRANDS={
     var who=(S.who&&S.who.success!==false)?S.who:null;
     var g=(S.api&&S.api.geo)||{};
     var cName=g.countryName||(who&&who.country)||"—";
-    var cCode=g.country||(who&&who.country_code)||cc||"—";
+    var cCode=ccOf(g.country)||ccOf(who&&who.country_code)||cc||"—";
     var region=g.region||(who&&who.region)||"—";
     var city=g.city||(who&&who.city)||"—";
     var tz=(who&&who.timezone)?(who.timezone.id+" (UTC"+who.timezone.utc+")"):(g.timezone||"—");
@@ -6027,9 +6027,16 @@ var RP_BRANDS={
     var isp=(who&&who.connection&&who.connection.isp)||g.org||(S.ripeas&&S.ripeas.holder)||"—";
     var asn=(who&&who.connection&&who.connection.asn)?("AS"+who.connection.asn):(g.asn||"—");
     var set={},srcs=[];
-    function add(src,code){ if(!code) return; var k=String(code).toUpperCase(); srcs.push(src); set[k]=(set[k]||0)+1; }
+    function ccOf(v){
+      if(v==null) return null;
+      if(typeof v==="string") return v;
+      if(typeof v==="object") return v.code||v.alpha2||v.iso_code||v.alpha_2||v.name||null;
+      return String(v);
+    }
+    function add(src,code){ code=ccOf(code); if(!code||!/^[A-Za-z]{2}$/.test(String(code).trim())) return; var k=String(code).trim().toUpperCase(); srcs.push(src); set[k]=(set[k]||0)+1; }
     add("ipwho.is",who&&who.country_code); add("ipapi.is",S.ipapis&&S.ipapis.country_code);
     add(L("站点后端","site API"),g.country); add("ipregistry",S.ipr&&S.ipr.location&&S.ipr.location.country);
+    add("ip.sb",S.ipsb&&S.ipsb.country);
     var vals=Object.keys(set);
     var same=(srcs.length>0&&vals.length<=1);
     var consist=srcs.length? (same? L(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length+" 个来源一致",(function(n){return n+(n===1?" source agrees":" sources agree");})(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length))

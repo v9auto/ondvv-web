@@ -1778,6 +1778,331 @@ body > oil-logo{display:none!important}
 }
 
 </style>
+<style id="rpCss">
+/* ==================================================================
+   报告页 v6 · 紧凑双盒 IP Dock（合并 Hero / 大白话结果卡 / 提亮石板绿）
+   ================================================================== */
+body.results{background:linear-gradient(162deg,#16291f 0%,#122019 46%,#0f1d17 100%)}
+body.results #bg img{filter:blur(46px) saturate(1.34) brightness(.64)}
+body.results #bg .veil{background:
+  radial-gradient(1100px 720px at 16% -4%,rgba(74,222,168,.20),transparent 68%),
+  radial-gradient(900px 640px at 96% 12%,rgba(56,189,248,.13),transparent 70%),
+  linear-gradient(180deg,rgba(21,44,34,.50),rgba(14,30,23,.78))}
+body.results #bg .grain{opacity:.32}
+
+#results{padding:14px clamp(12px,2vw,30px) 56px}
+#results .rp-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
+#results .rp-card{position:relative;border-radius:16px;padding:12px 14px 13px;min-width:0;overflow:hidden;
+  background:linear-gradient(158deg,rgba(26,45,36,.90),rgba(19,35,28,.88));
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 22px 52px -40px #000,inset 0 1px 0 rgba(255,255,255,.07);
+  -webkit-backdrop-filter:blur(14px) saturate(1.16);backdrop-filter:blur(14px) saturate(1.16)}
+#results .rp-card::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,rgba(110,231,183,.5),rgba(255,255,255,.10) 42%,transparent 80%)}
+#results .rp-hero,#results .rp-avail{grid-column:1/-1}
+#results .rp-col{display:flex;flex-direction:column}
+#results .rp-body{flex:1 1 auto;display:flex;flex-direction:column}
+#results .rp-col{grid-column:span 6}
+
+/* ---------- 合并 Hero ---------- */
+#results .rp-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 14px 13px 17px}
+#results .rp-heroL{min-width:0;position:relative;z-index:1}
+#results .rp-kick{display:flex;align-items:center;gap:7px;font:600 8px/1 var(--mono);letter-spacing:.2em;color:rgba(255,255,255,.42);text-transform:uppercase}
+#results .rp-kick i{width:5px;height:5px;border-radius:50%;background:var(--em);box-shadow:0 0 8px var(--em)}
+#results .rp-kick em{font-style:normal;letter-spacing:.06em;color:rgba(255,255,255,.30);text-transform:none}
+#results .rp-asn{margin-left:auto;font:600 8.5px/1 var(--mono);letter-spacing:.09em;color:rgba(255,255,255,.44);
+  border:1px solid rgba(255,255,255,.11);border-radius:999px;padding:4px 8px;white-space:nowrap}
+#results .rp-asn:empty{display:none}
+#results .rp-iprow{display:flex;align-items:center;gap:9px;margin-top:5px;min-width:0;flex-wrap:wrap}
+#results .rp-flag{font:700 9.5px/1 var(--mono);letter-spacing:.08em;padding:4px 6px;border-radius:5px;
+  background:rgba(255,255,255,.085);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
+#results .rp-ip{font:700 clamp(23px,2.5vw,33px)/1.05 var(--mono);letter-spacing:-.03em;word-break:break-all;
+  background:linear-gradient(94deg,#FFFFFF 0%,#DCFBEC 40%,#A3E635 74%,#38BDF8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+#results .rp-copy{display:inline-flex;align-items:center;gap:5px;font:600 9.5px/1 var(--mono);letter-spacing:.05em;
+  color:rgba(255,255,255,.55);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);
+  border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+#results .rp-copy:hover{color:#04130D;background:#fff;border-color:#fff}
+#results .rp-geo{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:3px;font-size:11.4px;line-height:1.35;color:rgba(255,255,255,.68)}
+#results .rp-geo .sep{color:rgba(255,255,255,.26)}
+#results .rp-vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+#results .rp-verdict{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;font-size:clamp(14px,1.2vw,16.5px);
+  font-weight:800;letter-spacing:-.01em;line-height:1.25;border-radius:9px;border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.04);max-width:100%}
+#results .rp-verdict::before{content:"";width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:currentColor;box-shadow:0 0 10px currentColor}
+#results .rp-verdict.ok{color:#6BF3B8;border-color:rgba(52,211,153,.34);background:rgba(52,211,153,.08)}
+#results .rp-verdict.warn{color:#FFD06E;border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.07)}
+#results .rp-verdict.bad{color:#FF9DAE;border-color:rgba(251,113,133,.34);background:rgba(251,113,133,.08)}
+#results .rp-verdict.info{color:#9BD9FF;border-color:rgba(56,189,248,.30);background:rgba(56,189,248,.07)}
+#results .rp-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+#results .rp-tags .tag{font-size:9.4px;padding:3px 7px;border-radius:6px;font-weight:600}
+#results .rp-sum{margin-top:7px;font-size:10.4px;line-height:1.45;color:rgba(255,255,255,.54);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#results .rp-heroR{position:relative;z-index:1}
+#results .rp-pods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#results .rp-pod{display:grid;grid-template-columns:74px minmax(0,1fr);gap:9px;align-items:center;
+  padding:7px 9px 7px 11px;border-radius:12px;background:rgba(4,14,9,.5);border:1px solid rgba(255,255,255,.09);position:relative;overflow:hidden}
+#results .rp-pod::before{content:"";position:absolute;left:0;top:16%;bottom:16%;width:2.5px;border-radius:3px;background:var(--sc);box-shadow:0 0 10px var(--sc)}
+#results .rp-ring{position:relative;width:74px;height:74px}
+#results .rp-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+#results .rp-rt{fill:none;stroke:rgba(255,255,255,.09);stroke-width:6}
+#results .rp-rf{fill:none;stroke:var(--sc);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sc) 55%,transparent))}
+#results .rp-rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#results .rp-rin b{font:800 23px/1 var(--mono);letter-spacing:-.04em;color:var(--sc)}
+#results .rp-rin span{font:600 6.8px/1 var(--mono);letter-spacing:.04em;color:rgba(255,255,255,.32);margin-top:2px}
+#results .rp-podlab{display:flex;align-items:center;gap:5px;font-size:9.6px;font-weight:600;color:rgba(255,255,255,.56);white-space:nowrap}
+#results .rp-podlab em{font:700 7.4px/1 var(--mono);font-style:normal;border:1px solid var(--sc);color:var(--sc);border-radius:4px;padding:1px 4px}
+#results .rp-podword{font-size:13.5px;font-weight:800;color:var(--sc);line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-podchips{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+#results .rp-podchips i{font:600 8.2px/1 var(--mono);font-style:normal;padding:3px 5px;border-radius:4px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.55);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#results .rp-podchips i b{font-weight:800;color:#FF9DAE;margin-right:3px}
+#results .rp-podchips i.pos b{color:#5BF0B0}
+#results .rp-podchips i.cap b{color:#FFD06E}
+
+/* ---------- AI / 流媒体 双盒 ---------- */
+#results .rp-avail{padding:10px}
+#results .rp-boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#results .rp-box{min-width:0;border-radius:13px;padding:9px 10px 8px;background:rgba(7,19,14,.5);border:1px solid rgba(255,255,255,.085)}
+#results .rp-bh{display:flex;align-items:center;gap:6px;margin:0 2px 7px;min-width:0}
+#results .rp-bdot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;box-shadow:0 0 7px currentColor}
+#results .rp-bh b{font:700 11.5px/1 var(--sans);color:rgba(255,255,255,.95);white-space:nowrap}
+#results .rp-bh .rp-bsub{font-size:8.8px;color:rgba(255,255,255,.32);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-bh em{font-style:normal;margin-left:auto;font:600 8.2px/1 var(--mono);letter-spacing:.05em;color:rgba(255,255,255,.36);white-space:nowrap}
+#results .rp-rack{position:relative}
+#results .rp-rack+.rp-rack{margin-top:9px}
+#results .rp-cards{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:7px;position:relative;z-index:3}
+#results .rp-cell{position:relative;min-width:0;padding-bottom:26px}
+#results .rp-plate{position:relative;height:92px;border-radius:12px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:linear-gradient(166deg,rgba(255,255,255,.055),rgba(7,18,13,.46));border:1px solid rgba(255,255,255,.10);
+  transition:border-color .2s ease,background .2s ease}
+#results .rp-plate::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:radial-gradient(rgba(163,230,53,.09) 1px,transparent 1.3px) 0 0/10px 10px}
+#results .rp-app{position:relative;z-index:1;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  background:var(--a,#1E2A24);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 8px 14px -9px #000}
+#results .rp-app svg{width:21px;height:21px;display:block}
+#results .rp-nm{position:relative;z-index:1;max-width:94%;font-size:11px;font-weight:650;line-height:1.1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:rgba(255,255,255,.92)}
+#results .rp-st{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font:600 9px/1 var(--mono);color:rgba(255,255,255,.5)}
+#results .rp-st i{width:5px;height:5px;border-radius:50%;flex:0 0 5px;background:#4B5A52}
+#results .rp-cell.yes .rp-plate{border-color:rgba(52,211,153,.38);background:linear-gradient(166deg,rgba(52,211,153,.14),rgba(7,18,13,.46) 62%)}
+#results .rp-cell.yes .rp-st{color:#6BF3B8}
+#results .rp-cell.yes .rp-st i{background:#34D399;box-shadow:0 0 7px #34D399}
+#results .rp-cell.yes .rp-app{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(255,255,255,.10),0 0 16px -4px var(--a)}
+#results .rp-cell.mid .rp-plate{border-color:rgba(251,191,36,.24);background:linear-gradient(166deg,rgba(251,191,36,.075),rgba(7,18,13,.46) 62%)}
+#results .rp-cell.mid .rp-app{filter:saturate(.5) opacity(.8)}
+#results .rp-cell.mid .rp-st{color:#E9C477}
+#results .rp-cell.mid .rp-st i{background:#FBBF24;box-shadow:0 0 6px rgba(251,191,36,.7)}
+#results .rp-cell.no .rp-plate{border-color:rgba(255,255,255,.055);background:rgba(6,15,11,.42)}
+#results .rp-cell.no .rp-app{filter:grayscale(.82) opacity(.55);box-shadow:none}
+#results .rp-cell.no .rp-nm{color:rgba(255,255,255,.44)}
+#results .rp-cell.no .rp-st{color:rgba(255,255,255,.26)}
+#results .rp-cell.no .rp-st i{background:#44534B}
+#results .rp-cell.q .rp-plate{border-color:rgba(94,162,255,.18)}
+#results .rp-cell.q .rp-app{filter:saturate(.4) brightness(.82) opacity(.66)}
+#results .rp-cell.q .rp-st{color:#8FB7E8}
+/* 短连线 + 实体小白插头 */
+#results .rp-wire{position:absolute;left:50%;top:92px;width:24px;height:26px;transform:translateX(-50%);z-index:4;pointer-events:none}
+#results .rp-wire svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#results .rp-wire path{fill:none;stroke:#38BDF8;stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linecap:round;
+  filter:drop-shadow(0 0 3px rgba(56,189,248,.65))}
+#results .rp-wire b{position:absolute;left:50%;bottom:-5px;width:11px;height:13px;transform:translateX(-50%);border-radius:2.5px;z-index:5;
+  background:linear-gradient(180deg,#FFFFFF,#E4F9EF);border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 0 8px rgba(125,240,190,.55)}
+#results .rp-wire b::after{content:"";position:absolute;left:50%;bottom:-2px;width:5px;height:2px;transform:translateX(-50%);border-radius:1px;background:#0A1A12}
+#results .rp-cell.mid .rp-wire path{stroke:#E8BE74;stroke-width:1.3;filter:drop-shadow(0 0 2px rgba(251,191,36,.4))}
+#results .rp-cell.mid .rp-wire b{background:linear-gradient(180deg,#FFF6E2,#EFD19B);box-shadow:0 0 6px rgba(251,191,36,.3)}
+#results .rp-cell.no .rp-wire{height:17px}
+#results .rp-cell.no .rp-wire path{stroke:rgba(255,255,255,.20);stroke-width:1.1;filter:none}
+#results .rp-cell.no .rp-wire b{background:linear-gradient(180deg,#EFF4F0,#A6B4AC);border-color:rgba(255,255,255,.45);box-shadow:none;bottom:-2px}
+#results .rp-cell.q .rp-wire path{stroke:#7FA6D8;stroke-width:1.2;filter:none}
+/* 统一底座 */
+html[data-lang="en"] .t-zh{display:none!important}
+html[data-lang="zh"] .t-en,html:not([data-lang]) .t-en{display:none!important}
+#results .rp-lang{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;flex:0 0 auto;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.17);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#results .rp-lang button{border:0;background:transparent;color:rgba(255,255,255,.55);cursor:pointer;
+  font:700 10.5px/1 var(--mono);letter-spacing:.04em;padding:6px 9px;border-radius:999px;font-family:var(--mono);transition:.16s}
+#results .rp-lang button:hover{color:#fff}
+#results .rp-lang button.on{background:rgba(255,255,255,.92);color:#0E1B15}
+@media (max-width:640px){
+  #results .rp-lang{padding:2px}
+  #results .rp-lang button{padding:6px 8px;font-size:10px}
+}
+#results .rp-fill{border-radius:12px;border:1px dashed rgba(255,255,255,.13);background:rgba(255,255,255,.022);
+  padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+#results .rp-fill b{font:700 8px/1 var(--mono);letter-spacing:.15em;color:rgba(255,255,255,.38)}
+#results .rp-fill span{display:flex;align-items:center;gap:5px;font-size:8.6px;line-height:1.25;color:rgba(255,255,255,.46);white-space:nowrap}
+#results .rp-fill i{width:6px;height:6px;border-radius:50%;flex:0 0 6px}
+#results .rp-fill .f-yes{background:#34D399;box-shadow:0 0 6px #34D399}
+#results .rp-fill .f-mid{background:#FBBF24}
+#results .rp-fill .f-no{background:#44534B}
+
+#results .rp-base{position:relative;z-index:1;margin-top:0;border-radius:9px;border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(5,15,10,.86),rgba(10,24,18,.92));overflow:hidden}
+#results .rp-slots{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));height:29px}
+#results .rp-slot{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-right:1px solid rgba(255,255,255,.05)}
+#results .rp-slot:last-child{border-right:0}
+#results .rp-slot::before{content:"";position:absolute;left:50%;top:-1px;width:13px;height:4px;transform:translateX(-50%);
+  border-radius:0 0 2px 2px;background:#0A1712;box-shadow:inset 0 1px 1px #000}
+#results .rp-slot span{max-width:92%;font-size:9.2px;font-weight:600;color:rgba(255,255,255,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-slot em{font:600 6.6px/1 var(--mono);letter-spacing:.11em;color:rgba(255,255,255,.2);font-style:normal}
+#results .rp-slot.yes span{color:rgba(255,255,255,.86)}
+#results .rp-slot.yes em{color:rgba(107,243,184,.66)}
+#results .rp-slot.yes::before{background:#34D399;box-shadow:0 0 6px #34D399}
+#results .rp-slot.mid span{color:rgba(255,255,255,.62)}
+#results .rp-slot.mid em{color:rgba(233,196,119,.55)}
+#results .rp-slot.mid::before{background:#FBBF24;box-shadow:0 0 5px rgba(251,191,36,.6)}
+#results .rp-slot.no{background:rgba(0,0,0,.22)}
+#results .rp-slot.no span{color:rgba(255,255,255,.18)}
+#results .rp-slot.q span{color:rgba(255,255,255,.28)}
+#results .rp-dockbar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid rgba(255,255,255,.07);
+  font:600 8px/1 var(--mono);letter-spacing:.16em;color:rgba(255,255,255,.45)}
+#results .rp-dockbar .rp-led{width:5px;height:5px;border-radius:50%;background:#34D399;box-shadow:0 0 7px #34D399;flex:0 0 5px}
+#results .rp-dockbar em{font-style:normal;letter-spacing:.01em;text-transform:none;font-size:9.4px;color:rgba(255,255,255,.7)}
+#results .rp-count{margin-left:auto;font:700 8.4px/1 var(--mono);letter-spacing:.01em;color:#0E1B15;
+  background:rgba(255,255,255,.92);border-radius:999px;padding:4px 9px;white-space:nowrap}
+
+/* ---------- 四张结果卡 ---------- */
+#results .rp-head{display:flex;align-items:center;gap:7px;margin:0 0 9px;min-width:0}
+#results .rp-hic{font-size:12px;line-height:1}
+#results .rp-head h2{font:700 12.5px/1.2 var(--sans);margin:0;letter-spacing:.01em;color:rgba(255,255,255,.95);white-space:nowrap}
+#results .rp-head .rp-en{margin-left:auto;font:600 7.4px/1 var(--mono);letter-spacing:.15em;color:rgba(255,255,255,.3);text-transform:uppercase;white-space:nowrap}
+#results .rp-body{position:relative}
+#results .rp-loc{display:flex;align-items:center;gap:9px;margin-bottom:8px;min-width:0}
+#results .rp-bigflag{font:700 10px/1 var(--mono);padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.85);flex:0 0 auto}
+#results .rp-locmain{min-width:0;flex:1 1 auto}
+#results .rp-locmain b{display:block;font-size:13.5px;font-weight:750;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-locmain em{display:block;font-style:normal;font-size:10.4px;color:rgba(255,255,255,.52);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-pill{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:600;padding:4px 8px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:rgba(255,255,255,.7);white-space:nowrap}
+#results .rp-pill.ok{color:#6BF3B8;border-color:rgba(52,211,153,.34);background:rgba(52,211,153,.08)}
+#results .rp-pill.warn{color:#FFD06E;border-color:rgba(251,191,36,.30);background:rgba(251,191,36,.07)}
+#results .rp-pill.bad{color:#FF9DAE;border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+#results .rp-pill.info{color:#9BD9FF;border-color:rgba(56,189,248,.26);background:rgba(56,189,248,.06)}
+#results .rp-kv{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#results .rp-kv>div{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:8px;
+  background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.06);min-width:0}
+#results .rp-kv span{font-size:9.1px;color:rgba(255,255,255,.38);flex:0 0 auto;white-space:nowrap}
+#results .rp-kv b{font-size:10.2px;font-weight:600;color:rgba(255,255,255,.86);margin-left:auto;text-align:right;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#results .rp-src{margin-top:7px;padding-top:0;font-size:9.2px;line-height:1.45;color:rgba(255,255,255,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-src a{color:#7DD3FC}
+#results .rp-attrline{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+#results .rp-mix{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+#results .rp-mix i{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:9.4px;padding:3px 7px;border-radius:6px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.5)}
+#results .rp-mix i b{font:700 10.2px/1 var(--mono);color:rgba(255,255,255,.85)}
+#results .rp-mix i.ok b{color:#5BF0B0}
+#results .rp-mix i.warn b{color:#FFD06E}
+#results .rp-mix i.bad b{color:#FF8FA3}
+#results .rp-line{display:flex;gap:7px;padding:5px 0;border-top:1px dashed rgba(255,255,255,.07);font-size:10.1px;line-height:1.45;color:rgba(255,255,255,.6);min-width:0}
+#results .rp-line b{font-weight:600;color:rgba(255,255,255,.82);flex:0 0 auto}
+#results .rp-line span{min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#results .rp-rows{display:flex;flex-direction:column}
+#results .rp-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px dashed rgba(255,255,255,.065);min-width:0}
+#results .rp-row:first-child{border-top:0;padding-top:1px}
+#results .rp-row .k{flex:0 0 88px;font-size:9.7px;color:rgba(255,255,255,.42);white-space:nowrap}
+#results .rp-row .v{margin-left:auto;min-width:0;text-align:right;font-size:10.4px;font-weight:650;color:rgba(255,255,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-row .v.mono{font-family:var(--mono);font-size:9.8px;letter-spacing:-.01em;font-weight:600}
+#results .rp-row .v.ok,#results .rp-row .v.warn,#results .rp-row .v.bad{font-size:9.5px;line-height:1.35;padding:2px 7px;border-radius:5px}
+#results .rp-row .v.ok{color:#6BF3B8;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.30)}
+#results .rp-row .v.warn{color:#FFD06E;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.28)}
+#results .rp-row .v.bad{color:#FF9DAE;background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.30)}
+#results .rp-row .v.muted{color:rgba(255,255,255,.52);font-weight:600}
+#results #self-wrap .rp-selfhead{font:600 8.4px/1.2 var(--mono)!important;letter-spacing:.14em!important;text-transform:uppercase;color:rgba(255,255,255,.38)!important;margin:8px 0 1px!important;padding-top:7px;border-top:1px solid rgba(255,255,255,.07)}
+#results #self-wrap .rp-selfhead span{font-weight:500;letter-spacing:.02em;text-transform:none;color:rgba(255,255,255,.26);margin-left:6px}
+#results #self-wrap .rp-row .k{flex:0 0 72px}
+#results .rp-flags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#results .rp-fchip{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:600;padding:4px 8px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:rgba(255,255,255,.66);white-space:nowrap}
+#results .rp-fchip.ok{color:#6BF3B8;border-color:rgba(52,211,153,.32);background:rgba(52,211,153,.08)}
+#results .rp-fchip.warn{color:#FFD06E;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.07)}
+#results .rp-fchip.bad{color:#FF9DAE;border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+#results .rp-fchip.info{color:rgba(255,255,255,.55)}
+#results .rp-riskrow{display:grid;grid-template-columns:88px 46px minmax(0,1fr);gap:8px;align-items:center;
+  padding:4px 0;border-top:1px dashed rgba(255,255,255,.07);font-size:9.5px;min-width:0}
+#results .rp-riskrow b{font-weight:600;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-rbar{height:4px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+#results .rp-rbar i{display:block;height:100%;border-radius:99px;background:#34D399}
+#results .rp-riskrow span{color:rgba(255,255,255,.44);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-bl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#results .rp-bl .badge{font-size:8.4px;padding:2px 6px}
+#results .rp-rt{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#results .rp-rt>div{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.06);min-width:0}
+#results .rp-rt span{display:block;font-size:9px;color:rgba(255,255,255,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-rt b{display:block;margin-top:2px;font-size:10.2px;font-weight:600;color:rgba(255,255,255,.87);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-rt b.ok{color:#6BF3B8}
+#results .rp-rt b.warn{color:#FFD06E}
+#results .rp-rt b.bad{color:#FF9DAE}
+#results #self-wrap{margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.07);display:grid;gap:3px}
+#results #self-wrap>div:first-child{font:600 8.4px/1.2 var(--mono)!important;letter-spacing:.14em!important;text-transform:uppercase;color:rgba(255,255,255,.36)!important;margin:0 0 1px!important}
+#results #self-wrap>div:first-child span{font-weight:500;letter-spacing:.02em;text-transform:none;color:rgba(255,255,255,.26);margin-left:6px}
+#results #self-wrap .rp-stl{display:flex;align-items:center;gap:6px;font-size:9.4px;line-height:1.3;color:rgba(255,255,255,.45);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results #self-wrap .rp-stl>b{font-weight:600;color:rgba(255,255,255,.72);flex:0 0 auto}
+#results #self-wrap .rp-stl .badge{font-size:7.8px;padding:1px 5px;flex:0 0 auto}
+#results #self-wrap .rp-stl .mono{color:rgba(255,255,255,.6);font-size:9.2px}
+
+/* 评分口径面板沿用 */
+#results .rb-method{margin-top:10px}
+
+@media (max-width:1180px){
+  #results .rp-hero{grid-template-columns:minmax(0,1fr);gap:10px}
+  #results .rp-heroR{width:100%}
+  #results .rp-pods{grid-template-columns:1fr 1fr}
+}
+@media (max-width:980px){
+  #results .rp-col{grid-column:1/-1}
+  #results .rp-boxes{grid-template-columns:1fr;gap:8px}
+}
+@media (max-width:720px){
+  #results .rp-fill{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;padding:6px 8px}
+  #results .rp-fill b{display:none}
+  #results .rp-fill span{font-size:8px}
+  #results .rp-podchips{display:none}
+  #results .rp-pod{grid-template-columns:56px minmax(0,1fr)}
+  #results .rp-ring{width:56px;height:56px}
+  #results .rp-rin b{font-size:17px}
+}
+@media (max-width:720px){
+  #results{padding:10px 10px 44px}
+  #results .rp-card{border-radius:14px;padding:10px 11px 11px}
+  #results .rp-hero{padding:11px 11px 12px}
+  #results .rp-ip{font-size:25px}
+  #results .rp-pods{gap:6px}
+  #results .rp-pod{grid-template-columns:60px minmax(0,1fr);gap:7px;padding:6px 7px 6px 9px}
+  #results .rp-ring{width:60px;height:60px}
+  #results .rp-rin b{font-size:19px}
+  #results .rp-podword{font-size:12px}
+  #results .rp-podchips i{font-size:7.6px;padding:2px 4px}
+  #results .rp-tags .tag{font-size:8.6px;padding:3px 6px}
+  #results .rp-plate{height:84px;border-radius:10px;gap:3px}
+  #results .rp-app{width:30px;height:30px;border-radius:8px}
+  #results .rp-app svg{width:19px;height:19px}
+  #results .rp-nm{font-size:9.8px}
+  #results .rp-st{font-size:8.2px}
+  #results .rp-cell{padding-bottom:24px}
+  #results .rp-wire{top:84px;height:24px}
+  #results .rp-cards{gap:5px}
+  #results .rp-slot span{font-size:8.2px}
+  #results .rp-slot em{font-size:5.8px}
+  #results .rp-dockbar{font-size:7.2px;padding:5px 7px}
+  #results .rp-dockbar em{font-size:8.4px}
+  #results .rp-count{font-size:7.6px;padding:3px 7px}
+  #results .rp-bh .rp-bsub{display:none}
+  #results .rp-kv{grid-template-columns:1fr}
+  #results .rp-rt{grid-template-columns:1fr}
+  #results .rp-riskrow{grid-template-columns:78px 40px minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  #results .rp-wire path{filter:none}
+}
+</style>
+
 </head>
 <body>
 
@@ -1825,136 +2150,183 @@ body > oil-logo{display:none!important}
 <div id="bg" aria-hidden="true"><img src="assets/parrot-poster.webp" alt=""><div class="veil"></div><div class="grain"></div></div>
 <div id="results" class="under">
 <div class="topbar">
-  <div class="brand"><span class="logo"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span>IP 体检</span><small>ONDVV</small></div>
+  <div class="brand"><span class="logo"><svg class="ico lg" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><span class="t-zh">IP 体检</span><span class="t-en">IP Check</span></span><small>ONDVV</small></div>
   <div class="search">
     <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="ip" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="再查一个 IP，例如 1.1.1.1">
-    <button class="go" id="go">检测</button>
+    <button class="go" id="go"><span class="t-zh">检测</span><span class="t-en">Check</span></button>
   </div>
-  <button class="pill" id="me"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>检测本机出口</button>
-  <button class="pill" id="back"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回首页</button>
+  <div class="rp-lang" id="langTap" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" class="on">中</button><button type="button" data-lang="en">EN</button></div>
+  <button class="pill" id="me"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span class="t-zh">检测本机出口</span><span class="t-en">Check my IP</span></button>
+  <button class="pill" id="back"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="t-zh">返回首页</span><span class="t-en">Back</span></button>
 </div>
 
 <div id="status" class="status hide"></div>
 
-<div class="rb-bento">
-  <section class="rb-card rb-hero card hide" id="sec-verdict" style="--a:var(--em)">
-    <div class="rb-heroL">
-      <div class="rb-kicker"><i></i>CORE VERDICT <em>核心结论</em></div>
-      <div class="rb-iprow">
-        <span class="rb-flag" id="v-flag"></span>
-        <span class="rb-ip" id="v-ip">—</span>
-        <button class="rb-copy" id="v-copy"><svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+<div class="rp-grid">
+  <section class="rp-card rp-hero hide" id="sec-verdict">
+    <div class="rp-heroL">
+      <div class="rp-kick"><i></i>CORE VERDICT <em><span class="t-zh">核心结论</span><span class="t-en">Summary</span></em><span class="rp-asn" id="v-asn"></span></div>
+      <div class="rp-iprow">
+        <span class="rp-flag" id="v-flag"></span>
+        <span class="rp-ip" id="v-ip">—</span>
+        <button class="rp-copy" id="v-copy"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="t-zh">复制</span><span class="t-en">Copy</span></button>
       </div>
-      <div class="rb-geo" id="v-geo"></div>
-      <div class="rb-verdict info" id="v-head">—</div>
-      <div class="rb-tags" id="v-badges"></div>
-      <div class="rb-reason" id="v-sum"></div>
-      <div class="rb-axisrow">
-        <span class="rb-lab">RISK SIGNAL</span>
-        <div class="axis" id="v-axis"></div>
-        <span id="v-riskword"></span>
+      <div class="rp-geo" id="v-geo"></div>
+      <div class="rp-vrow">
+        <div class="rp-verdict info" id="v-head">—</div>
+        <div class="rp-tags" id="v-badges"></div>
       </div>
+      <div class="rp-sum" id="v-sum"></div>
     </div>
-    <div class="rb-heroR">
-      <div class="rb-gauges" id="scoregrid"></div>
+    <div class="rp-heroR"><div class="rp-pods" id="scoregrid"></div></div>
+  </section>
+
+  <section class="rp-card rp-avail hide" id="sec-avail">
+    <div class="rp-boxes">
+      <div class="rp-box" id="box-ai"></div>
+      <div class="rp-box" id="box-stream"></div>
     </div>
   </section>
 
-  <section class="rb-card rb-avail card hide" id="sec-avail" style="--a:var(--lime)">
-    <div class="rb-head">
-      <h2>AI 与流媒体</h2>
-      <span class="rb-legend"><i class="yes"></i>可用<i class="mid"></i>基本可用<i class="no"></i>不可用</span>
-      <span class="rb-en">Connectivity · IP Dock</span>
-    </div>
-    <div id="ai-rows"></div>
-    <div id="stream-rows"></div>
+  <section class="rp-card rp-col hide" id="sec-geo2">
+    <div class="rp-head"><span class="rp-hic">📍</span><h2><span class="t-zh">归属与运营商</span><span class="t-en">Location &amp; ISP</span></h2><span class="rp-en">Location &amp; ISP</span></div>
+    <div class="rp-body" id="c-place"></div>
   </section>
 
-  <section class="rb-card rb-net card hide" id="sec-net" style="--a:var(--sky)">
-    <div class="rb-head"><h2>网络身份</h2><span class="rb-en">Identity</span></div>
-    <div class="rb-cells" id="v-facts"></div>
+  <section class="rp-card rp-col hide" id="sec-type2">
+    <div class="rp-head"><span class="rp-hic">🏠</span><h2><span class="t-zh">网络属性与原生度</span><span class="t-en">Network type</span></h2><span class="rp-en">Network type</span></div>
+    <div class="rp-body" id="c-attr"></div>
+  </section>
+
+  <section class="rp-card rp-col hide" id="sec-risk2">
+    <div class="rp-head"><span class="rp-hic">🛡️</span><h2><span class="t-zh">风险与黑名单</span><span class="t-en">Risk &amp; blacklists</span></h2><span class="rp-en">Risk &amp; blacklists</span></div>
+    <div class="rp-body" id="c-risk"></div>
+  </section>
+
+  <section class="rp-card rp-col hide" id="sec-route">
+    <div class="rp-head"><span class="rp-hic">🔌</span><h2><span class="t-zh">路由与域名解析</span><span class="t-en">Route &amp; DNS</span></h2><span class="rp-en">Route &amp; DNS</span></div>
+    <div class="rp-body" id="c-route"></div>
     <div id="self-wrap"></div>
-  </section>
-
-  <section class="rb-card rb-type card hide" id="sec-type" style="--a:var(--sky)">
-    <div class="rb-head"><h2>网络属性判定</h2><span class="rb-en">Network type</span></div>
-    <p class="rb-sub" id="type-lead"></p>
-    <div class="rb-bars" id="type-bars"></div>
-    <div id="type-mix"></div>
-    <div class="rb-tw"><table><thead><tr><th style="width:16%">指向</th><th style="width:34%">依据</th><th>来源</th><th style="width:64px">等级</th></tr></thead><tbody id="type-rows"></tbody></table></div>
-  </section>
-
-  <section class="rb-card rb-risk card hide" id="sec-risk" style="--a:var(--rose)">
-    <div class="rb-head"><h2>风险与黑名单</h2><span class="rb-en">Purity &amp; risk</span></div>
-    <div class="rb-flags" id="risk-flags"></div>
-    <div id="risk-note"></div>
-    <div class="rb-tw"><table><thead><tr><th>来源</th><th style="width:104px">分数</th><th>说法</th><th style="width:64px">等级</th></tr></thead><tbody id="risk-rows"></tbody></table></div>
-    <div class="rb-blk" id="bl-rows"></div>
-  </section>
-
-  <section class="rb-card rb-facts card hide" id="sec-fact" style="--a:var(--amber)">
-    <div class="rb-head"><h2>注册 · 路由 · 反解</h2><span class="rb-en">RDAP · BGP · DNS</span></div>
-    <div class="rb-grp"><div class="rb-gt">RDAP 注册 <span class="grade A">A 一手</span></div><div class="rb-cells" id="f-rdap"></div></div>
-    <div class="rb-grp"><div class="rb-gt">BGP 与 RPKI <span class="grade A">A 一手</span></div><div class="rb-cells" id="f-bgp"></div></div>
-    <div class="rb-grp"><div class="rb-gt">rDNS 反解 <span class="grade A">A 一手</span></div><div class="rb-cells" id="f-ptr"></div></div>
-  </section>
-
-  <section class="rb-card rb-geo card hide" id="sec-geo" style="--a:var(--teal)">
-    <div class="rb-head"><h2>地理 · 运营商 · 自报类型</h2><span class="rb-en">Geo · ASN · PeeringDB</span></div>
-    <div class="rb-grp"><div class="rb-gt">地理与运营商 <span class="grade B">B 多源</span></div><div class="rb-cells" id="f-geo"></div></div>
-    <div class="rb-grp"><div class="rb-gt">PeeringDB 自报 <span class="grade B">B 自报</span></div><div class="rb-cells" id="f-pdb"></div></div>
-    <div class="rb-grp"><div class="rb-gt">来源一致性 <span class="grade B">B 多源</span></div><div class="rb-cells" id="f-consist"></div></div>
   </section>
 </div>
 
 <details class="rb-method" id="sec-method">
-  <summary><span class="rb-mico"></span><b>评分口径 · 证据等级 · 已知局限</b><span class="rb-msum">纯净度与家宽评分的加减分规则、A–D 证据分级、误报与局限</span><i class="rb-chev">›</i></summary>
+  <summary><span class="rb-mico"></span><b><span class="t-zh">评分口径 · 证据等级 · 已知局限</span><span class="t-en">Scoring · Evidence grades · Limits</span></b><span class="rb-msum"><span class="t-zh">纯净度与家宽评分的加减分规则、AI 与流媒体的分平台门槛、A–D 证据分级、误报与局限</span><span class="t-en">How purity and home scores are built, per-platform AI/streaming thresholds, A–D evidence grades, and known limits</span></span><i class="rb-chev">›</i></summary>
   <div class="rb-mbody">
-    <div class="methgrid">
-      <div>
-        <div class="dotlab" style="margin-bottom:4px">纯净度风险评分怎么算</div>
-        <ul class="tight">
-          <li>基础分 58，按证据加减：加分项（未被黑名单命中 +6、无滥用举报 +4、各来源风险分为 0 +4、RPKI 有效 +3、多源一致确认住宅 +5、rDNS 指向消费级线路 +3、数据源取到率 ≥80% +3、注册归属与 ASN 一致 +2），扣分项（Tor −55、住宅代理 −45、多源代理 −30 / 单源 −15、多源 VPN −25 / 单源 −12、黑名单每条 −15（上限 −45）、滥用置信度 −30/−18/−8、风险分 −30/−15/−6、GreyNoise 恶意 −15、机房属性 −10、代理判定分歧 −8）。</li>
-          <li>再加一道结构性上限：Tor 最高 12、住宅代理 25、代理 30、VPN 35、机房 / 托管 60、企业 78、属性未知 82、移动 95、家宽不限。上限生效时会在评分仪表旁标「触顶」。</li>
-          <li>分档：≥85 极度纯净（A）、70–84 纯净（B）、50–69 一般（C）、25–49 高风险（D）、&larr;25 极高风险（F）。</li>
-        </ul>
+    <div class="t-zh">
+      <div class="methgrid">
+        <div>
+          <div class="dotlab" style="margin-bottom:4px">纯净度风险评分怎么算</div>
+          <ul class="tight">
+            <li>基础分 64，按证据加减：加分项（未被黑名单命中 +6、无滥用举报 +4、各来源风险分为 0 +4、RPKI 有效 +3、多源一致确认住宅 +5、rDNS 指向消费级线路 +3、数据源取到率 ≥80% +3、注册归属与 ASN 一致 +2、原生 IP（注册国与落地国一致）+4），扣分项（Tor −55、住宅代理 −45、多源代理 −30 / 单源 −15、多源 VPN −25 / 单源 −12、黑名单每条 −15（上限 −45）、滥用置信度 −30/−18/−8、风险分 −30/−15/−6、GreyNoise 恶意 −15、机房属性 −10、代理判定分歧 −8、广播 / 跨区地址 −8）。</li>
+            <li>再加一道结构性上限：Tor 最高 12、住宅代理 25、多源代理 30、VPN 35、机房 / 托管 76、企业 78、属性未知 82、移动 95、家宽不限；只有 1 个来源标代理、其余 ≥2 个风控源未标且无黑名单 / 高危分时，上限放宽到 62。上限生效时会在评分环旁标「触顶」。</li>
+            <li>分档：≥85 极度纯净（A）、70–84 纯净（B）、50–69 一般（C）、25–49 高风险（D）、&lt;25 极高风险（F）。</li>
+          </ul>
+        </div>
+        <div>
+          <div class="dotlab" style="margin-bottom:4px">家宽认定评分怎么算</div>
+          <ul class="tight">
+            <li>基础分来自属性判定：多源一致确认住宅 55、单一来源 38、移动网络 42、企业 / 机构 14、机房 / 托管 4、无属性数据 12。</li>
+            <li>再加证据：PeeringDB 自报 Cable/DSL/ISP +15、商用库自称 Residential/ISP +10、连接类型 isp +8、ASN 类型 isp +8、使用类型 ISP/住宅 +8、rDNS 指向消费级线路 +10、原生 IP（注册国与落地国一致）+5。</li>
+            <li>扣分：代理 −25、VPN −30、Tor −45、住宅代理 −35、广播 / 跨区地址（注册国与落地国不一致）−10；上限同纯净度（机房最高 15、企业 45、属性未知 45）。</li>
+            <li>分档：≥80 家宽、60–79 较像家宽、40–59 中等、20–39 偏低、&lt;20 不像家宽。</li>
+          </ul>
+        </div>
       </div>
-      <div>
-        <div class="dotlab" style="margin-bottom:4px">家宽认定评分怎么算</div>
-        <ul class="tight">
-          <li>基础分来自属性判定：多源一致确认住宅 55、单一来源 38、移动网络 42、企业 / 机构 14、机房 / 托管 4、无属性数据 12。</li>
-          <li>再加证据：PeeringDB 自报 Cable/DSL/ISP +15、商用库自称 Residential/ISP +10、连接类型 isp +8、ASN 类型 isp +8、使用类型 ISP/住宅 +8、rDNS 指向消费级线路 +10。</li>
-          <li>扣分：代理 −25、VPN −30、Tor −45、住宅代理 −35；上限同纯净度的结构性上限（机房最高 15、企业 45、属性未知 45）。</li>
-          <li>分档：≥80 家宽、60–79 较像家宽、40–59 中等、20–39 偏低、&lt;20 不像家宽。属性结论字（家宽 / 机房 / 代理 / VPN / Tor / 住宅代理）另按来源投票给一个词，并写明几条支持几条反对。</li>
-        </ul>
-      </div>
-    </div>
-    <table>
-      <thead><tr><th style="width:76px">等级</th><th>含义</th></tr></thead>
-      <tbody>
-        <tr><td><span class="grade A">A 一手</span></td><td class="dim">注册机构（RDAP）、BGP 路由宣告与 RPKI（RIPEstat）、DNS 反解、各服务的官方支持国家名单。可核对，但只说明事实，不等于「干净」。</td></tr>
-        <tr><td><span class="grade B">B 多源</span></td><td class="dim">多家地理 / 网络类型库结论一致，或运营方在 PeeringDB 的自报分类。可作为属性判断依据，冲突时保留分歧。</td></tr>
-        <tr><td><span class="grade C">C 单一</span></td><td class="dim">单一来源的布尔标记或风险分、口径不透明的评分、名称关键词等启发式推断。只作参考，不单独下结论。</td></tr>
-        <tr><td><span class="grade D">D 自查</span></td><td class="dim">无法在浏览器或服务端稳定取得（需密钥或只支持 DNS），本页不代为查询，可到各官方工具自查。</td></tr>
-      </tbody>
-    </table>
-    <details style="margin-top:8px"><summary>已知局限</summary>
+      <div class="dotlab" style="margin:12px 0 4px">AI 与流媒体：每家平台的门槛不一样</div>
       <ul class="tight">
-        <li>所有风险分与黑名单都只是数据库记录，反映历史举报与探测，不包含延迟、丢包、带宽等线路质量，也测不到「此刻是否真的能播放」。</li>
-        <li>代理 / VPN / 机房标记存在误报：注重隐私的普通用户也会被标为匿名；未以可关联名称注册子网的 VPN 提供商可能只被标为托管。</li>
-        <li>GeoIP 的城市级结果天然不精确，位置常常靠近人口中心；国家与时区通常比城市可靠。</li>
-        <li>Anycast 与 BGP 宣告可以让同一 IP 在不同地点被访问，单一数据库的国家 / 城市只是特定来源在特定时间的判断。</li>
-        <li>评分是对已取得证据的折算，不是实测结果：数据源缺失时分会更保守，仪表旁的加减分标签只列主要项。</li>
+        <li><b>最严 · ChatGPT / Claude</b>：家宽认定 ≥65 且 纯净度 ≥65 且 非机房，才「可用」；家宽 40–64 或商宽为「基本可用」；纯机房哪怕再干净也「不可用」。</li>
+        <li><b>中严 · Midjourney / Grok</b>：家宽 ≥50 且 纯净 ≥60 → 可用；干净机房（纯净 ≥65 且无代理）或低风险商宽 → 基本可用。</li>
+        <li><b>较宽 · Gemini / Perplexity / Copilot</b>：纯净 ≥70 且非强代理 → 可用；纯净 ≥50 的干净机房 / 商宽 → 基本可用。</li>
+        <li><b>最严 · Netflix / Hulu / TikTok</b>：纯净 ≥72 且 家宽 ≥55 → 可用；纯净 55–71 → 基本可用；有代理 / VPN / 黑名单 → 不可用。</li>
+        <li><b>中高 · Disney+ / Max</b>：纯净 ≥70 且 家宽 ≥45 → 可用；纯净 55–69 → 基本可用。</li>
+        <li><b>中等 · Prime Video</b>：纯净 ≥65 且无代理 → 可用；纯净 48–64 → 基本可用。</li>
+        <li><b>最宽 · YouTube Premium / Spotify</b>：纯净 ≥60 且无强代理 → 可用（干净机房 VPS 也可以）；纯净 40–59 → 基本可用。</li>
       </ul>
-    </details>
+      <table>
+        <thead><tr><th style="width:76px">等级</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><span class="grade A">A 一手</span></td><td class="dim">注册机构（RDAP）、BGP 路由宣告与 RPKI、DNS 反解、各服务的官方支持国家名单。可核对，但只说明事实，不等于「干净」。</td></tr>
+          <tr><td><span class="grade B">B 多源</span></td><td class="dim">多家地理 / 网络类型库结论一致，或运营方在 PeeringDB 的自报分类。可作为属性判断依据，冲突时保留分歧。</td></tr>
+          <tr><td><span class="grade C">C 单一</span></td><td class="dim">单一来源的布尔标记或风险分、口径不透明的评分、名称关键词等启发式推断。只作参考，不单独下结论。</td></tr>
+          <tr><td><span class="grade D">D 自查</span></td><td class="dim">无法在浏览器或服务端稳定取得（需密钥或只支持 DNS），本页不代为查询，可到各官方工具自查。</td></tr>
+        </tbody>
+      </table>
+      <details style="margin-top:8px"><summary>已知局限</summary>
+        <ul class="tight">
+          <li>所有风险分与黑名单都只是数据库记录，反映历史举报与探测，不包含延迟、丢包、带宽等线路质量，也测不到「此刻是否真的能播放」。</li>
+          <li>代理 / VPN / 机房标记存在误报：注重隐私的普通用户也会被标为匿名；未以可关联名称注册子网的 VPN 提供商可能只被标为托管。</li>
+          <li>GeoIP 的城市级结果天然不精确，位置常常靠近人口中心；国家与时区通常比城市可靠。</li>
+          <li>Anycast 与 BGP 宣告可以让同一 IP 在不同地点被访问，单一数据库的国家 / 城市只是特定来源在特定时间的判断。</li>
+          <li>评分与平台结论都是对已取得证据的折算，不是实测结果：数据源缺失时会更保守。</li>
+        </ul>
+      </details>
+    </div>
+    <div class="t-en">
+      <div class="methgrid">
+        <div>
+          <div class="dotlab" style="margin-bottom:4px">How the purity score is built</div>
+          <ul class="tight">
+            <li>Starts at 64, then adjusts by evidence. Additions: +6 no proxy/VPN/Tor flag, +6 no blacklist hit, +4 no abuse reports, +4 every risk score is 0, +3 valid RPKI, +5 several sources agree residential, +3 consumer-looking rDNS, +3 source coverage ≥80%, +2 registry name present, +4 native IP (registration and geolocation country match).</li>
+            <li>Deductions: Tor −55, residential proxy −45, multi-source proxy −30 / single −15, multi-source VPN −25 / single −12, each blacklist −15 (max −45), abuse confidence −30/−18/−8, risk score −30/−15/−6, GreyNoise malicious −15, datacenter −10, proxy disagreement −8, broadcast/cross-region −8.</li>
+            <li>Structural caps: Tor 12, residential proxy 25, multi-source proxy 30, VPN 35, datacenter 76, business 78, unknown 82, mobile 95, residential uncapped. When a single source flags proxy, ≥2 other risk sources do not, and there is no blacklist/high-risk score, the cap relaxes to 62. A cap shows as “capped” on the gauge.</li>
+            <li>Bands: ≥85 pristine (A), 70–84 clean (B), 50–69 fair (C), 25–49 high risk (D), &lt;25 critical (F).</li>
+          </ul>
+        </div>
+        <div>
+          <div class="dotlab" style="margin-bottom:4px">How the home score is built</div>
+          <ul class="tight">
+            <li>Base from the type verdict: 55 several sources agree residential, 38 single source, 42 mobile, 14 business, 4 datacenter, 12 no data.</li>
+            <li>Plus: PeeringDB self-reported Cable/DSL/ISP +15, commercial database says Residential/ISP +10, connection type isp +8, ASN type isp +8, usage ISP/residential +8, consumer-looking rDNS +10, native IP +5.</li>
+            <li>Minus: proxy −25, VPN −30, Tor −45, residential proxy −35, broadcast/cross-region −10; same caps as purity (datacenter 15, business 45, unknown 45).</li>
+            <li>Bands: ≥80 residential, 60–79 likely residential, 40–59 moderate, 20–39 low, &lt;20 unlikely residential.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="dotlab" style="margin:12px 0 4px">AI &amp; streaming: every platform has its own threshold</div>
+      <ul class="tight">
+        <li><b>Strictest · ChatGPT / Claude</b>: available only with home ≥65, purity ≥65 and not datacenter; home 40–64 or business is “limited”; pure datacenter is unavailable however clean.</li>
+        <li><b>Mid · Midjourney / Grok</b>: home ≥50 and purity ≥60 → available; clean datacenter (purity ≥65, no proxy) or low-risk business → limited.</li>
+        <li><b>Loose · Gemini / Perplexity / Copilot</b>: purity ≥70 with no strong proxy → available; clean datacenter / business at purity ≥50 → limited.</li>
+        <li><b>Strictest · Netflix / Hulu / TikTok</b>: purity ≥72 and home ≥55 → available; purity 55–71 → limited; any proxy / VPN / blacklist → unavailable.</li>
+        <li><b>Mid-high · Disney+ / Max</b>: purity ≥70 and home ≥45 → available; purity 55–69 → limited.</li>
+        <li><b>Medium · Prime Video</b>: purity ≥65 with no proxy → available; purity 48–64 → limited.</li>
+        <li><b>Widest · YouTube Premium / Spotify</b>: purity ≥60 with no strong proxy → available (a clean VPS works); purity 40–59 → limited.</li>
+      </ul>
+      <table>
+        <thead><tr><th style="width:76px">Grade</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><span class="grade A">A first-hand</span></td><td class="dim">Registry (RDAP), BGP announcement and RPKI, reverse DNS, official country lists. Verifiable, but a fact is not the same as “clean”.</td></tr>
+          <tr><td><span class="grade B">B multi-source</span></td><td class="dim">Several geolocation / network-type databases agree, or the operator's own PeeringDB category. Used as type evidence; disagreements are kept.</td></tr>
+          <tr><td><span class="grade C">C single</span></td><td class="dim">A single boolean flag, an opaque risk score, or a name-keyword heuristic. Reference only; never decisive alone.</td></tr>
+          <tr><td><span class="grade D">D self-check</span></td><td class="dim">Not reliably available in the browser or server (needs a key or DNS-only). The page links to the official tool instead.</td></tr>
+        </tbody>
+      </table>
+      <details style="margin-top:8px"><summary>Known limits</summary>
+        <ul class="tight">
+          <li>Risk scores and blacklists are database records of past reports and probes. They say nothing about latency, packet loss or bandwidth, and cannot test whether a service plays right now.</li>
+          <li>Proxy / VPN / datacenter flags produce false positives: privacy-conscious users can look anonymous, and VPN providers without a linkable subnet may look merely “hosted”.</li>
+          <li>City-level GeoIP is inherently imprecise and often sits near a population centre; country and timezone are usually more reliable.</li>
+          <li>Anycast and BGP announcements can make one IP appear in several places; a single database's country/city is one source at one moment.</li>
+          <li>Scores and per-platform verdicts are conversions of the evidence collected, not speed tests. Missing sources make them more conservative.</li>
+        </ul>
+      </details>
+    </div>
   </div>
 </details>
 
 <footer>
-  <p>检测项与口径整理自各数据源的官方文档：MaxMind GeoIP / Anonymous IP、IPinfo Privacy Detection、IP2Location / IP2Proxy、RIPEstat Data API、PeeringDB API、Spamhaus Blocklists、AbuseIPDB、Scamalytics、IPQualityScore，以及 OpenAI、Anthropic、Google AI Studio 的官方支持地区页面。官方名单会变动，使用前请以各家当前页面为准。</p>
-  <p>本页只查公网 IP，不记录查询历史。结论仅供技术参考，不构成对任何服务可用性的保证。</p>
+  <div class="t-zh">
+    <p>检测项与口径整理自各数据源的官方文档：MaxMind GeoIP / Anonymous IP、IPinfo Privacy Detection、IP2Location / IP2Proxy、RIPEstat Data API、PeeringDB API、Spamhaus Blocklists、AbuseIPDB、Scamalytics、IPQualityScore，以及 OpenAI、Anthropic、Google AI Studio 的官方支持地区页面。官方名单会变动，使用前请以各家当前页面为准。</p>
+    <p>本页只查公网 IP，不记录查询历史。结论仅供技术参考，不构成对任何服务可用性的保证。</p>
+  </div>
+  <div class="t-en">
+    <p>Checks and scoring follow each source's official documentation: MaxMind GeoIP / Anonymous IP, IPinfo Privacy Detection, IP2Location / IP2Proxy, RIPEstat Data API, PeeringDB API, Spamhaus Blocklists, AbuseIPDB, Scamalytics, IPQualityScore, plus the official supported-country pages of OpenAI, Anthropic and Google AI Studio. Lists change; always confirm on the provider's current page.</p>
+    <p>This page looks up public IPs only and keeps no query history. Results are a technical reference, not a guarantee that any service will work.</p>
+  </div>
 </footer>
+
 </div>
 <script>
 "use strict";
@@ -2883,9 +3255,17 @@ function usageType(){
 function asnTypeF(){ var f=iFacts(); if(f&&f.asnType) return String(f.asnType); return null; }
 function proxyTypeF(){ var v=srcF("proxycheck","type")||srcF("proxycheck","proxy_type"); return v?String(v):null; }
 
+function nativeScore(){
+  var reg=(S.api&&S.api.geo&&S.api.geo.country)||(S.rdap&&S.rdap.country)||null;
+  var geo=null;
+  try{ geo=countryCode(); }catch(e){}
+  if(!reg||!geo) return {same:null,reg:reg,geo:geo};
+  var same=String(reg).toUpperCase()===String(geo).toUpperCase();
+  return {same:same,reg:String(reg).toUpperCase(),geo:String(geo).toUpperCase()};
+}
 function capP(t){
   if(t.kind==="tor") return 12; if(t.kind==="resproxy") return 25; if(t.kind==="proxy") return 30;
-  if(t.kind==="vpn") return 35; if(t.kind==="hosting") return 60; if(t.kind==="business") return 78;
+  if(t.kind==="vpn") return 35; if(t.kind==="hosting") return 76; if(t.kind==="business") return 78;
   if(t.kind==="mobile") return 95; if(t.kind==="residential") return 100; return 82;
 }
 function capH(t){
@@ -2898,7 +3278,7 @@ function homeColor(v){ return v>=80?"#34D399":(v>=60?"#A3E635":(v>=40?"#FFC53D":
 
 /* —— 纯净度风险评分：0–100，越高越干净 —— */
 function scorePurity(sig,t,r){
-  var items=[], sc=58;
+  var items=[], sc=64;
   function add(p,label,src){ sc+=p; items.push({p:p,label:label,src:src||""}); }
   var bl=blInfo(), blHits=(bl? (bl.hits||0):null), blNames=((bl&&bl.names)||[]);
   var f=iFacts(), abuse=(f&&f.abuse)?f.abuse:null;
@@ -2941,7 +3321,19 @@ function scorePurity(sig,t,r){
   var pc=proxyConflict(sig);
   if(pc) add(-8,"代理判定存在来源分歧（按更保守一侧）",pc.yes.map(function(x){return x.src;}).join("、")+" 判是 / "+pc.no.map(function(x){return x.src;}).join("、")+" 判否");
 
-  var cap=capP(t), final=Math.max(0,Math.min(100,Math.min(sc,cap)));
+  /* 原生 / 广播权重 */
+  var nat=nativeScore();
+  if(nat.same===true) add(4,"原生 IP（注册国与落地国一致）","RDAP + 地理库");
+  else if(nat.same===false) add(-8,"广播 / 跨区地址（注册国与落地国不一致）","RDAP + 地理库");
+
+  /* 单源代理不再一刀切封顶 30：只有多源一致、住宅代理或 Tor 才封顶 25–35 */
+  var cap=capP(t);
+  if(pn===1 && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length){
+    var okVotes=0, badVotes=0;
+    (sig.proxyVotes||[]).forEach(function(v){ if(v.v) badVotes++; else okVotes++; });
+    if(okVotes>=2 && badVotes<=1 && !(blHits>0) && !(riskMax>=25)) cap=62;
+  }
+  var final=Math.max(0,Math.min(100,Math.min(sc,cap)));
   var lv = final>=85?["极度纯净","A"] : final>=70?["纯净","B"] : final>=50?["一般","C"] : final>=25?["高风险","D"] : ["极高风险","F"];
   return {score:final,raw:sc,cap:cap,capped:(sc>cap),level:lv[0],grade:lv[1],items:items,okN:okN,totN:totN,riskMax:riskMax,riskName:riskName};
 }
@@ -2987,6 +3379,10 @@ function scoreHome(sig,t){
   if(sig.tor.length) add(-45,"检测到 Tor 出口",srcNames(solidList(sig.tor)).join("、"));
   if(sig.residentialProxy.length) add(-35,"被标记为住宅代理（伪家宽）",srcNames(solidList(sig.residentialProxy)).join("、"));
 
+  var nat=nativeScore();
+  if(nat.same===true) add(5,"原生 IP（注册国与落地国一致）","RDAP + 地理库");
+  else if(nat.same===false) add(-10,"广播 / 跨区地址（注册国与落地国不一致）","RDAP + 地理库");
+
   var cap=capH(t), final=Math.max(0,Math.min(100,Math.min(sc,cap)));
   var lv = final>=80?"家宽" : final>=60?"较像家宽" : final>=40?"中等" : final>=20?"偏低" : "不像家宽";
   return {score:final,raw:sc,cap:cap,capped:(sc>cap),level:lv,items:items,rn:rn,mn:mn,bn:bn,hn:hn};
@@ -2994,6 +3390,19 @@ function scoreHome(sig,t){
 
 function rbShort(label){
   var s=String(label||""), m;
+  if(/没有?被任何来源标记代理/.test(s)) return "无代理标记";
+  if(/未被任何黑名单命中/.test(s)) return "无黑名单";
+  if(/无滥用举报记录/.test(s)) return "无滥用";
+  if(/风险分均为 0/.test(s)) return "风险分 0";
+  if(/RPKI/.test(s)) return "RPKI 有效";
+  if(/多来源一致确认为住宅网络/.test(s)) return "多源住宅";
+  if(/多来源一致确认为移动网络/.test(s)) return "多源移动";
+  if(/单一来源标记为住宅网络/.test(s)) return "单源住宅";
+  if(/反解名称指向消费级线路/.test(s)) return "消费级 rDNS";
+  if(/数据源取到率/.test(s)) return "取到率";
+  if(/注册库有登记主体名称/.test(s)) return "注册主体";
+  if(/原生 IP/.test(s)) return "原生 IP";
+  if(/广播 \/ 跨区/.test(s)) return "广播 IP";
   if(/Tor/i.test(s)) return "Tor 出口";
   if(/住宅代理/.test(s)) return "住宅代理";
   if((m=/代理（(\d+) 个/.exec(s))) return "代理 ×"+m[1];
@@ -5206,5 +5615,638 @@ vidBoot();
   window.__vhome=J;
 })();
 </script>
+<script>
+/* ==================================================================
+   报告页 v6：合并 Hero · AI/流媒体双盒判定与 IP Dock · 四张大白话卡
+   （覆盖同名旧渲染函数；旧样式与旧函数保留但不再调用）
+   ================================================================== */
+(function(){
+  var $id=function(i){return document.getElementById(i);};
+
+  /* ---------- 真实品牌图标（Simple Icons / svgl 官方 path，内联） ---------- */
+var RP_BRANDS={
+  openai:{tile:"#10A37F",vb:"0 0 24 24",size:22,body:"<path fill=\"#fff\" d=\"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z\"/>"},
+  claude:{tile:"#D97757",vb:"0 0 24 24",size:23,body:"<path fill=\"#fff\" d=\"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z\"/>"},
+  gemini:{tile:"#FFFFFF",vb:"0 0 24 24",size:23,body:"<defs><linearGradient id=\"rpGemGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4285F4\"/><stop offset=\".38\" stop-color=\"#9B72CB\"/><stop offset=\".7\" stop-color=\"#D96570\"/><stop offset=\"1\" stop-color=\"#F0B24A\"/></linearGradient></defs><path fill=\"url(#rpGemGrad)\" d=\"M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81\"/>"},
+  perplexity:{tile:"#20808D",vb:"0 0 24 24",size:23,body:"<path fill=\"#fff\" d=\"M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z\"/>"},
+  copilot:{tile:"linear-gradient(140deg,#0FA9E6,#B14BF4)",vb:"0 0 24 24",size:23,body:"<path fill=\"#fff\" d=\"M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z\"/>"},
+  grok:{tile:"#0B0B0B",vb:"0 0 24 24",size:21,body:"<path fill=\"#fff\" d=\"M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z\"/>"},
+  midjourney:{tile:"#0B0B0B",vb:"0 0 698 583",size:24,body:"\n<path d=\"M9 573.5C29 573.5 59 531.5 94 525.5C114 525.5 129 567.5 179 573.5C214 573.5 229 531.5 264 531.5C299 531.5 314 573.5 349 573.5C384 573.5 399 531.5 434 531.5C469 531.5 484 573.5 519 573.5C554 573.5 569 531.5 604 531.5C639 531.5 654 573.5 689 573.5\" stroke=\"black\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M77.4 531.7L54.5 487.9L644.5 449.9C598.1 492.1 538.5 526.3 478.2 554.3\" stroke=\"black\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M289.4 79.9004C389.8 110.6 530.2 258.9 578 418.3C551.8 408 532.2 397.5 495.4 406.9C459.8 277.4 396.1 153.7 289.4 79.9004Z\" stroke=\"black\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M102.7 9.00049C231.3 64.0005 407.7 217.1 440.1 421C291.8 361.2 178.9 393.1 100.3 441.6C220.2 289.2 166.4 115.9 102.7 9.00049Z\" stroke=\"black\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n"},
+  netflix:{tile:"#E50914",vb:"0 0 24 24",size:22,body:"<path fill=\"#fff\" d=\"m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z\"/>"},
+  youtube:{tile:"#FFFFFF",vb:"0 0 24 24",size:23,body:"<path fill=\"#FF0000\" d=\"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z\"/>"},
+  disneyplus:{tile:"linear-gradient(150deg,#0B2A8C,#113CCF 55%,#2758E8)",vb:"0 0 534 302",size:28,body:"\n<style type=\"text/css\">\n\t.st0{fill:#01147B;}\n\t.st1{fill:url(#SVGID_1_);}\n</style>\n<g>\n\t<path class=\"st0\" d=\"M241.7,203.4c0.3,0,0.3,0,0.6,0.1c4.6,0.6,9.1,1.4,12.5,3c3.2,1.4,5.1,3.2,6.8,6.4c2.6,4.8,2.8,11.5,0.4,16.6\n\t\tc-1.8,3.8-5.6,7-9.1,8.7c-3.6,1.8-7.2,2.6-11.3,3.1c-7.2,0.8-15-0.7-21.4-3.8c-3.8-1.9-8.5-5.1-10.9-9.2c-1.7-3-1.7-7,0.4-9.9\n\t\tc3.4-4.6,10.6-5.6,16-5.4c4.1,0.2,11.6,1.4,15.5,2.8c1.1,0.4,5.1,2,5.8,2.7c0.5,0.5,0.8,1.2,0.6,1.9c-0.9,2.7-7.6,4.2-9.5,4.5\n\t\tc-5.2,0.8-7.8-1.2-13.7-3.5c-1.5-0.6-3.4-1.2-4.9-1.3c-2.7-0.3-5.9,0.5-6.4,3.4c-0.3,1.5,1.5,2.9,2.8,3.5c3.1,1.4,5.7,1.8,8.8,1.9\n\t\tc9.1,0.1,19.4-1.4,26.9-6.7c1-0.7,2-1.8,2-3.1c0-2.7-4.7-4.4-4.7-4.4c-5-2.1-14.4-3.1-19.1-3.5c-5-0.4-13-1.1-14.9-1.4\n\t\tc-2-0.3-4.1-0.7-5.8-1.4c-1.7-0.8-3.4-2.5-3.9-4.4c-0.9-3.4,0.2-7.6,2.1-10.4c5-7.2,16.7-9.9,25.5-11c8.5-1.1,22.2-1,30.5,3.4\n\t\tc1.3,0.7,1.9,1.3,1.7,2.7c-0.5,2.6-2.5,4.2-4.8,5c-2.5,0.8-7.6,1.1-9.8,1.2c-10,0.6-22.1,0.3-31.7,2.9c-0.7,0.2-2,0.6-2.5,1\n\t\tc-1.5,1.6,2.8,2.1,3.7,2.3c0.3,0.1,0.3,0.1,0.6,0.1L241.7,203.4 M182,158.7c0,0,1.6-2.4,3-4.3c2.5-3.4,7-8.1,10.4-11\n\t\tc1-0.9,2.3-1.9,2.3-1.9s-1.9,0.2-3,0.4c-2.6,0.5-6.3,3-8.2,4.6c-3.1,2.7-6.5,7-5,10.8C181.7,158,182,158.7,182,158.7 M199.3,163.3\n\t\tc4.9-0.3,9.5-1.8,13.8-4.1c4.2-2.3,10.4-6.9,9.7-12.3c-0.2-1.7-1.3-3.1-2.8-3.7c-1.9-0.8-2.8-0.7-5.2,0c-1.7,0.5-2.5,0.8-4.2,1.8\n\t\tc-4.8,2.8-11.7,8.8-15.4,13.6c-0.9,1.1-1.7,2.4-2.4,3.3c-0.4,0.5-0.8,1-0.7,1.2C192.3,163.5,197.4,163.5,199.3,163.3 M186.8,172.5\n\t\tc-0.5,0.5-1,1.8-1.6,2.8c-0.3,0.5-0.8,1.1-1.2,1.4c-1.3,0.9-2.4,1-3.6-0.1c-1.7-1.5-2.7-3.9-2.8-6.2c0-1,0.1-2.1-0.1-3\n\t\tc-0.3-1.4-1.7-2.9-2.5-4.3c-0.9-1.6-1.6-4.4-1.7-6.2c-0.3-5.7,2.7-10.9,6.5-15c3.9-4.2,9-7.6,14.6-10c5.2-2.2,12.9-3.7,18.7-1.7\n\t\tc1.9,0.6,4.5,2.2,5.8,3.9c0.3,0.3,0.5,0.7,0.8,0.9c0.3,0.2,0.9,0.2,1.5,0.3c1.8,0.3,4.5,1.7,5.6,2.6c2.2,1.9,3.4,3.7,3.9,6.3\n\t\tc1.1,5.2-1.9,11-5.3,14.5c-5.9,6-11.7,10.2-19.2,13.2c-3.3,1.3-8.4,2.5-12.2,2.2c-1.2-0.1-2.4-0.4-3.5-0.5\n\t\tc-0.6-0.1-2.7-0.6-2.9-0.7C187.2,172.6,186.9,172.5,186.8,172.5 M193.5,184.1c0.2,0,0.6,0.1,0.9,0.3c2.6,1,3.7,3.4,4.4,6.1\n\t\tc1.5,6.2,2.1,20,2.4,25.4c0.2,4,0.3,8,0.5,12c0.1,3.4,0.4,7.9-0.3,11c-0.3,1.1-1,2.5-2.1,3.1c-1.3,0.8-4.1,0.9-5.7,0.5\n\t\tc-3.9-0.8-5.1-3.3-5.7-7.1c-1.3-9.1-0.7-27,0.1-34.5c0.3-2.5,1.2-10.5,2.5-13.8C190.9,186.1,191.9,183.8,193.5,184.1 M76.2,199.3\n\t\tc0,0-5.7,0.4-9.7,0.8c-5,0.5-14.5,2.2-19.9,4.1c-1.6,0.6-5,2-5.2,3.7c-0.3,1.7,0.8,3.1,2,4.5c0.7,0.8,4.6,4.6,5.7,5.5\n\t\tc4.6,3.9,14,9.8,20.9,12.7c2.4,1,6.3,2.4,6.3,2.4s-0.3-11.2-0.2-22.2C76.1,205,76.2,199.3,76.2,199.3 M181.4,203.7\n\t\tc0.3,3-0.4,8.7-0.6,9.4c-0.2,1.7-1.5,5.7-1.8,6.2c-1.1,2.4-2.1,4.4-3.2,6.4c-1.9,3.4-6.4,8.8-9,11.1c-9.9,8.5-25.2,13.4-38.3,15\n\t\tc-8.9,1.1-19.1,0.9-28.6-0.8c-3.2-0.6-8.1-1.7-8.1-1.7s0,1.9-0.1,3.3c-0.1,0.6-0.5,2.3-0.8,2.8c-0.7,1.4-1.8,2.1-3.4,2.5\n\t\tc-2,0.4-4.1,0.5-5.9-0.3c-3-1.3-4.1-4.1-4.6-7.3c-0.4-2.6-0.9-7.1-0.9-7.1s-2.2-1.1-4.1-2c-5.7-2.8-11.2-6.3-16-9.8\n\t\tc-1.3-1-7-5.7-8.3-6.9c-3.5-3.3-6.7-6.7-9.1-10.9c-1.9-3.3-2.4-6.3-1-9.8c2-4.9,9-8.6,13.8-10.7c3.5-1.6,14.6-5.2,19.1-5.8\n\t\tc2.2-0.3,5.5-0.9,5.7-1c0.1-0.1,0.1-0.1,0.2-0.2c0.1-0.1,0.3-5,0.2-6.8c0-1.8,1.3-13.2,1.7-15.7c0.2-1.3,1.2-6.4,2.2-7.7\n\t\tc0.7-0.9,1.8-0.8,2.8-0.2c5.2,3.3,6.8,14.6,7.2,20.3c0.2,3.5,0.4,8.8,0.4,8.8s6-0.2,9.7-0.1c3.6,0.1,7.6,0.7,11.3,1.2\n\t\tc4.8,0.8,14.1,2.8,19.4,5.5c4.4,2.2,8.5,6,9.9,10c1.2,3.6,1.1,6.2-0.8,9.5c-2.1,3.7-6.1,6.5-10.2,6.7c-1.2,0.1-5.8-0.5-7.2-1.6\n\t\tc-0.5-0.4-0.5-1.2-0.1-1.7c0.1-0.2,2.3-1.3,3.5-2c0.6-0.3,1.2-0.7,1.6-1.2c1-0.9,2-1.9,1.9-3.1c-0.1-1.5-1.8-2.5-3.3-3.1\n\t\tc-7.3-2.9-21.9-5.3-28.9-5.7c-2.8-0.2-6.7-0.3-6.7-0.3l0.8,38.9c0,0,3.2,0.6,5.8,1c1.5,0.2,7.7,0.8,9.3,0.8\n\t\tc12.6,0.3,26.6-0.8,38.1-6.2c5.1-2.4,9.7-5.3,13.2-9.4c4.6-5.3,7.1-12.6,6.4-20.2c-0.7-8.3-6.5-18.1-11.2-24.1\n\t\tc-12.3-15.8-33.4-28.9-52-36.5c-19-7.8-37.7-12.3-57.8-13c-5.2-0.2-16.5,0.1-22.2,1.7c-0.8,0.2-1.6,0.5-2.4,0.7\n\t\tc-0.6,0.1-1.5,0.5-1.8,0.8c-0.1,0.1-0.3,0.3-0.3,0.3s0.4,0.2,0.7,0.3c0.6,0.3,3.2,0.4,4.5,0.7c1.2,0.2,2.4,0.8,2.9,1.7\n\t\tc0.5,0.8,0.5,1.5,0,2.2c-1.3,1.6-6.2,1.3-8.3,1c-2.2-0.4-5-1-5.5-3c-0.6-2.3,0.5-4.5,1.7-6.6c2.4-4.2,5.7-6.3,10.7-7.7\n\t\tc7-1.9,15.9-3.3,22.5-3.5c15-0.6,29.2,2.1,43.8,6.5c8.3,2.5,19.2,6.7,27.2,10.6c5.7,2.8,14.8,7.8,19.8,11.2\n\t\tc1.6,1.1,11,7.9,12.4,9.1c3,2.5,7,6,9.9,8.9c5.6,5.5,12.5,13.9,15.8,20.7c0.8,1.6,1.4,3.2,2.5,5c0.4,0.6,1.9,4.4,2.1,5.5\n\t\tc0.3,1.1,0.6,2.7,0.7,2.8C180.8,199.2,181.5,202.4,181.4,203.7z M370.3,195.1c-7,1.6-25.5,2.5-25.5,2.5l-2.3,7.3\n\t\tc0,0,9.2-0.8,16-0.1c0,0,2.2-0.3,2.4,2.5c0.1,2.5-0.2,5.3-0.2,5.3s-0.1,1.7-2.5,2.1c-2.5,0.4-19.9,1.1-19.9,1.1l-2.8,9.5\n\t\tc0,0-1,2.2,1.3,1.6c2.2-0.6,20.4-4,22.8-3.5c2.5,0.6,5.4,4,4.5,7.1c-1,3.8-19.2,15.4-30.2,14.6c0,0-5.8,0.4-10.7-7.5\n\t\tc-4.6-7.5,1.7-21.7,1.7-21.7s-2.9-6.6-0.8-8.9c0,0,1.2-1.1,4.9-1.4l4.5-9.2c0,0-5.1,0.3-8.1-3.4c-2.8-3.5-3-5.2-0.9-6.1\n\t\tc2.3-1.1,23.5-5,38-4.5c0,0,5.1-0.5,9.4,8.3C371.8,190.7,373.9,194.3,370.3,195.1L370.3,195.1z M315.6,230.6\n\t\tc-1.9,4.4-6.8,9.1-12.9,6.2c-6-2.9-15.7-22.6-15.7-22.6s-3.7-7.3-4.4-7.2c0,0-0.8-1.4-1.3,6.6c-0.5,8,0.1,23.6-3.1,26\n\t\tc-3,2.5-6.7,1.5-8.6-1.4c-1.7-2.8-2.4-9.6-1.5-21.4c1.1-11.8,3.9-24.4,7.4-28.3c3.5-3.9,6.3-1.1,7.4,0c0,0,4.7,4.3,12.4,16.7\n\t\tl1.4,2.3c0,0,7,11.8,7.8,11.8c0,0,0.6,0.5,1.1,0.1c0.7-0.2,0.4-4,0.4-4s-1.5-12.9-7.9-34.6c0,0-1-2.7-0.3-5.3\n\t\tc0.7-2.6,3.2-1.4,3.2-1.4s9.9,5,14.8,21.2C320.7,211.5,317.4,226.2,315.6,230.6L315.6,230.6z M422.5,220.9\n\t\tc-4.5,7.9-17.3,24.4-34.3,20.5c-5.6,13.6-10.3,27.4-13,47.9c0,0-0.6,4-3.9,2.6c-3.3-1.2-8.7-6.6-9.8-14.2\n\t\tc-1.2-10,3.3-26.8,12.3-46.1c-2.6-4.3-4.4-10.4-2.9-19.2c0,0,2.3-16.2,18.6-30.8c0,0,2-1.7,3.1-1.2c1.2,0.5,0.7,5.8-0.3,8.4\n\t\tc-1,2.6-8.3,15.1-8.3,15.1s-4.5,8.5-3.3,15.2c8.5-13.1,28-39.6,40-31.3c4,2.9,5.9,9.2,5.9,16C426.6,209.8,425.2,216.1,422.5,220.9\n\t\tL422.5,220.9z M419,200.1c0,0-0.7-5.2-5.8,0.5c-4.4,4.9-12.3,14-18.7,26.3c6.7-0.8,13.1-4.4,15.1-6.2\n\t\tC412.8,217.9,420.2,210.2,419,200.1L419,200.1z M516.1,198.9H485c-0.6-10.6-1.9-20.9-3.9-31.5c-0.2-1.1-1.2-1.9-2.3-1.9h-7.2\n\t\tc-0.6,0-1.2,0.3-1.6,0.8c-0.4,0.5-0.6,1.1-0.4,1.8c2,10.3,3.3,20.4,4,30.9h-29.9c-1.4,0-2.5,1.1-2.5,2.5v6.5c0,1.4,1.1,2.5,2.5,2.5\n\t\th30.4c0,1.6,0,3,0,4.4c0,9.3-0.4,17-1.3,25.7c-0.1,0.7,0.1,1.3,0.6,1.8c0.4,0.5,1.1,0.8,1.7,0.8h6.7c1.3,0,2.4-1,2.5-2.3\n\t\tc0.9-8.7,1.3-16.5,1.3-26c0-1.3,0-2.8,0-4.4h30.7c1.4,0,2.5-1.1,2.5-2.5v-6.5C518.6,200,517.5,198.9,516.1,198.9z\"/>\n\t\n\t\t<radialGradient id=\"SVGID_1_\" cx=\"1775.1387\" cy=\"146.1262\" r=\"756.5562\" gradientTransform=\"matrix(0.4759 -4.318301e-05 4.318301e-05 0.4759 -374.4723 83.8524)\" gradientUnits=\"userSpaceOnUse\">\n\t\t<stop  offset=\"0\" style=\"stop-color:#01147B\"/>\n\t\t<stop  offset=\"2.549020e-02\" style=\"stop-color:#011098\"/>\n\t\t<stop  offset=\"6.430855e-02\" style=\"stop-color:#010ABD\"/>\n\t\t<stop  offset=\"0.1032\" style=\"stop-color:#0006DA\"/>\n\t\t<stop  offset=\"0.1416\" style=\"stop-color:#0003EE\"/>\n\t\t<stop  offset=\"0.1794\" style=\"stop-color:#0001FB\"/>\n\t\t<stop  offset=\"0.2159\" style=\"stop-color:#0000FF\"/>\n\t\t<stop  offset=\"1\" style=\"stop-color:#00FFFF;stop-opacity:0\"/>\n\t</radialGradient>\n\t<path class=\"st1\" d=\"M476.8,150.3c-15.8-39-42.7-72.3-77.5-96.1c-35.7-24.5-77.5-37.4-121-37.4c-71.9,0-138.5,35.7-178.3,95.5\n\t\tc-0.4,0.6-0.5,1.5-0.3,2.2c0.3,0.8,0.8,1.3,1.6,1.6l5.6,1.9c0.3,0.1,0.7,0.2,1,0.2c1,0,2-0.5,2.6-1.4c18.3-26.8,43-49.2,71.5-64.6\n\t\tc29.4-15.9,62.8-24.4,96.4-24.4c40.7,0,79.9,12,113.4,34.7c32.7,22.1,58.2,53,73.5,89.3c0.5,1.1,1.5,1.8,2.7,1.8l6.7,0\n\t\tc0.8,0,1.5-0.4,1.9-1C477.1,151.8,477.1,151,476.8,150.3z\"/>\n</g>\n"},
+  max:{tile:"linear-gradient(145deg,#6E3BFF,#1B5BFF)",vb:"0 0 24 24",size:24,body:"<path fill=\"#0B0B0B\" d=\"M1.769 0A1.77 1.77 0 0 0 0 1.769V22.23A1.77 1.77 0 0 0 1.769 24H22.23A1.77 1.77 0 0 0 24 22.231V1.77A1.77 1.77 0 0 0 22.231 0zm12.485 3.28a4.301 4.301 0 0 1 4.3 4.302 4.301 4.301 0 0 1-1.993 3.63 6.085 6.085 0 0 1 1.054 3.422 6.085 6.085 0 0 1-6.085 6.085 6.085 6.085 0 0 1-6.085-6.085 6.085 6.085 0 0 1 4.66-5.916 4.301 4.301 0 0 1-.152-1.136 4.301 4.301 0 0 1 4.301-4.301zm0 1.849a2.453 2.453 0 0 0-2.453 2.453 2.453 2.453 0 0 0 2.453 2.453 2.453 2.453 0 0 0 2.453-2.453 2.453 2.453 0 0 0-2.453-2.453zm-2.724 5.268a4.237 4.237 0 0 0-4.237 4.237 4.237 4.237 0 0 0 4.237 4.237 4.237 4.237 0 0 0 4.237-4.237 4.237 4.237 0 0 0-4.237-4.237zm.032 2.54a1.781 1.781 0 1 1 0 3.562 1.781 1.781 0 0 1 0-3.562Z\"/>"},
+  primevideo:{tile:"linear-gradient(160deg,#0B1626,#0A6E9E 150%)",vb:"0 8.3 24 7.4",size:27,body:"<path fill=\"#fff\" d=\"M0 9.508c0-.043.01-.073.028-.09.018-.017.047-.025.086-.025h.329c.07 0 .112.034.127.101l.032.119c.091-.088.202-.159.33-.21a1.04 1.04 0 0 1 .396-.079c.294 0 .528.109.7.326.171.217.257.51.257.88 0 .254-.042.475-.127.665-.086.19-.201.335-.347.437a.85.85 0 0 1-.502.154c-.125 0-.243-.02-.355-.06a.857.857 0 0 1-.288-.164v1.003c0 .043-.008.073-.025.09-.017.016-.046.025-.09.025H.115c-.04 0-.068-.009-.086-.025-.019-.017-.028-.047-.028-.09zm1.113.32a.868.868 0 0 0-.447.124v1.206a.834.834 0 0 0 .447.124c.17 0 .296-.058.376-.174.081-.117.121-.3.121-.55 0-.254-.04-.439-.118-.555-.08-.116-.206-.174-.379-.174zm2.248-.087c.121-.134.236-.23.344-.286a.733.733 0 0 1 .345-.085h.063c.043 0 .073.009.092.025.018.017.027.047.027.09v.385c0 .04-.008.068-.025.087-.017.018-.046.027-.089.027a.923.923 0 0 1-.082-.004 1.369 1.369 0 0 0-.383.025c-.1.02-.186.045-.256.076v1.54c0 .04-.008.069-.025.087-.016.018-.046.028-.089.028h-.437c-.04 0-.069-.01-.087-.028-.018-.018-.028-.047-.028-.087V9.508c0-.043.01-.073.028-.09.018-.017.047-.025.087-.025h.328c.07 0 .112.034.128.1zm1.526-.71a.396.396 0 0 1-.278-.096.338.338 0 0 1-.105-.262c0-.11.035-.197.105-.26a.395.395 0 0 1 .278-.097c.116 0 .208.032.278.096.07.064.105.151.105.261a.34.34 0 0 1-.105.262.396.396 0 0 1-.278.096zm-.333.477c0-.043.01-.073.027-.09.019-.017.048-.025.087-.025h.438c.043 0 .072.008.089.025s.025.047.025.09v2.113c0 .04-.008.069-.025.087-.017.018-.046.028-.09.028h-.437c-.04 0-.068-.01-.087-.028-.018-.018-.027-.047-.027-.087zm1.837.11c.161-.107.306-.183.435-.227.13-.045.263-.067.4-.067.273 0 .466.098.579.294.155-.104.3-.18.438-.225.137-.046.278-.069.424-.069.213 0 .377.06.495.179.117.12.175.286.175.5v1.618c0 .04-.008.069-.025.087-.017.019-.046.027-.089.027h-.438c-.04 0-.068-.008-.086-.027-.018-.018-.028-.047-.028-.087V10.15c0-.208-.092-.312-.278-.312-.164 0-.33.04-.497.119v1.664c0 .04-.008.069-.025.087-.017.019-.046.027-.09.027h-.437c-.04 0-.068-.008-.086-.027-.019-.018-.028-.047-.028-.087V10.15c0-.208-.093-.312-.278-.312-.17 0-.337.04-.502.123v1.66c0 .04-.008.069-.025.087-.017.019-.046.027-.089.027h-.438c-.039 0-.068-.008-.086-.027-.018-.018-.027-.047-.027-.087V9.508c0-.043.009-.073.027-.09.018-.017.047-.025.086-.025h.329c.07 0 .112.034.128.101zm4.387 1.16a1.81 1.81 0 0 1-.451-.05c.018.204.08.35.185.44.105.088.263.132.476.132.085 0 .168-.005.249-.016a3.08 3.08 0 0 0 .362-.078.143.143 0 0 1 .023-.002c.052 0 .078.035.078.105v.211c0 .049-.007.083-.02.103a.169.169 0 0 1-.08.053 1.953 1.953 0 0 1-.708.128c-.377 0-.666-.103-.868-.312-.203-.207-.304-.505-.304-.893 0-.398.104-.71.31-.935.207-.227.494-.34.862-.34.283 0 .504.069.664.206a.69.69 0 0 1 .24.55c0 .23-.087.403-.258.52-.172.119-.425.177-.76.177zm.064-.99c-.292 0-.46.18-.506.54.122.025.257.037.406.037.155 0 .267-.024.337-.071.07-.047.105-.12.105-.218 0-.193-.114-.289-.342-.289zm2.948 1.946a.21.21 0 0 1-.075-.011.119.119 0 0 1-.05-.037.274.274 0 0 1-.038-.071l-.777-2.04a1.863 1.863 0 0 1-.023-.063.162.162 0 0 1-.009-.05c0-.047.03-.07.091-.07h.454c.049 0 .084.01.107.028.023.018.04.049.052.092l.468 1.622.477-1.622a.175.175 0 0 1 .052-.092c.023-.018.058-.027.107-.027h.44c.061 0 .091.022.091.068a.16.16 0 0 1-.009.05l-.022.065-.777 2.039a.274.274 0 0 1-.039.07.122.122 0 0 1-.047.038.207.207 0 0 1-.078.01zm2.02-2.703a.393.393 0 0 1-.277-.097.338.338 0 0 1-.105-.26c0-.11.035-.198.105-.262a.393.393 0 0 1 .277-.096c.115 0 .207.032.277.096.07.064.104.151.104.261 0 .11-.034.197-.104.261a.393.393 0 0 1-.277.097zm-.218 2.703c-.04 0-.068-.01-.086-.028-.019-.018-.028-.047-.028-.087V9.507c0-.043.01-.072.028-.09.018-.016.047-.024.086-.024h.436c.042 0 .072.008.089.025.016.017.024.046.024.09v2.111c0 .04-.008.07-.024.087-.017.019-.047.028-.09.028zm1.948.05a.869.869 0 0 1-.513-.153.97.97 0 0 1-.334-.426 1.6 1.6 0 0 1-.116-.63c0-.38.09-.682.268-.91a.856.856 0 0 1 .709-.341.98.98 0 0 1 .622.206V8.458c0-.043.01-.073.027-.09.018-.016.047-.025.087-.025h.436c.042 0 .071.009.088.025.017.017.025.047.025.09v3.161c0 .04-.008.07-.025.087-.017.019-.046.028-.088.028h-.364a.135.135 0 0 1-.084-.023.137.137 0 0 1-.043-.078l-.027-.105a.958.958 0 0 1-.668.256zm.218-.504a.762.762 0 0 0 .418-.128v-1.21a.872.872 0 0 0-.45-.114c-.16 0-.28.06-.358.18-.08.121-.118.304-.118.548 0 .245.041.426.124.546.084.119.212.178.384.178zm2.588-.51c-.169 0-.315-.016-.44-.05.018.201.078.345.18.432.103.087.257.13.465.13.083 0 .164-.005.242-.016a2.997 2.997 0 0 0 .354-.076.135.135 0 0 1 .022-.002c.05 0 .075.035.075.103v.207c0 .048-.007.082-.02.101a.165.165 0 0 1-.077.052 1.895 1.895 0 0 1-.69.126c-.367 0-.65-.102-.846-.306-.197-.204-.296-.496-.296-.876 0-.39.1-.695.302-.917.202-.222.482-.333.84-.333.276 0 .492.068.647.203a.678.678 0 0 1 .234.539c0 .225-.084.395-.251.51-.168.115-.415.173-.74.173zm.063-.97c-.285 0-.45.176-.494.53.119.024.25.036.396.036.15 0 .26-.024.329-.07.068-.046.102-.117.102-.213 0-.19-.111-.284-.333-.284zm2.442 2.003c-.36 0-.642-.11-.845-.328-.203-.218-.304-.523-.304-.914 0-.388.101-.691.304-.91.203-.218.485-.327.845-.327s.642.109.845.327c.203.219.304.522.304.91 0 .39-.101.696-.304.914-.203.218-.485.328-.845.328zm0-.514c.318 0 .477-.242.477-.728 0-.483-.16-.724-.477-.724-.318 0-.477.241-.477.724 0 .486.16.728.477.728zm-6.844 1.886c.405-.306.944-.408 1.39-.408.418 0 .756.09.828.185.15.2-.039 1.584-.775 2.244-.112.102-.22.047-.17-.087.166-.442.536-1.436.36-1.677-.175-.242-1.158-.115-1.6-.058-.068.008-.107-.02-.112-.061v-.023c.004-.036.03-.078.079-.115zm-10.184-.172a.105.105 0 0 1 .106-.091c.027 0 .057.009.089.028a11.778 11.778 0 0 0 6.194 1.772c1.52 0 3.19-.34 4.726-1.043.232-.105.426.164.2.346-1.371 1.09-3.359 1.67-5.07 1.67-2.397 0-4.557-.956-6.191-2.547a.173.173 0 0 1-.054-.097Z\"/>"},
+  hulu:{tile:"#0B0B0B",vb:"0 8 24 7.9",size:25,body:"<path fill=\"#1CE783\" d=\"M14.707 15.957h1.912V8.043h-1.912zm-3.357-2.256a.517.517 0 01-.512.511H9.727a.517.517 0 01-.512-.511v-3.19H7.303v3.345c0 1.368.879 2.09 2.168 2.09h1.868c1.189 0 1.912-.856 1.912-2.09V10.51h-1.912c.01 0 .01 3.09.01 3.19zm10.75-3.19v3.19a.517.517 0 01-.512.511h-1.112a.517.517 0 01-.511-.511v-3.19h-1.912v3.345c0 1.368.878 2.09 2.167 2.09h1.868c1.19 0 1.912-.856 1.912-2.09V10.51zm-18.32 0H2.557c-.434 0-.645.11-.645.11V8.044H0v7.903h1.9v-3.179c0-.278.234-.511.512-.511h1.112c.278 0 .511.233.511.511v3.19h1.912v-3.446c0-1.445-.967-2-2.167-2Z\"/>"},
+  spotify:{tile:"#0B0B0B",vb:"0 0 24 24",size:23,body:"<path fill=\"#1DB954\" d=\"M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z\"/>"},
+  tiktok:{tile:"#0B0B0B",vb:"0 0 24 24",size:22,body:"<path fill=\"#25F4EE\" transform=\"translate(1.1 -.6)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#FE2C55\" transform=\"translate(-1.1 .6)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#fff\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/>"},
+};
+
+  function brandSVG(k){
+    var b=RP_BRANDS[k];
+    if(!b) return ic("question");
+    var s=b.size||22;
+    return '<svg class="rp-brand" viewBox="'+b.vb+'" style="width:'+s+'px;height:'+s+'px" aria-hidden="true">'+b.body+'</svg>';
+  }
+  /* Disney+ 官方版是深蓝字 + 渐变弧：在深蓝底板上改成白字更接近 App 图标 */
+  if(RP_BRANDS.disneyplus) RP_BRANDS.disneyplus.body=RP_BRANDS.disneyplus.body
+    .replace(/<style[\s\S]*?<\/style>/g,"")
+    .replace(/<path(?![^>]*\bfill=)/g,'<path fill="#fff"');
+  var AI_BRAND={openai:"openai",anthropic:"claude",google:"gemini",perplexity:"perplexity",copilot:"copilot",grok:"grok",midjourney:"midjourney"};
+
+  /* ---------- 语言 ---------- */
+  var LANG=(function(){try{return localStorage.getItem("ondvv_lang")==="en"?"en":"zh";}catch(e){return "zh";}})();
+  function L(zh,en){ return LANG==="en"?en:zh; }
+  function setLang(l){
+    LANG=(l==="en")?"en":"zh";
+    try{ localStorage.setItem("ondvv_lang",LANG); }catch(e){}
+    document.documentElement.setAttribute("data-lang",LANG);
+    document.documentElement.lang=(LANG==="en"?"en":"zh-CN");
+    var tap=$id("langTap");
+    if(tap){ Array.prototype.forEach.call(tap.querySelectorAll("button"),function(b){ b.classList.toggle("on",b.getAttribute("data-lang")===LANG); }); }
+    var inp=$id("ip"); if(inp) inp.placeholder=L("再查一个 IP，例如 1.1.1.1","Check another IP, e.g. 1.1.1.1");
+    try{ if(SCORE.purity) render(); }catch(e){}
+  }
+
+  /* ---------- 分平台判定口径（每个平台侧重不同，阈值独立） ---------- */
+  var AI_PROF={
+    openai:{tier:"strict"}, anthropic:{tier:"strict"},
+    midjourney:{tier:"mid"}, grok:{tier:"mid"},
+    google:{tier:"loose"}, perplexity:{tier:"loose"}, copilot:{tier:"loose"}
+  };
+  function aiRule(sig,t,r,cc,key){
+    var ok=regionOk(key,cc);
+    if(ok===null||ok===undefined) return {cls:"q",w:L("待确认","Unknown"),why:L("没取到国家代码，无法比对官方名单","No country code, cannot check the official list")};
+    if(ok===false) return {cls:"no",w:L("不可用","Unavailable"),why:L(String(cc).toUpperCase()+" 不在官方支持名单内",String(cc).toUpperCase()+" is not in the supported countries list")};
+    var H=(SCORE.home&&SCORE.home.score!=null)?SCORE.home.score:null;
+    var P=(SCORE.purity&&SCORE.purity.score!=null)?SCORE.purity.score:null;
+    var pv=sig.proxy.length,vpn=sig.vpn.length,tor=sig.tor.length,rp=sig.residentialProxy.length;
+    var anyProxy=(pv+vpn+tor+rp)>0, strongProxy=(vpn||tor||rp||pv>=2);
+    var bl=(r.blHits!=null)?r.blHits:null;
+    var tier=(AI_PROF[key]||{}).tier||"loose";
+
+    if(tier==="strict"){
+      if(anyProxy) return {cls:"no",w:L("不可用","Unavailable"),why:L("有代理 / VPN / Tor 标记，这两家风控最严","Proxy / VPN / Tor flagged — these two are the strictest")};
+      if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+      if(t.kind==="hosting") return {cls:"no",w:L("不可用","Unavailable"),why:L("机房 / 托管出口，哪怕纯净度很高也会被拦","Datacenter IP — blocked even when very clean")};
+      if(H==null||P==null) return {cls:"q",w:L("待确认","Unknown"),why:L("家宽或纯净度评分缺失","Home or purity score missing")};
+      if(H>=65&&P>=65) return {cls:"yes",w:L("可用","Available"),why:L("家宽认定 "+H+"（≥65）· 纯净度 "+P+"（≥65）· 非机房","Home "+H+" (≥65) · Purity "+P+" (≥65) · not datacenter")};
+      if(H>=40||t.kind==="business") return {cls:"mid",w:L("基本可用","Limited"),why:L("家宽认定 "+H+"（可用需 ≥65），或商业宽带，可能要求验证","Home "+H+" (needs ≥65) or business line — may ask for verification")};
+      return {cls:"no",w:L("不可用","Unavailable"),why:L("家宽认定只有 "+H+"（需 ≥65）","Home score only "+H+" (needs ≥65)")};
+    }
+    if(tier==="mid"){
+      if(strongProxy) return {cls:"no",w:L("不可用","Unavailable"),why:L("强代理 / VPN / Tor 标记","Strong proxy / VPN / Tor flag")};
+      if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+      if(H==null||P==null) return {cls:"q",w:L("待确认","Unknown"),why:L("评分缺失","Score missing")};
+      if(H>=50&&P>=60&&t.kind!=="hosting") return {cls:"yes",w:L("可用","Available"),why:L("家宽认定 "+H+"（≥50）· 纯净度 "+P+"（≥60）","Home "+H+" (≥50) · Purity "+P+" (≥60)")};
+      if(t.kind==="hosting"&&P>=65&&!anyProxy) return {cls:"mid",w:L("基本可用","Limited"),why:L("干净机房，纯净度 "+P+"，这两家对机房容忍度中等","Clean datacenter, purity "+P+" — these two are moderately tolerant")};
+      if(t.kind==="business"&&P>=50) return {cls:"mid",w:L("基本可用","Limited"),why:L("低风险商业宽带，纯净度 "+P,"Low-risk business line, purity "+P)};
+      if(H>=40&&P>=50) return {cls:"mid",w:L("基本可用","Limited"),why:L("家宽认定 "+H+"（可用需 ≥50）· 纯净度 "+P,"Home "+H+" (needs ≥50) · Purity "+P)};
+      return {cls:"no",w:L("不可用","Unavailable"),why:L("家宽 "+H+" / 纯净度 "+P+"，达不到门槛","Home "+H+" / Purity "+P+" — below threshold")};
+    }
+    if(strongProxy||tor) return {cls:"no",w:L("不可用","Unavailable"),why:L("强代理 / VPN / Tor 出口","Strong proxy / VPN / Tor exit")};
+    if(bl>0&&r.level==="高") return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单且风险偏高","Blacklisted with high risk")};
+    if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+    if(P==null) return {cls:"q",w:L("待确认","Unknown"),why:L("纯净度评分缺失","Purity score missing")};
+    if(P>=70&&(H>=40||!anyProxy)){
+      var wz=L("纯净度 "+P+"（≥70）· "+(H!=null?("家宽认定 "+H):"无代理标记"),"Purity "+P+" (≥70) · "+(H!=null?("home "+H):"no proxy flag"));
+      return {cls:"yes",w:L("可用","Available"),why:wz};
+    }
+    if(P>=50) return {cls:"mid",w:L("基本可用","Limited"),why:L("纯净度 "+P+"（可用需 ≥70），干净机房 / 低风险商宽","Purity "+P+" (needs ≥70) — clean datacenter or low-risk business")};
+    return {cls:"no",w:L("不可用","Unavailable"),why:L("纯净度偏低（"+P+"）","Purity too low ("+P+")")};
+  }
+
+  var STREAM_META=[
+    {ic:"netflix",  nm:"Netflix",         key:"netflix",    strict:"hard", url:"https://help.netflix.com/en/node/26100"},
+    {ic:"youtube",  nm:"YouTube Premium", key:"ytp",        strict:"wide", url:"https://support.google.com/youtube/answer/6307365"},
+    {ic:"disneyplus",nm:"Disney+",        key:"disneyplus", strict:"high", url:"https://help.disneyplus.com/article/disneyplus-introduction"},
+    {ic:"max",      nm:"Max",             key:"max",        strict:"high", url:"https://help.max.com/"},
+    {ic:"primevideo",nm:"Prime Video",    key:"primevideo", strict:"mid",  url:"https://www.primevideo.com/help"},
+    {ic:"hulu",     nm:"Hulu",            key:"hulu",       strict:"hard", url:"https://help.hulu.com/"},
+    {ic:"spotify",  nm:"Spotify",         key:"spotify",    strict:"wide", url:"https://support.spotify.com/us/article/spotify-availability/"},
+    {ic:"tiktok",   nm:"TikTok",          key:"tiktok",     strict:"hard", url:"https://www.tiktok.com/explore"}
+  ];
+  function streamRule(sig,t,r,cc,key,tier){
+    var ok=regionOk(key,cc);
+    if(ok===null||ok===undefined) return {cls:"q",w:L("待确认","Unknown"),why:L("没取到国家代码","No country code")};
+    if(ok===false) return {cls:"no",w:L("不可用","Unavailable"),why:L(String(cc).toUpperCase()+" 不在该家可用名单内",String(cc).toUpperCase()+" is not in this service's available list")};
+    var H=(SCORE.home&&SCORE.home.score!=null)?SCORE.home.score:null;
+    var P=(SCORE.purity&&SCORE.purity.score!=null)?SCORE.purity.score:null;
+    var pv=sig.proxy.length,vpn=sig.vpn.length,tor=sig.tor.length,rp=sig.residentialProxy.length;
+    var anyProxy=(pv+vpn+tor+rp)>0, strongProxy=(vpn||tor||rp||pv>=2);
+    var bl=(r.blHits!=null)?r.blHits:null;
+
+    if(tier==="hard"){
+      if(anyProxy) return {cls:"no",w:L("不可用","Unavailable"),why:L("有代理 / VPN / Tor 标记，这家直接封","Proxy / VPN / Tor flagged — this one blocks outright")};
+      if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+      if(P==null||H==null) return {cls:"q",w:L("待确认","Unknown"),why:L("评分缺失","Score missing")};
+      if(t.kind==="hosting"&&H<35) return {cls:"no",w:L("不可用","Unavailable"),why:L("机房出口且家宽认定仅 "+H,"Datacenter IP with home score only "+H)};
+      if(P>=72&&H>=55) return {cls:"yes",w:L("可用","Available"),why:L("纯净度 "+P+"（≥72）· 家宽认定 "+H+"（≥55）","Purity "+P+" (≥72) · Home "+H+" (≥55)")};
+      if(P>=55) return {cls:"mid",w:L("基本可用","Limited"),why:L("纯净度 "+P+"（可用需 ≥72）或家宽 "+H,"Purity "+P+" (needs ≥72) or home "+H)};
+      return {cls:"no",w:L("不可用","Unavailable"),why:L("纯净度偏低（"+P+"）","Purity too low ("+P+")")};
+    }
+    if(tier==="high"){
+      if(strongProxy) return {cls:"no",w:L("不可用","Unavailable"),why:L("强代理 / VPN / Tor 标记","Strong proxy / VPN / Tor flag")};
+      if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+      if(P==null||H==null) return {cls:"q",w:L("待确认","Unknown"),why:L("评分缺失","Score missing")};
+      if(P>=70&&H>=45) return {cls:"yes",w:L("可用","Available"),why:L("纯净度 "+P+"（≥70）· 家宽认定 "+H+"（≥45）","Purity "+P+" (≥70) · Home "+H+" (≥45)")};
+      if(P>=55||(t.kind==="hosting"&&P>=60)) return {cls:"mid",w:L("基本可用","Limited"),why:L("纯净度 "+P+"（可用需 ≥70），干净商宽 / 低风险机房","Purity "+P+" (needs ≥70) — clean business or low-risk datacenter")};
+      return {cls:"no",w:L("不可用","Unavailable"),why:L("纯净度偏低（"+P+"）","Purity too low ("+P+")")};
+    }
+    if(tier==="mid"){
+      if(strongProxy) return {cls:"no",w:L("不可用","Unavailable"),why:L("强代理 / VPN / Tor 标记","Strong proxy / VPN / Tor flag")};
+      if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+      if(P==null) return {cls:"q",w:L("待确认","Unknown"),why:L("纯净度评分缺失","Purity score missing")};
+      if(P>=65&&!anyProxy) return {cls:"yes",w:L("可用","Available"),why:L("纯净度 "+P+"（≥65）· 无代理标记","Purity "+P+" (≥65) · no proxy flag")};
+      if(P>=48) return {cls:"mid",w:L("基本可用","Limited"),why:L("纯净度 "+P+"（可用需 ≥65）","Purity "+P+" (needs ≥65)")};
+      return {cls:"no",w:L("不可用","Unavailable"),why:L("纯净度偏低（"+P+"）","Purity too low ("+P+")")};
+    }
+    if(tor||r.level==="高") return {cls:"no",w:L("不可用","Unavailable"),why:L("Tor 或高风险滥用记录","Tor exit or high-risk abuse record")};
+    if(bl>0) return {cls:"no",w:L("不可用","Unavailable"),why:L("命中黑名单 "+bl+" 个列表","On "+bl+" blacklist(s)")};
+    if(P==null) return {cls:"q",w:L("待确认","Unknown"),why:L("纯净度评分缺失","Purity score missing")};
+    if(P>=60&&!strongProxy) return {cls:"yes",w:L("可用","Available"),why:L("纯净度 "+P+"（≥60）· 无强代理，干净机房也可用","Purity "+P+" (≥60) · no strong proxy — a clean VPS works too")};
+    if(P>=40) return {cls:"mid",w:L("基本可用","Limited"),why:L("纯净度 "+P+"（可用需 ≥60）或有轻微标记","Purity "+P+" (needs ≥60) or a minor flag")};
+    return {cls:"no",w:L("不可用","Unavailable"),why:L("纯净度偏低（"+P+"）","Purity too low ("+P+")")};
+  }
+
+  /* ---------- 词表 ---------- */
+  function sayX(t){
+    if(LANG!=="en") return t;
+    var m;
+    if(t.indexOf("没有关联的威胁情报脉冲")>-1) return "No threat-intel pulses";
+    if(t.indexOf("没有垃圾账号记录")>-1) return "No spam-account records";
+    if((m=/风险分 (\d+)\/100/.exec(t))) return "Risk "+m[1]+"/100";
+    if((m=/关联 (\d+) 个威胁情报脉冲/.exec(t))) return m[1]+" threat-intel pulses";
+    if((m=/累计 (\d+) 次/.exec(t))) return "Spam records ×"+m[1];
+    if(t.indexOf("无评分")>-1) return "No score";
+    return t;
+  }
+  function noteX(n){
+    if(LANG!=="en"||!n) return n||"";
+    var m={"没有取得任何可用的风险数据源，无法评级。":"No usable risk source — cannot rate.",
+      "存在黑名单命中、Tor / 住宅代理或高分风险记录。":"Blacklist hit, Tor / residential proxy or a high-risk score.",
+      "存在代理 / VPN 标记、机房属性或来源分歧；没有黑名单命中与高分风险。":"Proxy / VPN flag, datacenter type or source disagreement; no blacklist hit and no high risk score.",
+      "已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中，属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor, no blacklist hit, and the type is residential or mobile."};
+    return m[n]||n;
+  }
+  function trigTextX(r,n){
+    var parts=r.trig.slice(0,n||3).map(function(x){return x.k;});
+    if(LANG!=="en") return parts.join("；");
+    return parts.map(function(k){
+      var s=k;
+      s=s.replace("Tor 出口（","Tor exit (");
+      s=s.replace("住宅代理 / 伪家宽（","Residential proxy (");
+      s=s.replace(/黑名单命中 (\d+) 个列表/,"$1 blacklist hit(s)");
+      s=s.replace("高风险分（","High risk score (");
+      s=s.replace("VPN / 匿名标记（","VPN / anonymous flag (");
+      s=s.replace("代理标记（","Proxy flag (");
+      s=s.replace("中等风险分（","Medium risk score (");
+      s=s.replace("代理判定来源分歧（","Proxy sources disagree (");
+      s=s.replace("判为代理","flagged"); s=s.replace("判为非代理","clean");
+      s=s.replace("（AI 与流媒体更容易拒绝这类出口）"," (AI and streaming more likely to block)");
+      s=s.replace("属性为","Type: ");
+      s=s.replace("机房 / 托管","datacenter / hosting").replace("企业 / 机构网络","business network")
+       .replace("家宽 / 住宅 ISP","residential ISP").replace("移动网络","mobile network")
+       .replace("住宅代理（伪家宽）","residential proxy").replace("VPN / 匿名出口","VPN exit")
+       .replace("代理（Proxy）","proxy").replace("VPN / 匿名","VPN / anonymous");
+      return s;
+    }).join("; ");
+  }
+  function srcNameX(x){
+    if(LANG!=="en") return x;
+    return String(x).replace("RIPEstat ASN 持有人","RIPEstat ASN holder")
+      .replace("ipapi.is 公司","ipapi.is company").replace("注册名称","registry name");
+  }
+  function srcJoinX(list){ return (list||[]).map(srcNameX).join(" · "); }
+  function typeWord(t){
+    if(LANG!=="en"){ var z={residential:"家宽住宅",mobile:"移动网络",hosting:"机房托管",business:"商业宽带",
+      proxy:"代理出口",vpn:"VPN / 匿名出口",tor:"Tor 出口",resproxy:"住宅代理（伪家宽）",
+      heur:"疑似（仅名称判断）",none:"无法判定"}; return z[t.kind]||t.label; }
+    var e={residential:"Residential ISP",mobile:"Mobile network",hosting:"Datacenter / hosting",business:"Business network",
+      proxy:"Proxy exit",vpn:"VPN / anonymous exit",tor:"Tor exit",resproxy:"Residential proxy (fake home)",
+      heur:"Suspected (name only)",none:"Undetermined"}; return e[t.kind]||"Undetermined";
+  }
+  function purityWordOf(o){ if(!o) return "—"; if(LANG!=="en") return o.level;
+    var m={"极度纯净":"Pristine","纯净":"Clean","一般":"Fair","高风险":"High risk","极高风险":"Critical"}; return m[o.level]||o.level; }
+  function homeWordOf(o){ if(!o) return "—"; if(LANG!=="en") return o.level;
+    var m={"家宽":"Residential","较像家宽":"Likely residential","中等":"Moderate","偏低":"Low","不像家宽":"Unlikely residential"}; return m[o.level]||o.level; }
+  function riskWord(lv){ if(LANG!=="en") return lv; return {"高":"high","中":"medium","低":"low","未知":"unknown"}[lv]||lv; }
+  function rbShortX(label){
+    if(LANG!=="en") return rbShort(label);
+    var s=String(label||""),m;
+    if(/没有?被任何来源标记代理/.test(s)) return "No proxy/VPN/Tor flag";
+    if(/未被任何黑名单命中/.test(s)) return "No blacklist hit";
+    if(/无滥用举报记录/.test(s)) return "No abuse reports";
+    if(/没有可用的滥用数据源/.test(s)) return "No abuse source";
+    if(/风险分均为 0/.test(s)) return "Risk scores 0";
+    if(/RPKI/.test(s)) return "Valid RPKI";
+    if(/多来源一致确认为住宅网络/.test(s)) return "Multi-source residential";
+    if(/多来源一致确认为移动网络/.test(s)) return "Multi-source mobile";
+    if(/单一来源标记为住宅网络/.test(s)) return "Single-source residential";
+    if(/反解名称指向消费级线路/.test(s)) return "Consumer rDNS";
+    if(/数据源取到率/.test(s)) return "Coverage "+((m=/(\d+)%/.exec(s))?m[1]+"%":"");
+    if(/注册库有登记主体名称/.test(s)) return "Registry name";
+    if(/原生 IP/.test(s)) return "Native IP";
+    if(/广播 \/ 跨区/.test(s)) return "Broadcast IP";
+    if(/使用类型/.test(s)) return "Usage type";
+    if(/ASN 类型/.test(s)) return "ASN type";
+    if(/连接类型/.test(s)) return "Connection type";
+    if(/商用库自称类型/.test(s)) return "Database type";
+    if(/Tor/i.test(s)) return "Tor exit";
+    if(/住宅代理/.test(s)) return "Residential proxy";
+    if((m=/代理（(\d+) 个/.exec(s))) return "Proxy ×"+m[1];
+    if((m=/代理（(\d+) 个来源/.exec(s))) return "Proxy ×"+m[1];
+    if(/VPN.*?（(\d+) 个/.test(s)) return "VPN ×"+RegExp.$1;
+    if(/VPN/.test(s)) return "VPN flag";
+    if(/分歧/.test(s)) return "Proxy conflict";
+    if(/代理/.test(s)) return "Proxy flag";
+    if((m=/黑名单命中 (\d+)/.exec(s))) return "Blacklist ×"+m[1];
+    if((m=/滥用举报置信度.*?（(\d+)）/.exec(s))) return "Abuse "+m[1];
+    if((m=/风险分.*?(\d+)/.exec(s))) return "Risk "+m[1];
+    if(/扫描器/.test(s)) return "Scanner";
+    if(/机房/.test(s)) return "Datacenter";
+    if(/PeeringDB/.test(s)) return /Cable|DSL|ISP/i.test(s)?"PeeringDB ISP":"PeeringDB non-ISP";
+    if(/无扣分/.test(s)) return "No deductions";
+    return s.length>11 ? s.slice(0,10)+"…" : s;
+  }
+
+  /* ---------- 评分环（Hero 内并排两枚） ---------- */
+  function scoreCard(which,o){
+    var isP=which==="purity";
+    var col=isP?purityColor(o.grade):homeColor(o.score);
+    var R=32,C=2*Math.PI*R,dash=Math.max(0,Math.min(100,o.score))/100*C;
+    var neg=(o.items||[]).filter(function(x){return x.p<0;}).sort(function(a,b){return a.p-b.p;});
+    var pos=(o.items||[]).filter(function(x){return x.p>0;}).sort(function(a,b){return b.p-a.p;});
+    var chips=[];
+    neg.slice(0,2).forEach(function(x){chips.push('<i><b>−'+Math.abs(x.p)+'</b>'+esc(rbShortX(x.label))+'</i>');});
+    if(o.capped) chips.push('<i class="cap"><b>'+L("触顶","capped")+'</b>'+L("上限 ","cap ")+o.cap+'</i>');
+    if(!chips.length){
+      chips.push('<i class="pos"><b>0</b>'+L("无扣分","no deductions")+'</i>');
+      pos.slice(0,1).forEach(function(x){chips.push('<i class="pos"><b>+'+x.p+'</b>'+esc(rbShortX(x.label))+'</i>');});
+    }
+    var w=o.word||(isP?purityWordOf(o):homeWordOf(o));
+    return '<div class="rp-pod" style="--sc:'+col+'">'
+      +'<div class="rp-ring"><svg viewBox="0 0 80 80" aria-hidden="true">'
+        +'<circle cx="40" cy="40" r="'+R+'" class="rp-rt"></circle>'
+        +'<circle cx="40" cy="40" r="'+R+'" class="rp-rf" stroke-dasharray="'+dash.toFixed(1)+' '+C.toFixed(1)+'"></circle>'
+      +'</svg><div class="rp-rin"><b>'+o.score+'</b><span>/100</span></div></div>'
+      +'<div class="rp-podbody"><div class="rp-podlab">'+L(isP?"纯净度":"家宽认定",isP?"Purity":"Home score")+(isP?'<em>'+o.grade+'</em>':'')+'</div>'
+      +'<div class="rp-podword">'+esc(w)+'</div><div class="rp-podchips">'+chips.join("")+'</div></div>'
+    +'</div>';
+  }
+  function renderScores(sig,t,r){
+    SCORE.purity=scorePurity(sig,t,r); SCORE.home=scoreHome(sig,t);
+    var box=$id("scoregrid"); if(box) box.innerHTML=scoreCard("purity",SCORE.purity)+scoreCard("home",SCORE.home);
+  }
+
+  /* ---------- Hero 文字 ---------- */
+  function renderProfile(sig,t,r,cc){
+    var head,tone,tw=typeWord(t);
+    if(t.kind==="none"){ head=L("证据不足，暂不下结论","Not enough evidence yet"); tone="info"; }
+    else if(r.level==="高"){ head=tw+L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming"); tone="bad"; }
+    else if(attrIsBad(t)){ head=tw+L(" · 不建议用于 AI 与流媒体"," · not recommended for AI or streaming"); tone="bad"; }
+    else if(r.level==="中"){ head=tw+L(" · 中风险，不建议用于 AI 与流媒体"," · medium risk — not for AI or streaming"); tone="warn"; }
+    else if(r.level==="低"){ head=tw+L(" · 低风险"," · low risk"); tone="ok"; }
+    else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone="info"; }
+    var vh=$id("v-head");
+    if(vh){ vh.className="rp-verdict "+tone; vh.textContent=head; }
+    var vs=$id("v-sum");
+    if(vs){
+      var trigTxt=r.trig.length?(L("触发 ","Triggers: ")+trigTextX(r,3)):(noteX(r.note));
+      vs.textContent=L("属性 ","Type ")+tw+L(" · "," · ")+(cc?(L("地区 ","Region ")+countryName()+" ("+cc+")"):L("地区未知","region unknown"))+(trigTxt?(" · "+trigTxt):"");
+    }
+    var aiItems=AI_META.map(function(m){ return aiRule(sig,t,r,cc,m.key); });
+    var stItems=STREAM_META.map(function(m){ return streamRule(sig,t,r,cc,m.key,m.strict); });
+    var aiYes=aiItems.filter(function(v){return v.cls==="yes";}).length;
+    var aiNo=aiItems.filter(function(v){return v.cls==="no";}).length;
+    var stYes=stItems.filter(function(v){return v.cls==="yes";}).length;
+    var stNo=stItems.filter(function(v){return v.cls==="no";}).length;
+    var aiTone=aiYes>=5?"ok":(aiNo>=5?"bad":"warn");
+    var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
+    var vb=$id("v-badges");
+    if(vb) vb.innerHTML=
+      '<span class="tag '+t.tone+'">'+L("属性","Type")+' · '+esc(tw)+'</span>'
+      +'<span class="tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'
+      +(cc?'<span class="tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
+      +'<span class="tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
+      +'<span class="tag '+stTone+'">'+L("流媒体可用 "+stYes+"/"+STREAM_META.length,"Streaming "+stYes+"/"+STREAM_META.length+" available")+'</span>'
+      +(proxyConflict(sig)?'<span class="tag warn">'+L("代理判定 · 来源分歧","Proxy · sources disagree")+'</span>':'');
+    var ip=$id("v-ip"); if(ip) ip.textContent=S.ip;
+    var fl=$id("v-flag");
+    if(fl){ fl.textContent=cc||""; fl.style.display=cc?"":"none"; }
+    var asn=(S.who&&S.who.connection&&S.who.connection.asn)?"AS"+S.who.connection.asn:((S.api&&S.api.geo&&S.api.geo.asn)||"");
+    var ab=$id("v-asn"); if(ab) ab.textContent=asn;
+    var g=[];
+    if(S.who&&S.who.country) g.push(esc(S.who.country)+(S.who.city?(" · "+esc(S.who.city)):""));
+    if(S.who&&S.who.connection&&S.who.connection.isp) g.push(esc(S.who.connection.isp));
+    if(!g.length && S.api&&S.api.geo){
+      var ag=S.api.geo;
+      if(ag.countryName||ag.country) g.push(esc(ag.countryName||ag.country)+(ag.city?(" · "+esc(ag.city)):""));
+      if(ag.org) g.push(esc(ag.org));
+    }
+    var geo=$id("v-geo"); if(geo) geo.innerHTML=g.join('<span class="sep">·</span>');
+  }
+
+  /* ---------- IP Dock ---------- */
+  function cardHTML(o){
+    var st=rbState(o.cls);
+    var why=String(o.why||"").replace(/<[^>]*>/g,"").replace(/"/g,"");
+    var tip=o.nm+"："+o.w+(why?(" · "+why):"")+(o.reg?(" ｜ "+o.reg):"");
+    var wire = st==="no"
+      ? '<span class="rp-wire" aria-hidden="true"><svg viewBox="0 0 24 17" preserveAspectRatio="none"><path d="M12 0 C12 6 9 8 12 13"/></svg><b></b></span>'
+      : '<span class="rp-wire" aria-hidden="true"><svg viewBox="0 0 24 26" preserveAspectRatio="none"><path d="M12 0 C12 8 8 10 12 16 C16 22 12 23 12 26"/></svg><b></b></span>';
+    var br=(RP_BRANDS[o.brand]||{});
+    return '<div class="rp-cell '+st+'" title="'+esc(tip)+'">'
+      +'<div class="rp-plate"><span class="rp-app" style="--a:'+(br.tile||"#1E2A24")+'">'+brandSVG(o.brand)+'</span>'
+      +'<span class="rp-nm">'+esc(o.nm)+'</span>'
+      +'<span class="rp-st"><i></i>'+esc(o.w)+'</span></div>'+wire+'</div>';
+  }
+  function slotHTML(o){
+    var st=rbState(o.cls);
+    var lab=st==="no"?"EMPTY":(st==="yes"?"LIVE":"LIMITED");
+    var nm=st==="no"?"Empty":o.nm;
+    return '<div class="rp-slot '+st+'"><span>'+esc(nm)+'</span><em>'+lab+'</em></div>';
+  }
+  function dockBank(items,label,sub,accent){
+    var per=4, rows=[], i;
+    for(i=0;i<items.length;i+=per) rows.push(items.slice(i,i+per));
+    var live=items.filter(function(o){return rbState(o.cls)!=="no";}).length;
+    var body=rows.map(function(row,ri){
+      var last=ri===rows.length-1;
+      var filler=(row.length<per)
+        ? '<div class="rp-fill"><b>'+L("读法","HOW TO READ")+'</b>'
+          +'<span><i class="f-yes"></i>'+L("绿灯 · 插头插好 = 可用","Green · plugged in = available")+'</span>'
+          +'<span><i class="f-mid"></i>'+L("琥珀 · 半插 = 基本可用","Amber · half in = limited")+'</span>'
+          +'<span><i class="f-no"></i>'+L("灰线 · 空槽 = 不可用","Grey · empty slot = unavailable")+'</span></div>'
+        : '';
+      return '<div class="rp-rack">'
+        +'<div class="rp-cards" style="--n:'+per+'">'+row.map(cardHTML).join("")+filler+'</div>'
+        +'<div class="rp-base"><div class="rp-slots" style="--n:'+per+'">'+row.map(slotHTML).join("")+'</div>'
+        +(last?('<div class="rp-dockbar"><span class="rp-led"></span><b>IP DOCK</b><em>'+esc(S.ip||"—")+'</em><span class="rp-count">'+live+' of '+items.length+' connected</span></div>'):'')
+        +'</div></div>';
+    }).join("");
+    return '<div class="rp-bh"><i class="rp-bdot" style="background:'+accent+';color:'+accent+'"></i><b>'+esc(label)+'</b>'
+      +'<span class="rp-bsub">'+esc(sub)+'</span><em>'+L(items.length+" 个平台",items.length+" platforms")+'</em></div>'+body;
+  }
+  function renderAI(sig,t,r,cc){
+    var box=$id("box-ai"); if(!box) return;
+    var items=AI_META.map(function(m){
+      var v=aiRule(sig,t,r,cc,m.key);
+      return {brand:AI_BRAND[m.key]||m.key,nm:m.name,w:v.w,cls:v.cls,why:v.why,reg:regionLine(m.key,cc)};
+    });
+    box.innerHTML=dockBank(items,L("AI 平台","AI platforms"),
+      L("每家阈值不同：ChatGPT/Claude 最严，Gemini/Copilot 较宽","Different thresholds: ChatGPT/Claude strictest, Gemini/Copilot looser"),"#34D399");
+  }
+  function renderStream(sig,t,r,cc){
+    var box=$id("box-stream"); if(!box) return;
+    var items=STREAM_META.map(function(o){
+      var v=streamRule(sig,t,r,cc,o.key,o.strict);
+      return {brand:o.ic,nm:o.nm,w:v.w,cls:v.cls,why:v.why,reg:regionLine(o.key,cc)};
+    });
+    box.innerHTML=dockBank(items,L("流媒体","Streaming"),
+      L("Netflix/Hulu/TikTok 最严，YouTube/Spotify 最宽","Netflix/Hulu/TikTok strictest, YouTube/Spotify most lenient"),"#A3E635");
+  }
+
+  /* ---------- 四张结果卡：一行一指标 ---------- */
+  function row(k,v,cls,mono){
+    return '<div class="rp-row"><span class="k">'+k+'</span><b class="v '+(cls||"")+(mono?" mono":"")+'" title="'+esc(v)+'">'+esc(v)+'</b></div>';
+  }
+
+  /* ① 归属与运营商 */
+  function renderPlace(cc){
+    var box=$id("c-place"); if(!box) return;
+    var who=(S.who&&S.who.success!==false)?S.who:null;
+    var g=(S.api&&S.api.geo)||{};
+    var cName=g.countryName||(who&&who.country)||"—";
+    var cCode=g.country||(who&&who.country_code)||cc||"—";
+    var region=g.region||(who&&who.region)||"—";
+    var city=g.city||(who&&who.city)||"—";
+    var tz=(who&&who.timezone)?(who.timezone.id+" (UTC"+who.timezone.utc+")"):(g.timezone||"—");
+    var lat=(who&&who.latitude!=null)?who.latitude:(g.lat!=null?g.lat:null);
+    var lon=(who&&who.longitude!=null)?who.longitude:(g.lon!=null?g.lon:null);
+    var isp=(who&&who.connection&&who.connection.isp)||g.org||(S.ripeas&&S.ripeas.holder)||"—";
+    var asn=(who&&who.connection&&who.connection.asn)?("AS"+who.connection.asn):(g.asn||"—");
+    var set={},srcs=[];
+    function add(src,code){ if(!code) return; var k=String(code).toUpperCase(); srcs.push(src); set[k]=(set[k]||0)+1; }
+    add("ipwho.is",who&&who.country_code); add("ipapi.is",S.ipapis&&S.ipapis.country_code);
+    add(L("站点后端","site API"),g.country); add("ipregistry",S.ipr&&S.ipr.location&&S.ipr.location.country);
+    var vals=Object.keys(set);
+    var same=(srcs.length>0&&vals.length<=1);
+    var consist=srcs.length? (same? L(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length+" 个来源一致",(function(n){return n+(n===1?" source agrees":" sources agree");})(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).length))
+                                  : L("有分歧（"+vals.join(" / ")+"）","Conflict ("+vals.join(" / ")+")")) : L("只有单一来源","Single source");
+    var anycast=(S.ipr&&S.ipr.connection&&S.ipr.connection.is_anycast!=null)
+      ? (S.ipr.connection.is_anycast?L("是（多地就近接入）","Yes (anycast)"):L("否","No")) : L("未查询","Not checked");
+    box.innerHTML='<div class="rp-loc"><span class="rp-bigflag">'+esc(cCode)+'</span>'
+      +'<div class="rp-locmain"><b>'+esc(cName)+(city!=="—"?(" · "+esc(city)):"")+'</b>'
+      +'<em>'+esc([region!=="—"?region:"",isp].filter(Boolean).join(" · "))+'</em></div>'
+      +'<span class="rp-pill '+(same?"ok":(srcs.length?"warn":"info"))+'">'+esc(consist)+'</span></div>'
+      +'<div class="rp-rows">'
+      +row(L("国家 / 地区","Country"),cName+" ("+cCode+")")
+      +row(L("省 / 市","Region / City"),(region!=="—"?region:"—")+" · "+(city!=="—"?city:"—"))
+      +row(L("时区","Timezone"),tz,"",1)
+      +row(L("经纬度","Coordinates"),lat!=null?(Number(lat).toFixed(3)+", "+Number(lon).toFixed(3)):"—","",1)
+      +row(L("运营商","ISP"),isp)
+      +row(L("ASN 编号","ASN"),asn,"",1)
+      +row("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
+      +'</div>'
+      +'<div class="rp-src">'+L("多个地理库交叉核对：","Cross-checked across: ")+esc(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).join(" / ")||"—")+'</div>';
+  }
+
+  /* ② 网络属性与原生度 */
+  function nativeJudge(t){
+    var reg=(S.api&&S.api.geo&&S.api.geo.country)||(S.rdap&&S.rdap.country)||null;
+    var geo=countryCode();
+    if(reg&&geo){
+      var same=String(reg).toUpperCase()===String(geo).toUpperCase();
+      return same
+        ? {ok:true,short:L("原生 IP","Native IP"),txt:L("注册国 "+reg+" 与落地国 "+geo+" 一致","Registered in "+reg+" and geolocated in "+geo+" — native")}
+        : {ok:false,short:L("广播 IP","Broadcast IP"),txt:L("注册国 "+reg+"，实际落地 "+geo,"Registered in "+reg+" but geolocated in "+geo)};
+    }
+    if(t.kind==="hosting") return {ok:null,short:L("机房网段","Datacenter range"),txt:L("机房 / 托管网段，原生与否影响不大","Datacenter range — native status matters little")};
+    return {ok:null,short:L("无法判断","Unknown"),txt:L("缺少注册国或地理国","Missing registration or geolocation country")};
+  }
+  function renderAttr(sig,t){
+    var box=$id("c-attr"); if(!box) return;
+    var nat=nativeJudge(t);
+    var pdb=S.pdb&&S.pdb.info_type?L("PeeringDB 自报 "+S.pdb.info_type,"PeeringDB self-reported "+S.pdb.info_type):(sig.pdbNote?L("仅有非消费级自报","Only non-consumer self-report"):L("没有 PeeringDB 记录","No PeeringDB record"));
+    var rc=rdnsClass();
+    var rcTxt=rc==="consumer"?L("像动态分配的家宽","Looks like dynamic residential"):(rc==="host"?L("像服务器 / 云主机","Looks like a server / cloud host"):L("看不出明显倾向","No clear pattern"));
+    var nR=distinctSrc(sig.residential),nH=distinctSrc(sig.hosting),nP=distinctSrc(sig.proxy);
+    var sup=t.sup.length,opp=t.opp.length;
+    box.innerHTML='<div class="rp-attrline"><span class="rp-pill '+t.tone+'">'+esc(typeWord(t))+'</span>'
+      +'<span class="rp-pill info">'+esc(L(t.conf,({"多源一致":"Sources agree","单一来源":"Single source","无数据":"No data","仅名称关键词，需商业库复核":"Name keywords only"})[t.conf]||t.conf))+'</span>'
+      +'<span class="rp-pill '+(nat.ok===true?"ok":(nat.ok===false?"warn":"info"))+'">'+esc(nat.short)+'</span></div>'
+      +'<div class="rp-rows">'
+      +row(L("网络类型","Network type"),typeWord(t),t.tone)
+      +row(L("判定依据","Evidence"),L(sup+" 个来源支持"+(opp?(" · "+opp+" 个相反"):""),sup+(sup===1?" source supports":" sources support")+(opp?(" · "+opp+" against"):"")),"info")
+      +row(L("原生性","Native address"),nat.short+L("（非广播）"," (not broadcast)") ,nat.ok===true?"ok":(nat.ok===false?"warn":"muted"))
+      +row(L("住宅信号","Home signals"),L(nR+" 个来源",nR+(nR===1?" source":" sources")),nR?"ok":"muted")
+      +row(L("机房信号","Datacenter signals"),L(nH+" 个来源",nH+(nH===1?" source":" sources")),nH?"bad":"muted")
+      +row(L("代理信号","Proxy signals"),L(nP+" 个来源",nP+(nP===1?" source":" sources")),nP?"bad":"muted")
+      +row(L("运营商自述","Self-reported"),pdb)
+      +row(L("反解命名","Reverse DNS name"),rcTxt)
+      +'</div>'
+      +'<div class="rp-src" title="'+esc(srcJoinX(t.sup))+'">'+L("支持来源：","Supporting sources: ")+esc(srcJoinX(t.sup))+'</div>';
+  }
+
+  /* ③ 风险与黑名单 */
+  function renderRisk(sig,r){
+    var box=$id("c-risk"); if(!box) return;
+    var px=sig.proxy.length,vpn=sig.vpn.length,tor=sig.tor.length,rp=sig.residentialProxy.length;
+    var scoreMax=null;
+    sig.riskScores.forEach(function(x){ if(x.score!=null&&(scoreMax===null||x.score>scoreMax)) scoreMax=x.score; });
+    var hits=(r&&r.blHits!=null)?r.blHits:null;
+    var lvl = scoreMax==null? L("无数据","No data") : (scoreMax>=75?L("偏高","High"):(scoreMax>=25?L("中等","Medium"):L("低","Low")));
+    var lvlCls = scoreMax==null? "muted" : (scoreMax>=75?"bad":(scoreMax>=25?"warn":"ok"));
+    var blTxt = hits==null? L("无数据","No data") : (hits>0? L("已命中 "+hits+" 个库","Listed in "+hits) : L("未命中（0 个库）","Not listed (0)"));
+    var srcOf=function(l){ var s=srcNames(l); return s.length?("（"+s.join("、")+"）"):""; };
+    var found=function(n,l){ return n? L("已命中 "+n+" 个来源","Flagged by "+n+" source(s)")+srcOf(l) : L("未检测到","Not detected"); };
+    var pc=proxyConflict(sig);
+    box.innerHTML='<div class="rp-rows">'
+      +row(L("代理 (Proxy)","Proxy"),found(px,sig.proxy),px?"bad":"ok")
+      +row("VPN",found(vpn,sig.vpn),vpn?"bad":"ok")
+      +row(L("Tor 出口","Tor exit"),found(tor,sig.tor),tor?"bad":"ok")
+      +row(L("住宅代理","Residential proxy"),found(rp,sig.residentialProxy),rp?"bad":"ok")
+      +row(L("风险评分","Risk score"),(scoreMax==null?L("无数据","No data"):(scoreMax+" / 100 · "+lvl)),lvlCls)
+      +row(L("黑名单","Blacklists"),blTxt,hits>0?"bad":(hits===0?"ok":"muted"))
+      +row(L("代理判定","Proxy verdict"),pc?L("来源有分歧（按保守一侧）","Sources disagree (conservative)"):L("来源一致","Sources agree"),pc?"warn":"ok")
+      +sig.riskScores.slice(0,3).map(function(x){
+          var cls=x.score==null?"muted":(x.score>=75?"bad":(x.score>=25?"warn":"ok"));
+          var val=x.score==null?sayX(String(x.say||"—")).slice(0,24):(x.score+" / 100");
+          return row(x.name,val,cls);
+        }).join("")
+      +'</div>'
+      +'<div class="rp-src">'+(sig.blacklist&&sig.blacklist.lists
+        ? L("黑名单库：","Blacklist sources: ") + sig.blacklist.lists.map(function(l){return l.name+(l.hit?L(" 命中"," hit"):L(" 未命中"," clean"));}).join(" · ")
+        : L('黑名单查询要服务端 DNS 或 API Key，可到 <a href="https://check.spamhaus.org/" target="_blank" rel="noopener">spamhaus.org</a> 自查','Blacklist lookups need server-side DNS or an API key — check <a href="https://check.spamhaus.org/" target="_blank" rel="noopener">spamhaus.org</a>'))+'</div>';
+  }
+
+  /* ④ 路由与域名解析 */
+  function registryName(){
+    var p=(S.rdap&&S.rdap.port43)||"";
+    if(/arin/i.test(p)) return L("ARIN（美洲）","ARIN (Americas)");
+    if(/ripe/i.test(p)) return L("RIPE NCC（欧洲）","RIPE NCC (Europe)");
+    if(/apnic/i.test(p)) return L("APNIC（亚太）","APNIC (Asia-Pacific)");
+    if(/lacnic/i.test(p)) return L("LACNIC（拉美）","LACNIC (Latin America)");
+    if(/afrinic/i.test(p)) return L("AFRINIC（非洲）","AFRINIC (Africa)");
+    if(/whois/i.test(p)) return p;
+    return p||"—";
+  }
+  function renderRoute(){
+    var box=$id("c-route"); if(!box) return;
+    var f=(S.api&&S.api.facts)||{};
+    var cidr="—";
+    if(S.rdap&&S.rdap.cidr0_cidrs&&S.rdap.cidr0_cidrs.length){
+      cidr=S.rdap.cidr0_cidrs.map(function(c){return c.v4prefix?(c.v4prefix+"/"+c.length):(c.v6prefix+"/"+c.length);}).join(" · ");
+    } else if(S.ripe&&S.ripe.prefix) cidr=S.ripe.prefix;
+    else if(f.bgpPrefix) cidr=f.bgpPrefix;
+    var asns=(S.ripe&&S.ripe.asns)||[];
+    var bgp=S.ripe? (L("已宣告","Announced")+(asns.length?(" · AS"+asns[0]):"")) : (f.bgpPrefix?L("已宣告","Announced"):L("未取到","Not available"));
+    var rpki=(S.rpki&&S.rpki.status)||f.rpki||"—";
+    var rpkiCls=/valid/i.test(rpki)?"ok":(/invalid/i.test(rpki)?"bad":(/not.?found/i.test(rpki)?"warn":"muted"));
+    var rpkiTxt=/valid/i.test(rpki)?L("已验证 Valid","Valid"):(/invalid/i.test(rpki)?L("校验失败","Invalid"):(/not.?found/i.test(rpki)?L("未找到记录","No record found"):rpki));
+    var reg=(S.rdap&&S.rdap.events||[]).filter(function(e){return e.eventAction==="registration";})[0];
+    var chg=(S.rdap&&S.rdap.events||[]).filter(function(e){return e.eventAction==="last changed";})[0];
+    var dates=(reg?String(reg.eventDate).slice(0,10):"—")+(chg?(" / "+String(chg.eventDate).slice(0,10)):"");
+    box.innerHTML='<div class="rp-rows">'
+      +row(L("所属网段","Subnet"),cidr,"",1)
+      +row(L("BGP 宣告","BGP"),bgp)
+      +row(L("RPKI 路由","RPKI"),rpkiTxt,rpkiCls)
+      +row(L("反向域名","Reverse DNS"),S.ptr||(S.ptrErr?L("未取得","Not available"):L("无 PTR 记录","No PTR record")),"",1)
+      +row(L("注册机构","Registry"),registryName())
+      +row(L("注册 / 变更","Registered / Updated"),dates,"",1)
+      +'</div>';
+    renderSelf(countryCode());
+  }
+
+  /* ---------- 本机自检（紧凑） ---------- */
+  function renderSelf(cc){
+    var box=$id("self-wrap"); if(!box) return;
+    var tz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:null;
+    var ipTz=(S.who&&S.who.timezone&&S.who.timezone.id)?S.who.timezone.id:(S.ipapis?S.ipapis.timezone:null);
+    var m=(tz&&ipTz)?(tz===ipTz):null;
+    var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;
+    var tzTxt=m===null?L("浏览器 "+(tz||"—")+" · IP "+(ipTz||"—"),"Browser "+(tz||"—")+" · IP "+(ipTz||"—"))
+      :(m?L("一致 · "+tz,"Match · "+tz):L("不一致 · 浏览器 "+(tz||"—"),"Mismatch · browser "+(tz||"—")));
+    box.innerHTML='<div class="rp-selfhead">'+L("本机自检","LOCAL SELF-CHECK")+' <span>'+L("在你自己的浏览器里跑，只作辅助","runs in your browser, supporting signal only")+'</span></div>'
+      +'<div class="rp-rows">'
+      +row(L("时区一致性","Timezone"),tzTxt,m===null?"muted":(m?"ok":"warn"),1)
+      +row(L("语言偏好","Language"),(langs||"—")+L(" · IP 国家 "," · IP country ")+(cc||"—"),"muted",1)
+      +'<div class="rp-row"><span class="k">WebRTC</span><b class="v muted" id="webrtc">'+L("正在收集…","Collecting…")+'</b></div>'
+      +'</div>';
+    probeWebRTC();
+  }
+  function probeWebRTC(){
+    var box=$id("webrtc"); if(!box) return;
+    var out={srflx:[],local:[]},done=false;
+    function push(a,v){ if(v&&a.indexOf(v)<0) a.push(v); }
+    function finish(){
+      if(done) return; done=true;
+      var v;
+      if(!out.srflx.length&&!out.local.length) v='<span class="badge info">'+L("无候选","No candidates")+'</span> '+L("可能被浏览器匿名化","possibly anonymised by the browser");
+      else if(out.srflx.length&&S.ip&&out.srflx.indexOf(S.ip)===-1) v='<span class="badge warn">'+L("出口不一致","Exit mismatch")+'</span> <span class="mono">'+esc(out.srflx.slice(0,2).join(", "))+'</span>';
+      else v='<span class="badge ok">'+L("未见异常","No anomaly")+'</span> '+L("未暴露与出口不同的地址","no different address exposed");
+      box.innerHTML=v;
+    }
+    try{
+      var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+      pc.createDataChannel("x");
+      pc.onicecandidate=function(e){
+        if(!e.candidate){ try{pc.close();}catch(_){} finish(); return; }
+        var c=e.candidate.candidate||"",mm=c.match(/typ\s+(\w+)/),typ=mm?mm[1]:"";
+        var ips=(c.match(/([0-9]{1,3}\.){3}[0-9]{1,3}/g)||[]).concat(c.match(/(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}/g)||[]);
+        ips.forEach(function(ip){ if(typ==="srflx") push(out.srflx,ip); else if(typ==="host") push(out.local,ip); });
+      };
+      pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).catch(finish);
+      setTimeout(finish,5000);
+    }catch(err){ box.innerHTML='<span class="badge info">'+L("不支持","Not supported")+'</span> '+L("浏览器未开放 WebRTC","WebRTC unavailable in this browser"); }
+  }
+
+  /* ---------- 总渲染 ---------- */
+  function render(){
+    var sig=collectSignals(),t=decideType(sig),r=decideRisk(sig,t),cc=countryCode();
+    hide("status");
+    renderScores(sig,t,r);
+    renderProfile(sig,t,r,cc);
+    renderAI(sig,t,r,cc);
+    renderStream(sig,t,r,cc);
+    renderPlace(cc);
+    renderAttr(sig,t);
+    renderRisk(sig,r);
+    renderRoute();
+    ["sec-verdict","sec-avail","sec-geo2","sec-type2","sec-risk2","sec-route"].forEach(show);
+    rbBindResize();
+  }
+
+  /* ---------- 语言切换 ---------- */
+  function initLang(){
+    var tap=$id("langTap");
+    if(tap){
+      tap.addEventListener("click",function(e){
+        var b=e.target.closest?e.target.closest("button"):null;
+        if(b&&b.getAttribute("data-lang")) setLang(b.getAttribute("data-lang"));
+      });
+    }
+    setLang(LANG);
+  }
+
+  window.render=render;
+  window.renderProfile=renderProfile;
+  window.renderScores=renderScores;
+  window.renderAI=renderAI;
+  window.renderStream=renderStream;
+  window.renderRisk=renderRisk;
+  window.renderSelf=renderSelf;
+  window.renderPlace=renderPlace;
+  window.renderAttr=renderAttr;
+  window.renderRoute=renderRoute;
+  window.setLang=setLang;
+  initLang();
+})();
+</script>
+
+
+
+
 </body>
 </html>

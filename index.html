@@ -1323,7 +1323,7 @@ body.vscan #home.v2 .vstage{transform:scale(1.06)}
   border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
   box-shadow:0 34px 80px -26px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.16);
   transition:opacity .45s ease,transform .45s ease,filter .45s ease}
-body.vscan #home.v2 .vcard{opacity:.26;filter:blur(1.4px);transform:translateY(3px)}
+body.vscan #home.v2 .vcard{opacity:0;transform:translateY(10px);pointer-events:none}
 #home.v2 .vtag{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 9px;border-radius:999px;
   border:1px solid rgba(110,231,183,.30);background:rgba(16,185,129,.10);
   font:600 10.5px/1 var(--mono);letter-spacing:.16em;color:#a8f4cc;text-transform:uppercase}
@@ -1390,7 +1390,6 @@ body.vscan #home.v2 .vnav{opacity:.45}
   #home.v2 .vnav{padding:13px 15px}
   #home.v2 .vnb1{padding:9px 12px;font-size:12px}
   #home.v2 .vnb2{padding:9px 13px;font-size:12px}
-  body.vscan #home.v2 .vcard{opacity:0;transform:translateY(14px);pointer-events:none}
   body.vscan #home.v2 .vnav{opacity:.85}
   #home.v2 .vdock{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);padding:13px 14px 11px}
 }
@@ -4475,7 +4474,6 @@ vidBoot();
   setTimeout(tick, waits[0]);
 })();
 </script>
-<script src="assets/smoke-pill.js"></script>
 <script id="vhomeJs">
 /* ===== 2026-12-07 首页 v2 控制：待机循环 → 起飞定格 → 等数据齐 → 丝滑转场 ===== */
 (function(){
@@ -4521,21 +4519,22 @@ vidBoot();
     cnt.textContent=done+" / 13";
     if(!pend.length){
       lastEl.textContent="13 个数据源全部返回，正在生成报告…";
-      st.textContent="核验完成";
+      st.textContent="13 个数据源核验完成";
     }else{
-      lastEl.textContent="等待 "+pend.length+" 项："+pend.slice(0,4).join(" · ")+(pend.length>4?" 等":"");
-      st.textContent=(tnow()-J.start>6500) ? "仍在核验 · 慢的来源会自动降级" : "正在并发核验 13 个数据源…";
+      lastEl.textContent=(pend.length<=3) ? ("等待："+pend.join(" · ")) : ("等待 "+pend.length+" 项数据源返回…");
+      st.textContent=(tnow()-J.start>6500) ? ("仍在核验"+(J.ip?" "+J.ip:"")+" · 慢的来源会自动降级") : ("正在核验"+(J.ip?" "+J.ip:"")+" · 13 个数据源并发返回…");
     }
   }
 
   function startScan(){
     if(home.hidden) return false;
     J.scanning=true; J.dataReady=false; J.revealed=false; J.flyDone=!canFly; J.start=tnow();
+    J.ip=(document.getElementById("hip")||{}).value||"";
     document.body.classList.add("vscan");
     home.classList.remove("vout");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
-    st.textContent="正在并发核验 13 个数据源…";
+    st.textContent=(J.ip?("正在核验 "+J.ip+" · "):"正在核验 ")+"13 个数据源并发返回…";
     lastEl.textContent="各源并发返回，慢的不会拖住结论";
     if(canFly){
       try{ fly.pause(); fly.currentTime=0; }catch(e){}
@@ -4573,7 +4572,6 @@ vidBoot();
     if(J.revealed) return;
     J.revealed=true; J.scanning=false;
     clearInterval(J.poll); clearTimeout(J.capT); clearTimeout(J.hardT);
-    document.body.classList.remove("vscan");
     try{ detecting=false; }catch(e){}
     home.classList.add("vout");
     try{ veil.classList.add("flash"); }catch(e){}
@@ -4581,6 +4579,7 @@ vidBoot();
     setTimeout(function(){
       try{
         home.hidden=true;
+        document.body.classList.remove("vscan");
         fly.pause(); idle.pause();
         fly.classList.remove("is-on"); idle.classList.add("is-on");
         fly.currentTime=0;
@@ -4613,7 +4612,7 @@ vidBoot();
     home.hidden=false; home.classList.remove("vout");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
-    st.textContent="正在并发核验 13 个数据源…";
+    st.textContent=(J.ip?("正在核验 "+J.ip+" · "):"正在核验 ")+"13 个数据源并发返回…";
     lastEl.textContent="各源并发返回，慢的不会拖住结论";
     try{ veil.classList.remove("flash");
       fly.pause(); fly.currentTime=0; fly.classList.remove("is-on");

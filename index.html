@@ -3578,7 +3578,7 @@ function rbShort(label){
   if(/多来源一致确认为移动网络/.test(s)) return "多源移动";
   if(/单一来源标记为住宅网络/.test(s)) return "单源住宅";
   if(/反解名称指向消费级线路/.test(s)) return "消费级 rDNS";
-  if(/商业库标为企业，但本 IP 的家用 PTR/.test(s)) return "企业库+家用PTR";
+  if(/商业库标为企业，但本 IP 的家用 PTR/.test(s)) return "家用PTR(企业库)";
   if(/本 IP 的反向域名为消费级家用命名/.test(s)) return "家用 PTR";
   if(/没有住宅属性标记，但本 IP 的家用 PTR/.test(s)) return "无属性+PTR";
   if(/数据源取到率/.test(s)) return "取到率";
@@ -6390,7 +6390,7 @@ var RP_BRANDS={
       if(done) return; done=true;
       var cand=out.srflx.filter(function(x){ return x && x!=="0.0.0.0" && x!=="::"; });
       var v;
-      if(!cand.length&&!out.local.length) v='<span class="badge info">'+L("无候选","No candidates")+'</span> '+L("可能被浏览器匿名化","possibly anonymised by the browser");
+      if(!cand.length) v='<span class="badge info">'+L("无公网候选","No public candidate")+'</span> '+L("可能被浏览器匿名化；没有候选不等于没有泄露","possibly anonymised by the browser; no candidate does not prove no leak");
       else if(cand.length&&S.ip&&cand.indexOf(S.ip)===-1){
         if(S.self) v='<span class="badge warn">'+L("出口不一致","Exit mismatch")+'</span> <span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
         else v='<span class="badge info">'+L("未做出口判定","Not compared")+'</span> '+L("查询的不是本机 IP；本机出口 ","queried IP is not this device — exit ")+'<span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';

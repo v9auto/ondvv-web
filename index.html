@@ -231,7 +231,7 @@ body.results #bg{opacity:1}
 @keyframes sheenSweep{0%{opacity:0;transform:translateX(0) skewX(-14deg)}10%{opacity:1}100%{opacity:0;transform:translateX(430%) skewX(-14deg)}}
 
 /* ---------- 结果区 ---------- */
-#results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
+#results{position:relative;z-index:10;width:100%;max-width:1100px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
 #results.under{opacity:0;visibility:hidden;transform:scale(.966);transform-origin:50% 12%}
 body:not(.results){overflow:hidden}
 #results.go{opacity:1;transform:scale(1);transition:opacity .86s cubic-bezier(.16,1,.3,1),transform 1.15s cubic-bezier(.16,1,.3,1)}
@@ -1432,7 +1432,7 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
    仅在 #results 内生效，覆盖旧版卡片样式
    ================================================================== */
 body > oil-logo{display:none!important}
-#results{max-width:2400px;padding:14px clamp(12px,2vw,34px) 58px}
+#results{max-width:1100px;padding:14px clamp(12px,2vw,34px) 58px}
 #results .topbar{margin-bottom:10px}
 #results .rb-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:start}
 #results .rb-card{position:relative;overflow:hidden;border-radius:18px;padding:12px 14px 14px;min-width:0;
@@ -1790,7 +1790,7 @@ body.results #bg .veil{background:
   linear-gradient(180deg,rgba(21,44,34,.50),rgba(14,30,23,.78))}
 body.results #bg .grain{opacity:.32}
 
-#results{padding:14px clamp(12px,2vw,30px) 56px}
+#results{padding:14px clamp(12px,1.8vw,22px) 56px}
 #results .rp-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
 #results .rp-card{position:relative;border-radius:16px;padding:12px 14px 13px;min-width:0;overflow:hidden;
   background:linear-gradient(158deg,rgba(26,45,36,.90),rgba(19,35,28,.88));
@@ -1805,7 +1805,7 @@ body.results #bg .grain{opacity:.32}
 #results .rp-col{grid-column:span 6}
 
 /* ---------- 合并 Hero ---------- */
-#results .rp-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 14px 13px 17px}
+#results .rp-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px 15px}
 #results .rp-heroL{min-width:0;position:relative;z-index:1}
 #results .rp-kick{display:flex;align-items:center;gap:7px;font:600 8px/1 var(--mono);letter-spacing:.2em;color:rgba(255,255,255,.42);text-transform:uppercase}
 #results .rp-kick i{width:5px;height:5px;border-radius:50%;background:var(--em);box-shadow:0 0 8px var(--em)}
@@ -1825,7 +1825,7 @@ body.results #bg .grain{opacity:.32}
 #results .rp-copy:hover{color:#04130D;background:#fff;border-color:#fff}
 #results .rp-geo{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:3px;font-size:11.4px;line-height:1.35;color:rgba(255,255,255,.68)}
 #results .rp-geo .sep{color:rgba(255,255,255,.26)}
-#results .rp-vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+#results .rp-vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 #results .rp-verdict{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;font-size:clamp(14px,1.2vw,16.5px);
   font-weight:800;letter-spacing:-.01em;line-height:1.25;border-radius:9px;border:1px solid rgba(255,255,255,.10);
   background:rgba(255,255,255,.04);max-width:100%}
@@ -1836,8 +1836,8 @@ body.results #bg .grain{opacity:.32}
 #results .rp-verdict.info{color:#9BD9FF;border-color:rgba(56,189,248,.30);background:rgba(56,189,248,.07)}
 #results .rp-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 #results .rp-tags .tag{font-size:9.4px;padding:3px 7px;border-radius:6px;font-weight:600}
-#results .rp-sum{margin-top:7px;font-size:10.4px;line-height:1.45;color:rgba(255,255,255,.54);
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#results .rp-sum{margin-top:6px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.56);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #results .rp-heroR{position:relative;z-index:1}
 #results .rp-pods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #results .rp-pod{display:grid;grid-template-columns:74px minmax(0,1fr);gap:9px;align-items:center;
@@ -1861,30 +1861,30 @@ body.results #bg .grain{opacity:.32}
 #results .rp-podchips i.cap b{color:#FFD06E}
 
 /* ---------- AI / 流媒体 双盒 ---------- */
-#results .rp-avail{padding:10px}
-#results .rp-boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#results .rp-box{min-width:0;border-radius:13px;padding:9px 10px 8px;background:rgba(7,19,14,.5);border:1px solid rgba(255,255,255,.085)}
-#results .rp-bh{display:flex;align-items:center;gap:6px;margin:0 2px 7px;min-width:0}
+#results .rp-avail{padding:9px}
+#results .rp-boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#results .rp-box{min-width:0;border-radius:13px;padding:8px 8px 7px;background:rgba(7,19,14,.5);border:1px solid rgba(255,255,255,.085)}
+#results .rp-bh{display:flex;align-items:center;gap:6px;margin:0 2px 6px;min-width:0}
 #results .rp-bdot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;box-shadow:0 0 7px currentColor}
 #results .rp-bh b{font:700 11.5px/1 var(--sans);color:rgba(255,255,255,.95);white-space:nowrap}
-#results .rp-bh .rp-bsub{font-size:8.8px;color:rgba(255,255,255,.32);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-bh .rp-bsub{font-size:8.8px;color:rgba(255,255,255,.32);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}
 #results .rp-bh em{font-style:normal;margin-left:auto;font:600 8.2px/1 var(--mono);letter-spacing:.05em;color:rgba(255,255,255,.36);white-space:nowrap}
 #results .rp-rack{position:relative}
-#results .rp-rack+.rp-rack{margin-top:9px}
-#results .rp-cards{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:7px;position:relative;z-index:3}
-#results .rp-cell{position:relative;min-width:0;padding-bottom:26px}
-#results .rp-plate{position:relative;height:92px;border-radius:12px;overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+#results .rp-rack+.rp-rack{margin-top:8px}
+#results .rp-cards{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;position:relative;z-index:3}
+#results .rp-cell{position:relative;min-width:0;padding-bottom:22px}
+#results .rp-plate{position:relative;height:82px;border-radius:11px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 6px;
   background:linear-gradient(166deg,rgba(255,255,255,.055),rgba(7,18,13,.46));border:1px solid rgba(255,255,255,.10);
   transition:border-color .2s ease,background .2s ease}
 #results .rp-plate::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
   background:radial-gradient(rgba(163,230,53,.09) 1px,transparent 1.3px) 0 0/10px 10px}
-#results .rp-app{position:relative;z-index:1;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+#results .rp-app{position:relative;z-index:1;width:31px;height:31px;border-radius:9px;display:grid;place-items:center;
   background:var(--a,#1E2A24);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 8px 14px -9px #000}
-#results .rp-app svg{width:21px;height:21px;display:block}
-#results .rp-nm{position:relative;z-index:1;max-width:94%;font-size:11px;font-weight:650;line-height:1.1;
+#results .rp-app svg{width:19px;height:19px;display:block}
+#results .rp-nm{position:relative;z-index:1;max-width:100%;font-size:10.4px;font-weight:650;line-height:1.1;letter-spacing:-.01em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:rgba(255,255,255,.92)}
-#results .rp-st{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font:600 9px/1 var(--mono);color:rgba(255,255,255,.5)}
+#results .rp-st{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;font:600 8.6px/1 var(--mono);color:rgba(255,255,255,.5)}
 #results .rp-st i{width:5px;height:5px;border-radius:50%;flex:0 0 5px;background:#4B5A52}
 #results .rp-cell.yes .rp-plate{border-color:rgba(52,211,153,.38);background:linear-gradient(166deg,rgba(52,211,153,.14),rgba(7,18,13,.46) 62%)}
 #results .rp-cell.yes .rp-st{color:#6BF3B8}
@@ -1903,7 +1903,7 @@ body.results #bg .grain{opacity:.32}
 #results .rp-cell.q .rp-app{filter:saturate(.4) brightness(.82) opacity(.66)}
 #results .rp-cell.q .rp-st{color:#8FB7E8}
 /* 短连线 + 实体小白插头 */
-#results .rp-wire{position:absolute;left:50%;top:92px;width:24px;height:26px;transform:translateX(-50%);z-index:4;pointer-events:none}
+#results .rp-wire{position:absolute;left:50%;top:82px;width:24px;height:22px;transform:translateX(-50%);z-index:4;pointer-events:none}
 #results .rp-wire svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #results .rp-wire path{fill:none;stroke:#38BDF8;stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linecap:round;
   filter:drop-shadow(0 0 3px rgba(56,189,248,.65))}
@@ -1932,7 +1932,7 @@ html[data-lang="zh"] .t-en,html:not([data-lang]) .t-en{display:none!important}
   #results .rp-lang button{padding:6px 8px;font-size:10px}
 }
 #results .rp-fill{border-radius:12px;border:1px dashed rgba(255,255,255,.13);background:rgba(255,255,255,.022);
-  padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+  padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;overflow:hidden}
 #results .rp-fill b{font:700 8px/1 var(--mono);letter-spacing:.15em;color:rgba(255,255,255,.38)}
 #results .rp-fill span{display:flex;align-items:center;gap:5px;font-size:8.6px;line-height:1.25;color:rgba(255,255,255,.46);white-space:nowrap}
 #results .rp-fill i{width:6px;height:6px;border-radius:50%;flex:0 0 6px}
@@ -2098,9 +2098,57 @@ html[data-lang="zh"] .t-en,html:not([data-lang]) .t-en{display:none!important}
   #results .rp-rt{grid-template-columns:1fr}
   #results .rp-riskrow{grid-template-columns:78px 40px minmax(0,1fr)}
 }
+@media (max-width:720px){
+  #results .rp-nm.rb-long{white-space:normal;font-size:8.8px;line-height:1.05;letter-spacing:0;max-width:100%;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
 @media (prefers-reduced-motion:reduce){
   #results .rp-wire path{filter:none}
 }
+
+/* ============ 2026-12-07 io：四张结果卡＝2 列紧凑数据小格（标签在上、放大的值在下、零横向空白） ============ */
+#results .rp-head h2{font-size:13.5px}
+#results .rp-head .rp-hic{font-size:13px}
+#results .rp-head{margin:0 0 8px}
+#results .rp-locmain b{font-size:15px}
+#results .rp-locmain em{font-size:11.2px}
+#results .rp-pill{font-size:11px;padding:4px 9px}
+#results .rp-cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#results .rp-c{position:relative;min-width:0;padding:7px 9px 8px 11px;border-radius:9px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075)}
+#results .rp-c::before{content:"";position:absolute;left:0;top:16%;bottom:16%;width:2px;border-radius:2px;
+  background:rgba(122,231,183,.6);box-shadow:0 0 7px rgba(52,211,153,.4);opacity:.6}
+#results .rp-ck{display:block;font-size:12.5px;line-height:1.2;color:rgba(190,232,212,.62);letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results .rp-cv{display:block;margin-top:3px;font-size:14.5px;font-weight:750;line-height:1.3;color:#F4FCF8;overflow-wrap:anywhere}
+#results .rp-cv.mono{font-family:var(--mono);font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:rgba(255,255,255,.94)}
+#results .rp-cv.muted{color:rgba(255,255,255,.66);font-weight:600}
+#results .rp-cv.info{color:#B7E4F7;font-weight:700}
+#results .rp-cv.ok,#results .rp-cv.warn,#results .rp-cv.bad{display:inline-block;margin-top:4px;font-size:12.5px;
+  font-weight:700;line-height:1.25;padding:3px 8px;border-radius:6px}
+#results .rp-cv.ok{color:#6BF3B8;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.30)}
+#results .rp-cv.warn{color:#FFD06E;background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.28)}
+#results .rp-cv.bad{color:#FF9DAE;background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.30)}
+#results .rp-c.span2{grid-column:span 2}
+#results .rp-cv .badge{font-size:11px;padding:2px 7px}
+#results .rp-cv .mono{font-family:var(--mono);font-size:12.5px}
+#results .rp-src{font-size:10px;margin-top:8px}
+#results #self-wrap{display:block;margin-top:9px;padding-top:8px}
+#results #self-wrap .rp-cells{gap:6px}
+#results #self-wrap .rp-cv{font-size:13.5px}
+#results #self-wrap .rp-ck{font-size:11.5px}
+@media (max-width:520px){
+  #results .rp-cells{grid-template-columns:1fr}
+  #results .rp-c.span2{grid-column:span 1}
+  #results .rp-ck{font-size:12px}
+  #results .rp-cv{font-size:14px}
+  #results .rp-cv.mono{font-size:13px}
+}
+
+/* 页面背景：3% 级微噪点纹理（极轻，只在报告页） */
+body.results #results::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px 160px}
 </style>
 
 </head>
@@ -3275,6 +3323,22 @@ function capH(t){
 }
 function purityColor(g){ return g==="A"?"#34D399":(g==="B"?"#A3E635":(g==="C"?"#FFC53D":(g==="D"?"#FF9F1C":"#FF5A4D"))); }
 function homeColor(v){ return v>=80?"#34D399":(v>=60?"#A3E635":(v>=40?"#FFC53D":(v>=20?"#FF9F1C":"#FF5A4D"))); }
+/* 2026-12-07 io：家宽认定分段——把「有住宅标记」和「真家宽」分开，伪家宽不再给绿色 */
+function homeTierKey(s){ return s==null?null:(s>=70?"pure":(s>=45?"sus":"fake")); }
+function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":(k==="sus"?"#FFC53D":"#FF7A5C"); }
+function homeTierLabel(k){
+  if(k==="sus") return {zh:"疑似伪家宽", en:"Suspected Pseudo-Res", ring:{zh:"疑似伪家宽",en:"Suspected Pseudo-Res"}, tone:"warn", color:"#FFC53D"};
+  if(k==="fake") return {zh:"伪家宽", en:"Pseudo-Residential", ring:{zh:"伪家宽",en:"Pseudo-Residential"}, tone:"bad", color:"#FF7A5C"};
+  return {zh:"家宽住宅", en:"Residential ISP", ring:{zh:"纯正家宽",en:"Residential ISP"}, tone:"ok", color:"#34D399"};
+}
+/* 住宅标记 ≠ 真家宽：把属性结论和家宽认定分绑在一起（右侧评分环与左侧徽章同源） */
+function resIdentity(t){
+  if(!t || t.kind!=="residential") return null;
+  var s=(typeof SCORE!=="undefined" && SCORE && SCORE.home)?SCORE.home.score:null;
+  if(s==null) return null;
+  var k=homeTierKey(s), lb=homeTierLabel(k);
+  return {key:k, zh:lb.zh, en:lb.en, ring:lb.ring, tone:lb.tone, color:lb.color};
+}
 
 /* —— 纯净度风险评分：0–100，越高越干净 —— */
 function scorePurity(sig,t,r){
@@ -5819,6 +5883,8 @@ var RP_BRANDS={
   }
   function srcJoinX(list){ return (list||[]).map(srcNameX).join(" · "); }
   function typeWord(t){
+    var ri=resIdentity(t);
+    if(ri) return L(ri.zh, ri.en);
     if(LANG!=="en"){ var z={residential:"家宽住宅",mobile:"移动网络",hosting:"机房托管",business:"商业宽带",
       proxy:"代理出口",vpn:"VPN / 匿名出口",tor:"Tor 出口",resproxy:"住宅代理（伪家宽）",
       heur:"疑似（仅名称判断）",none:"无法判定"}; return z[t.kind]||t.label; }
@@ -5873,7 +5939,7 @@ var RP_BRANDS={
   /* ---------- 评分环（Hero 内并排两枚） ---------- */
   function scoreCard(which,o){
     var isP=which==="purity";
-    var col=isP?purityColor(o.grade):homeColor(o.score);
+    var col=isP?purityColor(o.grade):homeTierColor(o.score);
     var R=32,C=2*Math.PI*R,dash=Math.max(0,Math.min(100,o.score))/100*C;
     var neg=(o.items||[]).filter(function(x){return x.p<0;}).sort(function(a,b){return a.p-b.p;});
     var pos=(o.items||[]).filter(function(x){return x.p>0;}).sort(function(a,b){return b.p-a.p;});
@@ -5896,18 +5962,21 @@ var RP_BRANDS={
   }
   function renderScores(sig,t,r){
     SCORE.purity=scorePurity(sig,t,r); SCORE.home=scoreHome(sig,t);
+    var ri=resIdentity(t);
+    SCORE.home.word=ri?L(ri.ring.zh,ri.ring.en):homeWordOf(SCORE.home);
     var box=$id("scoregrid"); if(box) box.innerHTML=scoreCard("purity",SCORE.purity)+scoreCard("home",SCORE.home);
   }
 
   /* ---------- Hero 文字 ---------- */
   function renderProfile(sig,t,r,cc){
-    var head,tone,tw=typeWord(t);
+    var head,tone,tw=typeWord(t),ri=resIdentity(t);
     if(t.kind==="none"){ head=L("证据不足，暂不下结论","Not enough evidence yet"); tone="info"; }
+    else if(ri&&ri.key==="fake"){ head=tw+L(" · 需核实"," · needs verification"); tone="bad"; }
     else if(r.level==="高"){ head=tw+L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming"); tone="bad"; }
     else if(attrIsBad(t)){ head=tw+L(" · 不建议用于 AI 与流媒体"," · not recommended for AI or streaming"); tone="bad"; }
     else if(r.level==="中"){ head=tw+L(" · 中风险，不建议用于 AI 与流媒体"," · medium risk — not for AI or streaming"); tone="warn"; }
-    else if(r.level==="低"){ head=tw+L(" · 低风险"," · low risk"); tone="ok"; }
-    else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone="info"; }
+    else if(r.level==="低"){ head=tw+L(" · 低风险"," · low risk"); tone=ri?ri.tone:"ok"; }
+    else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone=ri?ri.tone:"info"; }
     var vh=$id("v-head");
     if(vh){ vh.className="rp-verdict "+tone; vh.textContent=head; }
     var vs=$id("v-sum");
@@ -5925,7 +5994,7 @@ var RP_BRANDS={
     var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
     var vb=$id("v-badges");
     if(vb) vb.innerHTML=
-      '<span class="tag '+t.tone+'">'+L("属性","Type")+' · '+esc(tw)+'</span>'
+      '<span class="tag '+(ri?ri.tone:t.tone)+'">'+L("属性","Type")+' · '+esc(tw)+'</span>'
       +'<span class="tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'
       +(cc?'<span class="tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
       +'<span class="tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
@@ -5958,7 +6027,7 @@ var RP_BRANDS={
     var br=(RP_BRANDS[o.brand]||{});
     return '<div class="rp-cell '+st+'" title="'+esc(tip)+'">'
       +'<div class="rp-plate"><span class="rp-app" style="--a:'+(br.tile||"#1E2A24")+'">'+brandSVG(o.brand)+'</span>'
-      +'<span class="rp-nm">'+esc(o.nm)+'</span>'
+      +'<span class="rp-nm'+(String(o.nm).length>12?' rb-long':'')+'">'+esc(o.nm)+'</span>'
       +'<span class="rp-st"><i></i>'+esc(o.w)+'</span></div>'+wire+'</div>';
   }
   function slotHTML(o){
@@ -5975,9 +6044,9 @@ var RP_BRANDS={
       var last=ri===rows.length-1;
       var filler=(row.length<per)
         ? '<div class="rp-fill"><b>'+L("读法","HOW TO READ")+'</b>'
-          +'<span><i class="f-yes"></i>'+L("绿灯 · 插头插好 = 可用","Green · plugged in = available")+'</span>'
-          +'<span><i class="f-mid"></i>'+L("琥珀 · 半插 = 基本可用","Amber · half in = limited")+'</span>'
-          +'<span><i class="f-no"></i>'+L("灰线 · 空槽 = 不可用","Grey · empty slot = unavailable")+'</span></div>'
+          +'<span><i class="f-yes"></i>'+L("绿灯 · 插头插好 = 可用","Green = available")+'</span>'
+          +'<span><i class="f-mid"></i>'+L("琥珀 · 半插 = 基本可用","Amber = limited")+'</span>'
+          +'<span><i class="f-no"></i>'+L("灰线 · 空槽 = 不可用","Grey = unavailable")+'</span></div>'
         : '';
       return '<div class="rp-rack">'
         +'<div class="rp-cards" style="--n:'+per+'">'+row.map(cardHTML).join("")+filler+'</div>'
@@ -6010,6 +6079,15 @@ var RP_BRANDS={
   /* ---------- 四张结果卡：一行一指标 ---------- */
   function row(k,v,cls,mono){
     return '<div class="rp-row"><span class="k">'+k+'</span><b class="v '+(cls||"")+(mono?" mono":"")+'" title="'+esc(v)+'">'+esc(v)+'</b></div>';
+  }
+  /* 2026-12-07 io：2 列数据小格：上方小标签，下方放大的加粗值（长字段可 span 2 列） */
+  function cell(k,v,cls,mono,span){
+    return '<div class="rp-c'+(span?' span2':'')+'"><span class="rp-ck">'+k+'</span>'
+      +'<b class="rp-cv '+(cls||"")+(mono?' mono':'')+'" title="'+esc(v)+'">'+esc(v)+'</b></div>';
+  }
+  function cellH(k,html,cls,span){
+    return '<div class="rp-c'+(span?' span2':'')+'"><span class="rp-ck">'+k+'</span>'
+      +'<b class="rp-cv '+(cls||"")+'">'+html+'</b></div>';
   }
 
   /* ① 归属与运营商 */
@@ -6047,14 +6125,14 @@ var RP_BRANDS={
       +'<div class="rp-locmain"><b>'+esc(cName)+(city!=="—"?(" · "+esc(city)):"")+'</b>'
       +'<em>'+esc([region!=="—"?region:"",isp].filter(Boolean).join(" · "))+'</em></div>'
       +'<span class="rp-pill '+(same?"ok":(srcs.length?"warn":"info"))+'">'+esc(consist)+'</span></div>'
-      +'<div class="rp-rows">'
-      +row(L("国家 / 地区","Country"),cName+" ("+cCode+")")
-      +row(L("省 / 市","Region / City"),(region!=="—"?region:"—")+" · "+(city!=="—"?city:"—"))
-      +row(L("时区","Timezone"),tz,"",1)
-      +row(L("经纬度","Coordinates"),lat!=null?(Number(lat).toFixed(3)+", "+Number(lon).toFixed(3)):"—","",1)
-      +row(L("运营商","ISP"),isp)
-      +row(L("ASN 编号","ASN"),asn,"",1)
-      +row("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
+      +'<div class="rp-cells">'
+      +cell(L("国家 / 地区","Country"),cName+" ("+cCode+")")
+      +cell(L("省 / 市","Region / City"),(region!=="—"?region:"—")+" · "+(city!=="—"?city:"—"))
+      +cell(L("时区","Timezone"),tz,"",1,1)
+      +cell(L("经纬度","Coordinates"),lat!=null?(Number(lat).toFixed(3)+", "+Number(lon).toFixed(3)):"—","",1)
+      +cell(L("运营商","ISP"),isp)
+      +cell(L("ASN 编号","ASN"),asn,"",1)
+      +cell("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
       +'</div>'
       +'<div class="rp-src">'+L("多个地理库交叉核对：","Cross-checked across: ")+esc(srcs.filter(function(v,i,a){return a.indexOf(v)===i;}).join(" / ")||"—")+'</div>';
   }
@@ -6074,24 +6152,25 @@ var RP_BRANDS={
   }
   function renderAttr(sig,t){
     var box=$id("c-attr"); if(!box) return;
+    var ri=resIdentity(t), ttone=ri?ri.tone:t.tone;
     var nat=nativeJudge(t);
     var pdb=S.pdb&&S.pdb.info_type?L("PeeringDB 自报 "+S.pdb.info_type,"PeeringDB self-reported "+S.pdb.info_type):(sig.pdbNote?L("仅有非消费级自报","Only non-consumer self-report"):L("没有 PeeringDB 记录","No PeeringDB record"));
     var rc=rdnsClass();
     var rcTxt=rc==="consumer"?L("像动态分配的家宽","Looks like dynamic residential"):(rc==="host"?L("像服务器 / 云主机","Looks like a server / cloud host"):L("看不出明显倾向","No clear pattern"));
     var nR=distinctSrc(sig.residential),nH=distinctSrc(sig.hosting),nP=distinctSrc(sig.proxy);
     var sup=t.sup.length,opp=t.opp.length;
-    box.innerHTML='<div class="rp-attrline"><span class="rp-pill '+t.tone+'">'+esc(typeWord(t))+'</span>'
+    box.innerHTML='<div class="rp-attrline"><span class="rp-pill '+ttone+'">'+esc(typeWord(t))+'</span>'
       +'<span class="rp-pill info">'+esc(L(t.conf,({"多源一致":"Sources agree","单一来源":"Single source","无数据":"No data","仅名称关键词，需商业库复核":"Name keywords only"})[t.conf]||t.conf))+'</span>'
       +'<span class="rp-pill '+(nat.ok===true?"ok":(nat.ok===false?"warn":"info"))+'">'+esc(nat.short)+'</span></div>'
-      +'<div class="rp-rows">'
-      +row(L("网络类型","Network type"),typeWord(t),t.tone)
-      +row(L("判定依据","Evidence"),L(sup+" 个来源支持"+(opp?(" · "+opp+" 个相反"):""),sup+(sup===1?" source supports":" sources support")+(opp?(" · "+opp+" against"):"")),"info")
-      +row(L("原生性","Native address"),nat.short+L("（非广播）"," (not broadcast)") ,nat.ok===true?"ok":(nat.ok===false?"warn":"muted"))
-      +row(L("住宅信号","Home signals"),L(nR+" 个来源",nR+(nR===1?" source":" sources")),nR?"ok":"muted")
-      +row(L("机房信号","Datacenter signals"),L(nH+" 个来源",nH+(nH===1?" source":" sources")),nH?"bad":"muted")
-      +row(L("代理信号","Proxy signals"),L(nP+" 个来源",nP+(nP===1?" source":" sources")),nP?"bad":"muted")
-      +row(L("运营商自述","Self-reported"),pdb)
-      +row(L("反解命名","Reverse DNS name"),rcTxt)
+      +'<div class="rp-cells">'
+      +cell(L("网络类型","Network type"),typeWord(t),ttone)
+      +cell(L("判定依据","Evidence"),L(sup+" 个来源支持"+(opp?(" · "+opp+" 个相反"):""),sup+(sup===1?" source supports":" sources support")+(opp?(" · "+opp+" against"):"")),"info")
+      +cell(L("原生性","Native address"),nat.short+L("（非广播）"," (not broadcast)") ,nat.ok===true?"ok":(nat.ok===false?"warn":"muted"))
+      +cell(L("住宅信号","Home signals"),L(nR+" 个来源",nR+(nR===1?" source":" sources")),nR?"ok":"muted")
+      +cell(L("机房信号","Datacenter signals"),L(nH+" 个来源",nH+(nH===1?" source":" sources")),nH?"bad":"muted")
+      +cell(L("代理信号","Proxy signals"),L(nP+" 个来源",nP+(nP===1?" source":" sources")),nP?"bad":"muted")
+      +cell(L("运营商自述","Self-reported"),pdb)
+      +cell(L("反解命名","Reverse DNS name"),rcTxt)
       +'</div>'
       +'<div class="rp-src" title="'+esc(srcJoinX(t.sup))+'">'+L("支持来源：","Supporting sources: ")+esc(srcJoinX(t.sup))+'</div>';
   }
@@ -6109,18 +6188,18 @@ var RP_BRANDS={
     var srcOf=function(l){ var s=srcNames(l); return s.length?("（"+s.join("、")+"）"):""; };
     var found=function(n,l){ return n? L("已命中 "+n+" 个来源","Flagged by "+n+" source(s)")+srcOf(l) : L("未检测到","Not detected"); };
     var pc=proxyConflict(sig);
-    box.innerHTML='<div class="rp-rows">'
-      +row(L("代理 (Proxy)","Proxy"),found(px,sig.proxy),px?"bad":"ok")
-      +row("VPN",found(vpn,sig.vpn),vpn?"bad":"ok")
-      +row(L("Tor 出口","Tor exit"),found(tor,sig.tor),tor?"bad":"ok")
-      +row(L("住宅代理","Residential proxy"),found(rp,sig.residentialProxy),rp?"bad":"ok")
-      +row(L("风险评分","Risk score"),(scoreMax==null?L("无数据","No data"):(scoreMax+" / 100 · "+lvl)),lvlCls)
-      +row(L("黑名单","Blacklists"),blTxt,hits>0?"bad":(hits===0?"ok":"muted"))
-      +row(L("代理判定","Proxy verdict"),pc?L("来源有分歧（按保守一侧）","Sources disagree (conservative)"):L("来源一致","Sources agree"),pc?"warn":"ok")
+    box.innerHTML='<div class="rp-cells">'
+      +cell(L("代理 (Proxy)","Proxy"),found(px,sig.proxy),px?"bad":"ok")
+      +cell("VPN",found(vpn,sig.vpn),vpn?"bad":"ok")
+      +cell(L("Tor 出口","Tor exit"),found(tor,sig.tor),tor?"bad":"ok")
+      +cell(L("住宅代理","Residential proxy"),found(rp,sig.residentialProxy),rp?"bad":"ok")
+      +cell(L("风险评分","Risk score"),(scoreMax==null?L("无数据","No data"):(scoreMax+" / 100 · "+lvl)),lvlCls)
+      +cell(L("黑名单","Blacklists"),blTxt,hits>0?"bad":(hits===0?"ok":"muted"))
+      +cell(L("代理判定","Proxy verdict"),pc?L("来源有分歧（按保守一侧）","Sources disagree (conservative)"):L("来源一致","Sources agree"),pc?"warn":"ok")
       +sig.riskScores.slice(0,3).map(function(x){
           var cls=x.score==null?"muted":(x.score>=75?"bad":(x.score>=25?"warn":"ok"));
           var val=x.score==null?sayX(String(x.say||"—")).slice(0,24):(x.score+" / 100");
-          return row(x.name,val,cls);
+          return cell(x.name,val,cls);
         }).join("")
       +'</div>'
       +'<div class="rp-src">'+(sig.blacklist&&sig.blacklist.lists
@@ -6155,13 +6234,13 @@ var RP_BRANDS={
     var reg=(S.rdap&&S.rdap.events||[]).filter(function(e){return e.eventAction==="registration";})[0];
     var chg=(S.rdap&&S.rdap.events||[]).filter(function(e){return e.eventAction==="last changed";})[0];
     var dates=(reg?String(reg.eventDate).slice(0,10):"—")+(chg?(" / "+String(chg.eventDate).slice(0,10)):"");
-    box.innerHTML='<div class="rp-rows">'
-      +row(L("所属网段","Subnet"),cidr,"",1)
-      +row(L("BGP 宣告","BGP"),bgp)
-      +row(L("RPKI 路由","RPKI"),rpkiTxt,rpkiCls)
-      +row(L("反向域名","Reverse DNS"),S.ptr||(S.ptrErr?L("未取得","Not available"):L("无 PTR 记录","No PTR record")),"",1)
-      +row(L("注册机构","Registry"),registryName())
-      +row(L("注册 / 变更","Registered / Updated"),dates,"",1)
+    box.innerHTML='<div class="rp-cells">'
+      +cell(L("所属网段","Subnet"),cidr,"",1)
+      +cell(L("BGP 宣告","BGP"),bgp)
+      +cell(L("RPKI 路由","RPKI"),rpkiTxt,rpkiCls)
+      +cell(L("反向域名","Reverse DNS"),S.ptr||(S.ptrErr?L("未取得","Not available"):L("无 PTR 记录","No PTR record")),"",1)
+      +cell(L("注册机构","Registry"),registryName())
+      +cell(L("注册 / 变更","Registered / Updated"),dates,"",1)
       +'</div>';
     renderSelf(countryCode());
   }
@@ -6176,10 +6255,10 @@ var RP_BRANDS={
     var tzTxt=m===null?L("浏览器 "+(tz||"—")+" · IP "+(ipTz||"—"),"Browser "+(tz||"—")+" · IP "+(ipTz||"—"))
       :(m?L("一致 · "+tz,"Match · "+tz):L("不一致 · 浏览器 "+(tz||"—"),"Mismatch · browser "+(tz||"—")));
     box.innerHTML='<div class="rp-selfhead">'+L("本机自检","LOCAL SELF-CHECK")+' <span>'+L("在你自己的浏览器里跑，只作辅助","runs in your browser, supporting signal only")+'</span></div>'
-      +'<div class="rp-rows">'
-      +row(L("时区一致性","Timezone"),tzTxt,m===null?"muted":(m?"ok":"warn"),1)
-      +row(L("语言偏好","Language"),(langs||"—")+L(" · IP 国家 "," · IP country ")+(cc||"—"),"muted",1)
-      +'<div class="rp-row"><span class="k">WebRTC</span><b class="v muted" id="webrtc">'+L("正在收集…","Collecting…")+'</b></div>'
+      +'<div class="rp-cells">'
+      +cell(L("时区一致性","Timezone"),tzTxt,m===null?"muted":(m?"ok":"warn"),0,1)
+      +cell(L("语言偏好","Language"),(langs||"—")+L(" · IP 国家 "," · IP country ")+(cc||"—"),"muted",0,1)
+      +cellH("WebRTC",'<span id="webrtc" class="muted">'+L("正在收集…","Collecting…")+'</span>',"muted",1)
       +'</div>';
     probeWebRTC();
   }

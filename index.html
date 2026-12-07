@@ -221,7 +221,7 @@ body.results #bg{opacity:1}
 
 /* ---------- 结果区 ---------- */
 #results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
-#results.under{opacity:0;visibility:hidden;position:absolute;left:0;right:0;top:0;transform:scale(.966);transform-origin:50% 12%}
+#results.under{opacity:0;visibility:hidden;transform:scale(.966);transform-origin:50% 12%}
 body:not(.results){overflow:hidden}
 #results.go{opacity:1;transform:scale(1);transition:opacity .72s cubic-bezier(.22,1,.36,1),transform 1.05s cubic-bezier(.22,1,.36,1)}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
@@ -1290,9 +1290,9 @@ html.owl #home.v2{background:#06110b}
 #home.v2.vout{opacity:1;transform:none;background:transparent;pointer-events:none}
 html.owl #home.v2.vout{background:transparent}
 #home.v2.vout .vnav,#home.v2.vout .vsearch,#home.v2.vout .vdock{opacity:0!important;transition:opacity .3s ease;pointer-events:none}
-#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);transition:transform 8s cubic-bezier(.2,.6,.2,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
+#home.v2 .vstage{position:absolute;inset:0;overflow:hidden;background:#08130d;transform:scale(1.015);will-change:transform,filter,opacity;transition:transform 8s cubic-bezier(.2,.6,.2,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
 body.vscan #home.v2 .vstage{transform:scale(1.05)}
-#home.v2.vout .vstage,body.vscan #home.v2.vout .vstage{transform:scale(1.08);filter:blur(8px) brightness(1.12);opacity:0;will-change:transform,filter,opacity;transition:transform .75s cubic-bezier(.22,1,.36,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
+#home.v2.vout .vstage,body.vscan #home.v2.vout .vstage{transform:scale(1.08);filter:blur(8px) brightness(1.12);opacity:0;transition:transform .75s cubic-bezier(.22,1,.36,1),filter .75s cubic-bezier(.22,1,.36,1),opacity .75s cubic-bezier(.22,1,.36,1)}
 #home.v2 .vvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 44%;opacity:0;transition:opacity .55s ease;will-change:opacity;backface-visibility:hidden;transform:translateZ(0);pointer-events:none}
 #home.v2 .vvid.is-on{opacity:1}
 /* 上下过渡全部用多段柔和渐变，避免手机端出现一条生硬的横线 */
@@ -4603,17 +4603,21 @@ vidBoot();
     try{ detecting=false; }catch(e){}
     try{ fly.pause(); }catch(e){}          /* 停在冲出镜头的暖光末帧，交给 CSS 推镜 */
     showResults();
-    try{ veil.classList.remove("flash"); void veil.offsetWidth; veil.classList.add("flash"); }catch(e){}
-    home.classList.add("vout");
-    setTimeout(function(){
-      try{
-        home.hidden=true;
-        document.body.classList.remove("vscan");
-        fly.pause(); idle.pause();
-        fly.classList.remove("is-on"); idle.classList.add("is-on");
-        fly.currentTime=0;
-      }catch(e){}
-    }, 1500);
+    /* 报告铺好后等一帧再起动画：先让起始帧真的画出来，推镜和光晕才不会被重排吞掉 */
+    function fire(){
+      try{ veil.classList.remove("flash"); void veil.offsetWidth; veil.classList.add("flash"); }catch(e){}
+      home.classList.add("vout");
+      setTimeout(function(){
+        try{
+          home.hidden=true;
+          document.body.classList.remove("vscan");
+          fly.pause(); idle.pause();
+          fly.classList.remove("is-on"); idle.classList.add("is-on");
+          fly.currentTime=0;
+        }catch(e){}
+      }, 1600);
+    }
+    try{ requestAnimationFrame(function(){ requestAnimationFrame(fire); }); }catch(e){ fire(); }
   }
 
   function quickReveal(){

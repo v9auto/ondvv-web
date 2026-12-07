@@ -221,7 +221,8 @@ body.results #bg{opacity:1}
 
 /* ---------- 结果区 ---------- */
 #results{position:relative;z-index:10;width:100%;max-width:2400px;margin:0 auto;padding:22px clamp(16px,2.4vw,56px) 120px}
-#results.under{opacity:0}
+#results.under{opacity:0;visibility:hidden;position:absolute;left:0;right:0;top:0}
+body:not(.results){overflow:hidden}
 #results.go{opacity:1;transition:opacity .6s ease}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;padding:10px 12px;border-radius:999px;
   background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);

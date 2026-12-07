@@ -5962,9 +5962,18 @@ var RP_BRANDS={
   }
   function renderScores(sig,t,r){
     SCORE.purity=scorePurity(sig,t,r); SCORE.home=scoreHome(sig,t);
-    var ri=resIdentity(t);
-    SCORE.home.word=ri?L(ri.ring.zh,ri.ring.en):homeWordOf(SCORE.home);
+    SCORE.home.word=homePodWord(t);
     var box=$id("scoregrid"); if(box) box.innerHTML=scoreCard("purity",SCORE.purity)+scoreCard("home",SCORE.home);
+  }
+  /* 右侧「家宽认定」的结论词与左侧徽章同源：住宅分三档，其余直接写属性 */
+  function homePodWord(t){
+    var ri=resIdentity(t);
+    if(ri) return L(ri.ring.zh, ri.ring.en);
+    var k=t.kind;
+    if(k==="resproxy") return L("伪家宽","Pseudo-Residential");
+    if(k==="vpn") return L("VPN 出口","VPN exit");
+    if(k==="tor") return L("Tor 出口","Tor exit");
+    return typeWord(t);
   }
 
   /* ---------- Hero 文字 ---------- */

@@ -1387,7 +1387,7 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
 </head>
 <body>
 
-<section id="home" class="v2" aria-label="IP 体检首页">
+<section id="home" class="v2" aria-label="ONDVV IP check home">
   <div class="vstage" aria-hidden="true">
     <video class="vvid is-on" id="vIdle" src="assets/parrot-idle.mp4" poster="assets/parrot-poster.webp" autoplay loop muted playsinline preload="auto" disablepictureinpicture></video>
     <video class="vvid" id="vFly" src="assets/parrot-fly.mp4" poster="assets/parrot-poster.webp" muted playsinline preload="auto" disablepictureinpicture></video>
@@ -1396,18 +1396,18 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
     <div class="vveil" id="vVeil" aria-hidden="true"></div>
   </div>
 
-  <nav class="vnav" aria-label="站点导航">
-    <a class="vlogo" href="./" aria-label="ONDVV 首页">
+  <nav class="vnav" aria-label="Site navigation">
+    <a class="vlogo" href="./" aria-label="ONDVV home">
       <span class="vmark"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-      <span class="vword">ONDVV<small>IP 体检</small></span>
+      <span class="vword">ONDVV<small>IP CHECK</small></span>
     </a>
   </nav>
 
   <div class="vsearch" id="vSearch">
     <form class="vbar" id="vForm" autocomplete="off" novalidate>
       <span class="vico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></span>
-      <input id="hip" class="vinput" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入 IPv4 / IPv6 地址" aria-label="IP 地址">
-      <button class="vgo" id="hgo" type="submit">检测</button>
+      <input id="hip" class="vinput" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter IPv4 / IPv6 address" aria-label="IP address">
+      <button class="vgo" id="hgo" type="submit">Check</button>
     </form>
     <p class="vhint" id="hhint" aria-live="polite"></p>
   </div>
@@ -1415,11 +1415,11 @@ body.vscan #home.v2 .vdock{opacity:1;transform:translate(-50%,0)}
   <div class="vdock" id="vDock" aria-live="polite">
     <div class="vdockhead">
       <span class="vping" aria-hidden="true"></span>
-      <span id="vStatus">正在并发核验 13 个数据源…</span>
+      <span id="vStatus">Querying 13 sources…</span>
       <b class="vcount" id="vCount">0 / 13</b>
     </div>
     <div class="vdots" id="vDots"></div>
-    <div class="vlast" id="vLast">各源并发返回，慢的不会拖住结论</div>
+    <div class="vlast" id="vLast">Querying 13 sources in parallel…</div>
   </div>
 </section>
 <div id="irisRing" aria-hidden="true"></div>
@@ -3925,7 +3925,7 @@ function stopFlight(msg){
   resEl.classList.remove("go"); resEl.classList.add("under"); resEl.style.opacity="";
   document.body.className = document.body.className.replace(/\s*results/,"");
   cvCenter();
-  hint(msg||"查询失败，请稍后重试。", true);
+  hint(msg||"Check failed, please try again.", true);
 }
 /* ---------- 光标呼吸光：跟着输入框里的文字末端 ---------- */
 function placeCaret(){
@@ -4060,11 +4060,11 @@ $("go").addEventListener("click", function(){ runQuery($("ip").value,false,{noFl
 $("ip").addEventListener("keydown", function(e){ if(e.key==="Enter") runQuery($("ip").value,false,{noFlight:true}); });
 $("back").addEventListener("click", backHome);
 function detectSelf(){
-  hint("正在取得本机出口 IP…", false);
+  hint("Detecting your public IP…", false);
   fetchJSON("https://ipwho.is/?fields=ip",12000).then(function(d){
     if(d && d.ip){ $("hip").value=d.ip; runQuery(d.ip,true); }
-    else hint("未能取得本机出口 IP，请手动输入。", true);
-  }).catch(function(){ hint("未能取得本机出口 IP，请手动输入。", true); });
+    else hint("Couldn't detect your public IP — enter it manually.", true);
+  }).catch(function(){ hint("Couldn't detect your public IP — enter it manually.", true); });
 }
 var hmeEl=$("hme"); if(hmeEl) hmeEl.addEventListener("click", detectSelf);
 $("me").addEventListener("click", function(){ runQuery("",false,{noFlight:true}); detectSelf(); });
@@ -4448,6 +4448,8 @@ vidBoot();
   try{ reduce=!!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
   var canFly=!reduce;
   var KEYS=["who","ipapis","rdap","ripe","ripeas","rpki","pdb","ptr","ipr","ipsb","otx","sfs","api"];
+  /* 首页全部英文：数据源等待提示用短名，不把报告页的中文源名带到首屏 */
+  var EN={who:"ipwho.is",ipapis:"ipapi.is",rdap:"RDAP",ripe:"RIPEstat BGP",ripeas:"RIPEstat AS",rpki:"RPKI",pdb:"PeeringDB",ptr:"rDNS (DoH)",ipr:"ipregistry",ipsb:"ip.sb",otx:"OTX",sfs:"StopForumSpam",api:"/api/ip"};
   var dots=KEYS.map(function(){ var i=document.createElement("i"); dotsBox.appendChild(i); return i; });
 
   var J={scanning:false,dataReady:false,flyDone:true,revealed:false,start:0,poll:0,capT:0,hardT:0,waitT:0};
@@ -4483,15 +4485,15 @@ vidBoot();
       var fin=(s.state==="ok"||s.state==="err");
       var cls = s.state==="ok" ? "d" : (s.state==="err" ? "e" : "");
       if(dots[i].className!==cls) dots[i].className=cls;
-      if(fin) done++; else pend.push(s.name||KEYS[i]);
+      if(fin) done++; else pend.push(EN[KEYS[i]]||s.name||KEYS[i]);
     }
     cnt.textContent=done+" / 13";
     if(!pend.length){
-      lastEl.textContent="13 个数据源全部返回，正在生成报告…";
-      st.textContent="13 个数据源核验完成";
+      lastEl.textContent="13/13 ready · Generating report…";
+      st.textContent="All 13 sources verified";
     }else{
-      lastEl.textContent=(pend.length<=3) ? ("等待："+pend.join(" · ")) : ("等待 "+pend.length+" 项数据源返回…");
-      st.textContent=(tnow()-J.start>6500) ? ("仍在核验"+(J.ip?" "+J.ip:"")+" · 慢的来源会自动降级") : ("正在核验"+(J.ip?" "+J.ip:"")+" · 13 个数据源并发返回…");
+      lastEl.textContent=(pend.length<=3) ? ("Waiting: "+pend.join(" · ")) : ("Waiting on "+pend.length+" sources…");
+      st.textContent=(tnow()-J.start>6500) ? ((J.ip?"Still checking "+J.ip:"Still checking")+" · Slow sources will auto-fallback") : ((J.ip?"Checking "+J.ip:"Checking")+" · Querying 13 sources…");
     }
   }
 
@@ -4529,35 +4531,26 @@ vidBoot();
     home.classList.remove("vout");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
-    st.textContent=(J.ip?("正在核验 "+J.ip+" · "):"正在核验 ")+"13 个数据源并发返回…";
-    lastEl.textContent="各源并发返回，慢的不会拖住结论";
+    st.textContent=(J.ip?"Checking "+J.ip+" · ":"Checking · ")+"Querying 13 sources…";
+    lastEl.textContent="Querying 13 sources in parallel…";
     if(hipEl) hipEl.blur();
     warm();
     launch();
     clearTimeout(J.waitT); J.waitT=0;
     clearInterval(J.poll); J.poll=setInterval(pollScan,140); pollScan();
-    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 9000);
-    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 7500);
+    clearTimeout(J.capT); J.capT=setTimeout(function(){ J.flyDone=true; tryGo(); }, 10000);
+    clearTimeout(J.hardT); J.hardT=setTimeout(function(){ J.dataReady=true; J.flyDone=true; tryGo(true); }, 20000);
     return true;
   }
 
-  /* 不再干等最慢的第三方源：
-     · 起飞片播完（雾化收尾，约 6.3s）且数据已齐 → 立刻进报告；
-     · 数据早齐：先飞满 3.6s 再转场，起飞看得完整也不让用户干等；
-     · 数据没齐但已飞到雾里 → 停在雾化空镜上等，绝不定格一只鸟；
-     · 7.5s 硬兜底，报告页自己的实时更新继续收齐慢源。 */
+  /* 等齐再转场，两件事都满足才走：
+     · 起飞片完整播完（ended / error，或 10s 兜底）——鹦鹉要真的飞远进瀑布，不提前掐断；
+     · 13 个数据源与结论就绪（dataReady）——第二页不留「正在查询… 逐个数据源拉取中…」；
+     · 20s 硬兜底（/api/ip 实测近 10s），万一某源卡死也不把用户锁在首页；
+     · 报告页自己的实时更新继续收齐慢源。 */
   function tryGo(force){
     if(!J.scanning || J.revealed) return;
-    var el=tnow()-J.start;
-    var canReveal = !!force || (J.flyDone ? J.dataReady : (J.dataReady && el>=3600));
-    if(!canReveal){
-      /* 数据已齐但还没飞满 3.6s：到点自己再来看一次，别等下一件事件 */
-      if(J.dataReady && !J.flyDone && !J.waitT){
-        J.waitT=setTimeout(function(){ J.waitT=0; tryGo(); }, Math.max(80,(J.start+3600)-tnow()));
-      }
-      return;
-    }
-    if(!force && el<1200){ setTimeout(function(){ tryGo(); }, 1260-el); return; }
+    if(!force && !(J.flyDone && J.dataReady)) return;
     reveal();
   }
 
@@ -4607,7 +4600,7 @@ vidBoot();
     home.classList.remove("vout");
     try{ fly.pause(); fly.currentTime=0; fly.classList.remove("is-on"); idle.classList.add("is-on"); play(idle); }catch(e){}
     try{ detecting=false; }catch(e){}
-    hint(msg||"查询失败，请稍后重试。", true);
+    hint(msg||"Check failed, please try again.", true);
   }
 
   function vReset(){
@@ -4617,8 +4610,8 @@ vidBoot();
     home.hidden=false; home.classList.remove("vout");
     for(var i=0;i<dots.length;i++) dots[i].className="";
     cnt.textContent="0 / 13";
-    st.textContent=(J.ip?("正在核验 "+J.ip+" · "):"正在核验 ")+"13 个数据源并发返回…";
-    lastEl.textContent="各源并发返回，慢的不会拖住结论";
+    st.textContent=(J.ip?"Checking "+J.ip+" · ":"Checking · ")+"Querying 13 sources…";
+    lastEl.textContent="Querying 13 sources in parallel…";
     try{ veil.classList.remove("flash");
       fly.pause(); fly.currentTime=0; fly.classList.remove("is-on");
       idle.classList.add("is-on"); idle.currentTime=0; play(idle);
@@ -4628,11 +4621,20 @@ vidBoot();
     try{ window.scrollTo(0,0); }catch(e){}
   }
 
+  /* 首页所有提示一律英文（报告页保持原样）：校验失败在首屏用这套文案 */
+  function vErrEn(ip){
+    var t=(ip||"").trim().replace(/^\[|\]$/g,"");
+    if(!t) return "Enter an IPv4 or IPv6 address";
+    if(!isIPv4(t) && !isIPv6(t)) return "\""+t+"\" is not a valid IPv4 or IPv6 address";
+    if(isPrivate(t)) return "\""+t+"\" is a private or reserved address — nothing public to look up";
+    return "";
+  }
+
   /* 接管查询：只替换首页这一段动画，数据与报告渲染仍走原 loadAll / render */
   window.runQuery=function(ip, self, opts){
     opts=opts||{};
     var v=validate(ip);
-    if(v.err){ hint(v.err, true); if(!opts.silent) setStatus(v.err,"err"); return; }
+    if(v.err){ hint(home.hidden ? v.err : vErrEn(ip), true); if(!opts.silent) setStatus(v.err,"err"); return; }
     if(detecting) return;
     detecting=true; revealed=false; fetchDone=false; fetchState=null; plainMode=!!opts.noFlight;
     introOn=false;
@@ -4644,7 +4646,7 @@ vidBoot();
       else quickReveal();
     }).catch(function(e){
       fetchState={ok:false, error:String((e&&e.message)||e)};
-      if(animated) cancelScan("查询失败："+fetchState.error);
+      if(animated) cancelScan("Check failed: "+fetchState.error);
       else quickReveal();
     });
   };

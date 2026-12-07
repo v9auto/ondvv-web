@@ -6274,7 +6274,7 @@ var RP_BRANDS={
       +'<div class="rp-cells">'
       +cell(L("网络类型","Network type"),typeWord(t),ttone)
       +cell(L("判定依据","Evidence"),L(sup+" 个来源支持"+(opp?(" · "+opp+" 个相反"):""),sup+(sup===1?" source supports":" sources support")+(opp?(" · "+opp+" against"):"")),"info")
-      +cell(L("原生性","Native address"),nat.short+L("（非广播）"," (not broadcast)") ,nat.ok===true?"ok":(nat.ok===false?"warn":"muted"))
+      +cell(L("原生性","Native address"),nat.short,nat.ok===true?"ok":(nat.ok===false?"warn":"muted"))
       +cell(L("住宅信号","Home signals"),L(nR+" 个来源",nR+(nR===1?" source":" sources")),nR?"ok":"muted")
       +cell(L("机房信号","Datacenter signals"),L(nH+" 个来源",nH+(nH===1?" source":" sources")),nH?"bad":"muted")
       +cell(L("代理信号","Proxy signals"),L(nP+" 个来源",nP+(nP===1?" source":" sources")),nP?"bad":"muted")
@@ -6362,7 +6362,7 @@ var RP_BRANDS={
     var m=(tz&&ipTz)?(tz===ipTz):null;
     var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;
     var tzTxt=m===null?L("浏览器 "+(tz||"—")+" · IP "+(ipTz||"—"),"Browser "+(tz||"—")+" · IP "+(ipTz||"—"))
-      :(m?L("一致 · "+tz,"Match · "+tz):L("不一致 · 浏览器 "+(tz||"—"),"Mismatch · browser "+(tz||"—")));
+      :(m?L("一致 · "+tz,"Match · "+tz):L("不一致 · 浏览器 "+(tz||"—")+" · IP "+(ipTz||"—"),"Mismatch · browser "+(tz||"—")+" · IP "+(ipTz||"—")));
     box.innerHTML='<div class="rp-selfhead">'+L("本机自检","LOCAL SELF-CHECK")+' <span>'+L("在你自己的浏览器里跑，只作辅助","runs in your browser, supporting signal only")+'</span></div>'
       +'<div class="rp-cells">'
       +cell(L("时区一致性","Timezone"),tzTxt,m===null?"muted":(m?"ok":"warn"),0,1)

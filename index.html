@@ -5991,6 +5991,7 @@ var RP_BRANDS={
        .replace("家宽 / 住宅 ISP","residential ISP").replace("移动网络","mobile network")
        .replace("住宅代理（伪家宽）","residential proxy").replace("VPN / 匿名出口","VPN exit")
        .replace("代理（Proxy）","proxy").replace("VPN / 匿名","VPN / anonymous");
+      s=s.replace(/（/g,"(").replace(/）/g,")").replace(/、/g,", ").replace(/；/g,"; ");
       return s;
     }).join("; ");
   }
@@ -6214,6 +6215,7 @@ var RP_BRANDS={
       +'<b class="rp-cv '+(cls||"")+'">'+html+'</b></div>';
   }
 
+  function geoLabel(src){ return L(src, ({"站点后端":"site API"})[src] || src); }
   /* ① 归属与运营商 */
   function renderPlace(cc){
     var box=$id("c-place"); if(!box) return;
@@ -6237,7 +6239,9 @@ var RP_BRANDS={
     var anycast=(acRaw!=null)
       ? (acRaw?L("是（多地就近接入）","Yes (anycast)"):L("否","No")) : L("未查询","Not checked");
     /* 其他源报出的不同城市只在这里展示，不参与上面的主字段 */
-    var alt=list.filter(function(g){ return g.city && g.city!==pg.city; }).map(function(g){ return g.src+" "+g.city; });
+    var alt=list.filter(function(g){ return g.city && g.city!==pg.city; }).map(function(g){ return geoLabel(g.src)+" "+g.city; });
+    var footTxt=L("主导源与交叉核对：","Primary & cross-check: ")+geoLabel(pg.src||"—")+(pg.city?(" ("+pg.city+")"):"")
+      +(alt.length? (L("；其他源：","; others: ")+alt.join(" · ")) : L("；其余源城市一致","; other sources agree"));
     box.innerHTML='<div class="rp-loc"><span class="rp-bigflag">'+esc(cCode)+'</span>'
       +'<div class="rp-locmain"><b>'+esc(cName)+(city!=="—"?(" · "+esc(city)):"")+'</b>'
       +'<em>'+esc([region!=="—"?region:"",isp].filter(Boolean).join(" · "))+'</em></div>'
@@ -6250,8 +6254,7 @@ var RP_BRANDS={
       +cell(L("ASN 编号","ASN"),asn,"",1)
       +cell("Anycast",anycast,anycast.indexOf("是")===0||/^Yes/.test(anycast)?"warn":"")
       +'</div>'
-      +'<div class="rp-src rp-srcwrap">'+L("主导源与交叉核对：","Primary &amp; cross-check: ")+esc((pg.src||"—")+(pg.city?("（"+pg.city+"）"):""))
-      +(alt.length? (L("；其他源：","; others: ")+esc(alt.join(" · "))) : L("；其余源城市一致","; other sources agree"))+'</div>';
+      +'<div class="rp-src rp-srcwrap">'+esc(footTxt)+'</div>';
   }
 
   /* ② 网络属性与原生度 */
@@ -6390,7 +6393,7 @@ var RP_BRANDS={
       if(!cand.length&&!out.local.length) v='<span class="badge info">'+L("无候选","No candidates")+'</span> '+L("可能被浏览器匿名化","possibly anonymised by the browser");
       else if(cand.length&&S.ip&&cand.indexOf(S.ip)===-1){
         if(S.self) v='<span class="badge warn">'+L("出口不一致","Exit mismatch")+'</span> <span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
-        else v='<span class="badge info">'+L("未做出口判定","Not compared")+'</span> '+L("查询的不是本机 IP；本机出口 ","queried IP is not this device; exit ")+'<span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
+        else v='<span class="badge info">'+L("未做出口判定","Not compared")+'</span> '+L("查询的不是本机 IP；本机出口 ","queried IP is not this device — exit ")+'<span class="mono">'+esc(cand.slice(0,2).join(", "))+'</span>';
       }
       else v='<span class="badge ok">'+L("未见异常","No anomaly")+'</span> '+L("未暴露与出口不同的地址","no different address exposed");
       box.innerHTML=v;

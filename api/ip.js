@@ -474,22 +474,52 @@ async function s_ip2location(ip, key) {
   };
 }
 async function s_scamalytics(ip, key, user) {
-  const url = 'https://api11.scamalytics.com/v3/' + encodeURIComponent(user || 'ondvv') + '/?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip);
+  /* Scamalytics v3：GET https://api11.scamalytics.com/v3/{username}?key=…&ip=…
+     返回 { scamalytics: { status, scamalytics_score, scamalytics_risk, scamalytics_proxy:{...}, ... } }
+     错误时 status=error + error 字段；旧 v2 端点作为兼容回退。 */
+  const base = 'https://api11.scamalytics.com/v3/' + encodeURIComponent(user || 'ondvv');
+  const url = base + '?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip);
+  const pick = (x) => {
+    if (!x || typeof x !== 'object') return { s: null, r: null, px: null, dc: null, ext: null, err: null };
+    const inner = (x.scamalytics && typeof x.scamalytics === 'object') ? x.scamalytics : null;
+    const src = inner || x;
+    const s = src.scamalytics_score != null ? src.scamalytics_score
+      : (src.score != null ? src.score : null);
+    const r = (src.scamalytics_risk != null ? src.scamalytics_risk : (src.risk != null ? src.risk : null));
+    const sp = src.scamalytics_proxy || src.proxy;
+    const px = (sp && typeof sp === 'object') ? (sp.is_vpn === true || sp.is_resproxy === true) : (sp === true ? true : (sp === false || sp === 'no' ? false : null));
+    const dc = (sp && typeof sp === 'object' && sp.is_datacenter != null) ? sp.is_datacenter : null;
+    const ext = src.is_blacklisted_external != null ? src.is_blacklisted_external : null;
+    let err = null;
+    if (src.status === 'error' || src.status === 'fail' || inner === null && x.status === 'error') {
+      err = src.error || src.message || ('接口返回状态 ' + src.status);
+    }
+    return { s, r, px, dc, ext, err };
+  };
   let d = await getJSON(url, 9000);
-  let s = d && (d.score != null ? d.score : (d.scamalytics && d.scamalytics.score));
-  if (s == null) {
+  let p = pick(d);
+  if (p.err && p.s == null) throw new Error(p.err);
+  if (p.s == null) {
     const url2 = 'https://api.scamalytics.com/' + encodeURIComponent(user || 'ondvv') + '/ip/' + encodeURIComponent(ip) + '?key=' + encodeURIComponent(key);
     const d2 = await getJSON(url2, 9000).catch(() => null);
-    const s2 = d2 && (d2.score != null ? d2.score : (d2.scamalytics && d2.scamalytics.score));
-    if (s2 != null) { d = d2; s = s2; }
+    const p2 = pick(d2);
+    if (p2.err && p2.s == null) throw new Error(p2.err);
+    if (p2.s != null) { d = d2; p = p2; }
   }
-  if (s == null) throw new Error('无评分');
-  const num = Number(s);
+  if (p.s == null) {
+    const raw = d && typeof d === 'object' ? Object.keys(d).join(', ') : String(d);
+    throw new Error('返回里没有评分字段（含：' + raw + '）');
+  }
+  const num = Number(p.s);
+  if (!isFinite(num)) throw new Error('评分不是数字：' + String(p.s));
+  const riskTxt = p.r || (num >= 90 ? 'very high' : num >= 60 ? 'high' : num >= 20 ? 'medium' : 'low');
   return {
     id: 'scamalytics', name: 'Scamalytics', group: 'risk', keyless: false,
-    say: '欺诈风险分 ' + num + '/100（' + (d.risk || (num >= 60 ? '高' : num >= 20 ? '中' : '低')) + '）；代理 ' + (d.proxy || '—'),
+    say: '欺诈风险分 ' + num + '/100（' + riskTxt + '）'
+      + (p.px != null ? '；代理 ' + (p.px ? '是' : '否') : '')
+      + (p.dc != null ? '；数据中心 ' + (p.dc ? '是' : '否') : ''),
     score: num,
-    fields: { score: num, risk: d.risk || null, proxy: d.proxy || null, status: d.status || null, external_ip: d.external_ip || null },
+    fields: { score: num, risk: p.r || null, proxy: p.px, datacenter: p.dc, external_blacklist: p.ext, status: (d && d.scamalytics && d.scamalytics.status) || (d && d.status) || null },
     ev: [],
     risk: { name: 'Scamalytics', score: num, say: '欺诈风险分 ' + num + '/100（0–19 低 / 20–59 中 / 60+ 高）' }
   };

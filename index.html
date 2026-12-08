@@ -5047,7 +5047,7 @@ function homeTierKey(s,sig,nat){
   if(s==null) return null;
   if(s>=70) return "pure";
   if(s>=45){
-    var sg=sig||((typeof SIG!=="undefined"&&SIG)?SIG:null);
+    var sg=sig||((typeof collectSignals==="function")?collectSignals():null);
     var nt=nat||((typeof nativeScore==="function")?nativeScore():null);
     return isCleanNativeIsp(sg,nt) ? "biz" : "sus";
   }
@@ -5065,7 +5065,7 @@ function resIdentity(t){
   if(!t || t.kind!=="residential") return null;
   var s=(typeof SCORE!=="undefined" && SCORE && SCORE.home)?SCORE.home.score:null;
   if(s==null) return null;
-  var sig=(typeof SIG!=="undefined" && SIG)?SIG:null;
+  var sig=(typeof collectSignals==="function")?collectSignals():null;
   var nat=(typeof nativeScore==="function")?nativeScore():null;
   var k=homeTierKey(s,sig,nat), lb=homeTierLabel(k);
   return {key:k, zh:lb.zh, en:lb.en, ring:lb.ring, tone:lb.tone, color:lb.color};

@@ -2149,6 +2149,329 @@ body.results #bg .grain::after{content:"";position:absolute;inset:0;opacity:.12;
   background-size:180px 180px}
 </style>
 
+<style id="wbCss">
+/* ==================================================================
+   报告页 v7 · Widget Board（轻雾雨林底 + iOS 小组件式 Bento 数据板）
+   目标：浅底亮色、每张卡一个数据组、零冗余留白、强对比结论
+   仅在 body.results / #results 内生效，首页 #home 完全不动
+   ================================================================== */
+body.results{
+  --wb-ink:#0B2A20; --wb-ink2:#2C5446; --wb-mut:#5E7A6E; --wb-faint:#8AA398;
+  --wb-line:rgba(11,60,44,.10); --wb-line2:rgba(11,60,44,.16);
+  --wb-em:#0E9F6E; --wb-lime:#65A30D; --wb-coral:#F2603C; --wb-cyan:#0891B2; --wb-amber:#C77A06;
+  --wb-card:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.84));
+  --wb-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 22px 44px -32px rgba(5,45,32,.50),0 2px 6px -3px rgba(5,45,32,.07);
+  background:
+    radial-gradient(1200px 720px at 4% -8%,#DCF6E7 0%,rgba(220,246,231,0) 58%),
+    radial-gradient(1000px 660px at 100% 0%,#DDF3FB 0%,rgba(221,243,251,0) 55%),
+    radial-gradient(900px 700px at 96% 96%,#FFEBE0 0%,rgba(255,235,224,0) 55%),
+    linear-gradient(176deg,#F7FCF9 0%,#F0F9F3 38%,#F8F5EE 72%,#FBF8F2 100%);
+}
+/* 报告页不再用那张照片做底，改用纯色雨林晨雾；只留一层很淡的噪点 */
+body.results #bg{display:none}
+body.results::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");background-size:180px 180px}
+
+/* ---------- 骨架 ---------- */
+#results{max-width:1140px;padding:14px clamp(14px,2vw,22px) 64px;color:var(--wb-ink)}
+#results .rp-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+
+#results .rp-card{
+  border-radius:22px;padding:16px 17px 17px;
+  background:var(--wb-card);
+  border:1px solid var(--wb-line);
+  box-shadow:var(--wb-shadow);
+  -webkit-backdrop-filter:blur(16px) saturate(1.12);backdrop-filter:blur(16px) saturate(1.12);
+}
+#results .rp-card::before{display:none}
+#results .rp-col{display:flex;flex-direction:column;grid-column:span 6}
+
+/* ---------- 顶栏：白磨砂小组件条 ---------- */
+#results .topbar{margin-bottom:14px;padding:8px 10px;border-radius:18px;gap:10px;
+  background:rgba(255,255,255,.86);border:1px solid var(--wb-line);
+  box-shadow:0 14px 34px -28px rgba(5,45,32,.55),inset 0 1px 0 #fff;
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+#results .brand{color:#0B2A20;font-size:16px}
+#results .brand .logo{width:32px;height:32px;border-radius:10px;box-shadow:0 6px 14px -8px rgba(16,185,129,.9)}
+#results .brand small{color:#8AA398}
+#results .topbar .search input{background:#fff;border:1.5px solid var(--wb-line2);color:#0B2A20;
+  box-shadow:inset 0 1px 2px rgba(5,45,32,.04)}
+#results .topbar .search input::placeholder{color:#9DB2A8}
+#results .topbar .search input:focus{border-color:#10B981;box-shadow:0 0 0 4px rgba(16,185,129,.14)}
+#results .topbar .search .ico{color:#0E9F6E}
+#results .topbar .search .go{background:linear-gradient(135deg,#10B981,#0B8F63);color:#fff;
+  box-shadow:0 8px 16px -10px rgba(16,185,129,1)}
+#results .pill{background:#fff;border:1px solid var(--wb-line2);color:var(--wb-ink2)}
+#results .pill:hover{background:#0F3B2C;color:#fff;border-color:#0F3B2C}
+#results .pill .ico{color:#0E9F6E}
+#results .pill:hover .ico{color:#A3E635}
+#results .rp-lang{background:#fff;border:1px solid var(--wb-line2);box-shadow:none}
+#results .rp-lang button{color:#4C665B}
+#results .rp-lang button:hover{color:#0B2A20}
+#results .rp-lang button.on{background:#0F3B2C;color:#fff}
+#status.status{color:var(--wb-mut)}
+
+/* ---------- Hero：深翡翠结论卡 + 两张白色圆环小组件 ---------- */
+#results .rp-hero{
+  grid-column:1/-1;position:relative;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(272px,352px);gap:18px;align-items:center;
+  padding:20px 20px 20px 22px;border-radius:24px;
+  background:
+    radial-gradient(560px 320px at 100% -14%,rgba(163,230,53,.26),transparent 62%),
+    radial-gradient(520px 340px at -6% 112%,rgba(56,189,248,.20),transparent 60%),
+    radial-gradient(360px 260px at 62% 122%,rgba(242,96,60,.16),transparent 66%),
+    linear-gradient(148deg,#12462F 0%,#0E3727 46%,#0A2A1F 100%);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 30px 60px -38px rgba(4,40,28,.75),inset 0 1px 0 rgba(255,255,255,.10);
+}
+#results .rp-hero::after{content:"";position:absolute;right:-90px;top:-120px;width:360px;height:360px;border-radius:50%;
+  background:radial-gradient(circle,rgba(163,230,53,.5),transparent 66%);filter:blur(26px);opacity:.35;pointer-events:none}
+#results .rp-heroL{position:relative;z-index:1;min-width:0}
+#results .rp-kick{font:600 9.2px/1 var(--mono);letter-spacing:.2em;color:rgba(255,255,255,.62)}
+#results .rp-kick i{width:6px;height:6px;background:#A3E635;box-shadow:0 0 10px #A3E635}
+#results .rp-kick em{color:rgba(255,255,255,.42);font-size:9px;letter-spacing:.08em}
+#results .rp-asn{font-size:9px;padding:5px 9px;border-radius:999px;color:#CFF7E2;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+#results .rp-iprow{gap:10px;margin-top:9px}
+#results .rp-flag{font-size:11px;padding:6px 8px;border-radius:8px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#F2FFF8}
+#results .rp-ip{font:700 clamp(26px,2.7vw,36px)/1.04 var(--mono)}
+#results .rp-copy{font-size:10px;padding:6px 10px;border-radius:999px;color:#D9F7E8;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18)}
+#results .rp-copy:hover{background:#fff;color:#0B2A20;border-color:#fff}
+#results .rp-geo{font-size:12.5px;color:rgba(233,255,244,.74);gap:3px 9px;margin-top:6px}
+#results .rp-geo .sep{color:rgba(255,255,255,.28)}
+#results .rp-vrow{gap:8px;margin-top:11px}
+#results .rp-verdict{font-size:clamp(16px,1.35vw,19px);padding:7px 13px;border-radius:11px;letter-spacing:-.015em}
+#results .rp-verdict.ok{color:#B6FFD9;border-color:rgba(74,222,128,.40);background:rgba(52,211,153,.14)}
+#results .rp-verdict.warn{color:#FFE2A6;border-color:rgba(251,191,36,.38);background:rgba(251,191,36,.12)}
+#results .rp-verdict.bad{color:#FFD3CB;border-color:rgba(251,113,133,.42);background:rgba(251,113,133,.16)}
+#results .rp-verdict.info{color:#D6F2FF;border-color:rgba(56,189,248,.38);background:rgba(56,189,248,.12)}
+#results .rp-tags .tag{font-size:10.5px;padding:5px 9px;border-radius:8px;font-weight:650}
+#results .rp-sum{font-size:12.4px;line-height:1.55;color:rgba(233,255,244,.66);margin-top:9px;-webkit-line-clamp:3}
+#results .rp-heroR{position:relative;z-index:1}
+#results .rp-pods{display:grid;grid-template-columns:1fr;gap:10px}
+#results .rp-pod{grid-template-columns:80px minmax(0,1fr);gap:10px;padding:10px 12px 10px 14px;border-radius:16px;
+  background:linear-gradient(180deg,#FFFFFF,#F4FAF6);border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 14px 26px -20px rgba(0,0,0,.55),inset 0 1px 0 #fff;color:#0B2A20}
+#results .rp-pod::before{display:none}
+#results .rp-ring{width:80px;height:80px}
+#results .rp-rt{stroke:rgba(11,60,44,.10)}
+#results .rp-rf{stroke:var(--sc);stroke-width:7;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sc) 40%,transparent))}
+#results .rp-rin b{font-size:26px;color:#0B2A20;letter-spacing:-.05em}
+#results .rp-rin span{font-size:7.4px;color:#8AA398}
+#results .rp-podlab{font-size:10.2px;color:#5E7A6E;font-weight:650}
+#results .rp-podlab em{font-size:7.6px;padding:2px 5px;border-radius:5px;
+  color:color-mix(in srgb,var(--sc) 55%,#0B2A20);border-color:color-mix(in srgb,var(--sc) 55%,#0B2A20)}
+#results .rp-podword{font-size:14.5px;color:color-mix(in srgb,var(--sc) 60%,#0B2A20);margin-top:3px}
+#results .rp-podchips{gap:4px;margin-top:5px}
+#results .rp-podchips i{font-size:8.8px;padding:3px 6px;border-radius:6px;
+  background:#EFF6F1;border:1px solid rgba(11,60,44,.07);color:#4C665B}
+#results .rp-podchips i b{color:#C2410C}
+#results .rp-podchips i.pos b{color:#0B7F5A}
+#results .rp-podchips i.cap b{color:#B45309}
+
+/* ---------- AI / 流媒体：两张浅色小组件 ---------- */
+#results .rp-avail{background:transparent;border:0;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+#results .rp-boxes{gap:12px}
+#results .rp-box{border-radius:22px;padding:14px 15px 13px;
+  background:var(--wb-card);border:1px solid var(--wb-line);box-shadow:var(--wb-shadow);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#box-stream{background:linear-gradient(180deg,rgba(255,252,246,.96),rgba(255,250,242,.86))}
+#results .rp-bh{gap:8px;margin:0 1px 10px}
+#results .rp-bdot{width:7px;height:7px;flex:0 0 7px}
+#results .rp-bh b{font-size:13.5px;color:#0B2A20;letter-spacing:-.01em}
+#results .rp-bh .rp-bsub{font-size:10.2px;color:#7A9187}
+#results .rp-bh em{font-size:9px;color:#8AA398}
+#results .rp-cards{gap:8px}
+#results .rp-rack+.rp-rack{margin-top:8px}
+#results .rp-cell{padding-bottom:0}
+#results .rp-wire{display:none}
+#results .rp-plate{height:88px;border-radius:14px;gap:4px;padding:8px 6px;
+  background:#fff;border:1px solid rgba(11,60,44,.08);
+  box-shadow:0 1px 0 #fff inset,0 6px 12px -11px rgba(5,45,32,.6)}
+#results .rp-plate::before{display:none}
+#results .rp-app{width:34px;height:34px;border-radius:10px;
+  box-shadow:inset 0 0 0 1px rgba(11,60,44,.07),0 6px 12px -9px rgba(5,45,32,.55)}
+#results .rp-nm{font-size:11.5px;color:#123A2C;font-weight:700;letter-spacing:-.005em}
+#results .rp-st{font-size:9.6px;color:#6B7F76;gap:5px}
+#results .rp-st i{background:#B9C8C1}
+#results .rp-cell.yes .rp-plate{background:linear-gradient(180deg,#F1FDF7,#E8FAF1);border-color:rgba(16,185,129,.34);
+  box-shadow:0 1px 0 #fff inset,0 8px 16px -14px rgba(16,185,129,.9)}
+#results .rp-cell.yes .rp-st{color:#0B7F5A}
+#results .rp-cell.yes .rp-st i{background:#10B981;box-shadow:0 0 7px rgba(16,185,129,.55)}
+#results .rp-cell.yes .rp-app{box-shadow:inset 0 0 0 1px rgba(11,60,44,.06),0 8px 16px -8px var(--a)}
+#results .rp-cell.mid .rp-plate{background:linear-gradient(180deg,#FFFCF3,#FFF6E4);border-color:rgba(224,138,11,.30)}
+#results .rp-cell.mid .rp-app{filter:saturate(.62) opacity(.92)}
+#results .rp-cell.mid .rp-st{color:#B45309}
+#results .rp-cell.mid .rp-st i{background:#F59E0B;box-shadow:0 0 6px rgba(245,158,11,.5)}
+#results .rp-cell.no .rp-plate{background:#F6F8F7;border-color:rgba(11,60,44,.06);box-shadow:none}
+#results .rp-cell.no .rp-app{filter:grayscale(.9) opacity(.42);box-shadow:none}
+#results .rp-cell.no .rp-nm{color:#9AAFA6}
+#results .rp-cell.no .rp-st{color:#A8B8B1}
+#results .rp-cell.q .rp-plate{background:#F5F9FB;border-color:rgba(8,145,178,.16)}
+#results .rp-cell.q .rp-app{filter:saturate(.4) brightness(.95) opacity(.7)}
+#results .rp-cell.q .rp-st{color:#557E8C}
+/* 第 8 格：读法小图例（不再是空白占位） */
+#results .rp-fill{height:88px;border-radius:14px;padding:9px 10px;gap:4px;justify-content:center;
+  background:#F8FBF9;border:1px dashed rgba(11,60,44,.16)}
+#results .rp-fill b{display:block;font:600 7.4px/1 var(--mono);letter-spacing:.14em;color:#A2B7AD;margin-bottom:3px}
+#results .rp-fill span{font-size:8.8px;color:#5E7A6E;gap:6px;white-space:nowrap;line-height:1.35}
+#results .rp-fill i{width:6px;height:6px;flex:0 0 6px}
+#results .rp-fill .f-yes{background:#10B981}
+#results .rp-fill .f-mid{background:#F59E0B}
+#results .rp-fill .f-no{background:#C3D2CB}
+/* 底座只留一条极简 dock 脚注 */
+#results .rp-base{display:none}
+#results .rp-rack:last-child .rp-base{display:block;margin-top:11px;background:transparent;border:0}
+#results .rp-rack:last-child .rp-base .rp-slots{display:none}
+#results .rp-dockbar{padding:9px 2px 0;border-top:1px solid rgba(11,60,44,.10);
+  font:600 8.6px/1 var(--mono);letter-spacing:.16em;color:#7A9187}
+#results .rp-dockbar .rp-led{background:#10B981;box-shadow:0 0 7px rgba(16,185,129,.6)}
+#results .rp-dockbar em{font-size:10px;color:#123A2C}
+#results .rp-count{margin-left:auto;font-size:8.8px;padding:4px 9px;border-radius:999px;
+  background:#0F3B2C;color:#BFF6DA}
+
+/* ---------- 四张数据小组件 ---------- */
+#sec-geo2{--acc:#0E9F6E}
+#sec-type2{--acc:#65A30D}
+#sec-risk2{--acc:#F2603C}
+#sec-route{--acc:#0891B2}
+#results .rp-head{gap:9px;margin:0 0 12px;min-width:0;align-items:center}
+#results .rp-head h2{order:1;font-size:13.5px;font-weight:750;color:#0B2A20;letter-spacing:-.01em;white-space:normal}
+#results .rp-head .rp-en{order:2;margin-left:0;font-size:8px;letter-spacing:.15em;color:#9DB2A8}
+#results .rp-hic{order:3;margin-left:auto;width:30px;height:30px;border-radius:50%;flex:0 0 30px;
+  display:grid;place-items:center;font-size:14px;line-height:1;
+  background:color-mix(in srgb,var(--acc,#0E9F6E) 13%,#fff);
+  border:1px solid color-mix(in srgb,var(--acc,#0E9F6E) 26%,#fff);
+  box-shadow:0 4px 10px -7px color-mix(in srgb,var(--acc,#0E9F6E) 90%,#000)}
+#results .rp-body{flex:1 1 auto;display:flex;flex-direction:column}
+#results .rp-loc{gap:10px;margin-bottom:10px}
+#results .rp-bigflag{font-size:11px;padding:7px 9px;border-radius:9px;
+  background:#EFF7F2;border:1px solid var(--wb-line2);color:#0B2A20}
+#results .rp-locmain b{font-size:16px;font-weight:800;color:#0B2A20}
+#results .rp-locmain em{font-size:11.2px;color:#5E7A6E;margin-top:3px}
+#results .rp-pill{font-size:10.6px;padding:5px 9px;border-radius:8px;font-weight:650;
+  background:#F1F6F3;border:1px solid var(--wb-line);color:#4C665B}
+#results .rp-pill.ok{background:#E9FAF1;border-color:rgba(16,185,129,.30);color:#0B7F5A}
+#results .rp-pill.warn{background:#FFF7E5;border-color:rgba(224,138,11,.28);color:#A65C05}
+#results .rp-pill.bad{background:#FDEEE9;border-color:rgba(242,96,60,.28);color:#C2410C}
+#results .rp-pill.info{background:#EDF8FC;border-color:rgba(8,145,178,.24);color:#0E7490}
+#results .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#results .rp-c{padding:9px 11px 10px;border-radius:13px;
+  background:#F5FAF7;border:1px solid rgba(11,60,44,.055);box-shadow:inset 0 1px 0 #fff}
+#results .rp-c::before{display:none}
+#results .rp-ck{font-size:10.6px;color:#6B8A7C;letter-spacing:.01em;line-height:1.25}
+#results .rp-cv{margin-top:4px;font-size:15px;font-weight:750;line-height:1.32;color:#0F2E22;
+  overflow-wrap:anywhere;white-space:normal}
+#results .rp-cv.mono{font-size:13.6px;font-weight:650;color:#123A2C;letter-spacing:-.01em}
+#results .rp-cv.muted{color:#4C665B;font-weight:650}
+#results .rp-cv.info{color:#0E7490;font-weight:700}
+#results .rp-cv.ok,#results .rp-cv.warn,#results .rp-cv.bad{display:inline-block;margin-top:5px;font-size:12.6px;
+  font-weight:750;line-height:1.25;padding:4px 8px;border-radius:8px}
+#results .rp-cv.ok{color:#0B7F5A;background:#E9FAF1;border:1px solid rgba(16,185,129,.30)}
+#results .rp-cv.warn{color:#A65C05;background:#FFF7E5;border:1px solid rgba(224,138,11,.28)}
+#results .rp-cv.bad{color:#C2410C;background:#FDEEE9;border:1px solid rgba(242,96,60,.28)}
+#results .rp-c.span2{grid-column:span 2}
+#results .rp-cv .badge{font-size:10.6px;padding:3px 8px;border-radius:999px}
+#results .rp-cv .mono{font-family:var(--mono);font-size:12.6px}
+#results .rp-src{font-size:10.4px;line-height:1.5;color:#7A9187;margin-top:11px}
+#results .rp-src a{color:#0E7490}
+#results #self-wrap{display:block;margin-top:11px;padding-top:10px;border-top:1px dashed rgba(11,60,44,.12)}
+#results #self-wrap .rp-selfhead{font:600 8.6px/1.2 var(--mono)!important;letter-spacing:.15em!important;
+  color:#8AA398!important;margin:0 0 8px!important}
+#results #self-wrap .rp-selfhead span{color:#9DB2A8!important}
+#results #self-wrap .rp-cells{gap:8px}
+#results #self-wrap .rp-ck{font-size:10.2px}
+#results #self-wrap .rp-cv{font-size:13.6px}
+
+/* ---------- 口径与局限：白色薄卡 ---------- */
+#results .rb-method{margin-top:12px;padding:2px 16px;border-radius:20px;
+  background:rgba(255,255,255,.80);border:1px solid var(--wb-line);
+  box-shadow:0 16px 34px -30px rgba(5,45,32,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#results .rb-method summary{padding:13px 0}
+#results .rb-method summary b{font-size:11.5px;color:#123A2C}
+#results .rb-method .rb-msum{font-size:9.6px;color:#8AA398}
+#results .rb-method .rb-chev{color:#8AA398}
+#results .rb-method .rb-mico{background:#7C6BE0;box-shadow:0 0 8px rgba(124,107,224,.5)}
+#results .rb-mbody{border-top:1px solid rgba(11,60,44,.08);color:#35564A;font-size:11.6px;line-height:1.72;padding:12px 0 16px}
+#results .rb-mbody .dotlab{color:#8AA398;font-size:8.2px}
+#results .rb-mbody ul.tight{color:#35564A;font-size:11.2px}
+#results .rb-mbody .dim{color:#5E7A6E}
+#results .rb-mbody summary{color:#4C665B;font-size:11.4px;padding:6px 0}
+#results .rb-method tbody td{background:#F5FAF7;border-color:rgba(11,60,44,.06);color:#2C5446}
+#results .rb-method tbody tr:hover td{background:#EFF7F2}
+#results .rb-method thead th{color:#8AA398}
+#results .rb-method .grade{color:#5E7A6E;border-color:var(--wb-line2);background:#fff}
+#results .rb-method .grade.A{color:#0B7F5A;border-color:rgba(16,185,129,.4)}
+#results .rb-method .grade.B{color:#0E7490;border-color:rgba(8,145,178,.4)}
+#results .rb-method .grade.C{color:#A65C05;border-color:rgba(224,138,11,.4)}
+#results footer{color:#7A9187;font-size:11px;margin-top:22px}
+#results footer a{color:#0E7490}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1080px){
+  #results .rp-hero{grid-template-columns:minmax(0,1fr);gap:14px;padding:18px}
+  #results .rp-heroR{width:100%}
+  #results .rp-pods{grid-template-columns:1fr 1fr}
+  #results .rp-boxes{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  #results .rp-col{grid-column:1/-1}
+}
+@media (max-width:720px){
+  #results{padding:10px 11px 46px}
+  #results .rp-grid{gap:10px}
+  #results .rp-card{border-radius:18px;padding:13px 13px 14px}
+  #results .topbar{border-radius:16px;padding:7px 8px;gap:8px;margin-bottom:10px}
+  #results .brand{order:1;flex:1 1 auto}
+  #results .topbar .search{order:3;flex:1 1 100%;max-width:none;margin-left:0}
+  #results .rp-lang{order:2}
+  #results #me{order:4;flex:1 1 44%}
+  #results #back{order:5;flex:1 1 44%}
+
+  #results .brand{font-size:15px}
+  #results .rp-hero{border-radius:20px;padding:15px 14px 14px;gap:12px}
+  #results .rp-ip{font-size:26px}
+  #results .rp-verdict{font-size:16px;padding:6px 11px}
+  #results .rp-sum{font-size:11.8px;-webkit-line-clamp:4}
+  #results .rp-pods{grid-template-columns:1fr}
+  #results .rp-pod{grid-template-columns:64px minmax(0,1fr);padding:9px 11px 9px 12px;border-radius:14px;gap:9px}
+  #results .rp-ring{width:64px;height:64px}
+  #results .rp-rin b{font-size:21px}
+  #results .rp-podword{font-size:13.4px}
+  #results .rp-podchips{display:none}
+  #results .rp-box{padding:12px 11px 11px;border-radius:18px}
+  #results .rp-head h2{font-size:13px}
+  #results .rp-hic{width:28px;height:28px;flex:0 0 28px;font-size:13px}
+  #results .rp-head .rp-en{display:none}
+  #results .rp-locmain b{font-size:15px}
+  #results .rp-cv{font-size:14.4px}
+  #results .rp-cv.mono{font-size:13.2px}
+  #results .rp-mbody{font-size:11.2px}
+}
+@media (max-width:560px){
+  #results .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #results .rp-c{padding:8px 9px 9px;border-radius:11px}
+  #results .rp-ck{font-size:10px}
+  #results .rp-cv{font-size:13.8px;margin-top:3px}
+  #results .rp-cv.mono{font-size:12.8px}
+  #results .rp-c.span2{grid-column:span 2}
+  #results .rp-cards{grid-template-columns:1fr 1fr;gap:7px}
+  #results .rp-plate{height:auto;min-height:58px;display:grid;grid-template-columns:auto minmax(0,1fr);
+    grid-template-rows:auto auto;column-gap:9px;row-gap:2px;justify-items:start;align-items:center;padding:9px 10px}
+  #results .rp-app{grid-row:1/3;align-self:center;width:30px;height:30px;border-radius:9px}
+  #results .rp-app svg{width:18px;height:18px}
+  #results .rp-nm{grid-column:2;grid-row:1;white-space:normal;text-align:left;font-size:10.6px;line-height:1.2}
+  #results .rp-nm.rb-long{-webkit-line-clamp:2;font-size:10px}
+  #results .rp-st{grid-column:2;grid-row:2;font-size:9px}
+  #results .rp-bh .rp-bsub{display:none}
+  #results .rp-locmain b{font-size:14.4px}
+  #results .rp-locmain em{font-size:10.6px}
+  #results .rp-bigflag{font-size:10px;padding:6px 8px}
+}
+</style>
+
 </head>
 <body>
 
@@ -2921,6 +3244,7 @@ function timed(id, p){
 
 /* ================= 状态 ================= */
 var S={};
+var BL_MERGED=null;
 function resetState(ip, self){
   S={ip:ip, self:!!self, who:null, ipapis:null, rdap:null, ripe:null, ripeas:null, rpki:null, pdb:null, ptr:null, ptrErr:null,
      ipr:null, ipsb:null, otx:null, sfs:null, api:null, apiErr:null, errs:{}};
@@ -3128,17 +3452,66 @@ function collectSignals(){
     sig.proxyVotes.push({src:"ipregistry", v: !!(sec.is_proxy||sec.is_vpn||sec.is_tor||sec.is_tor_exit)});
     if(S.ipr.location && S.ipr.location.country) sig._iprCountry=S.ipr.location.country;
   }
-  /* --- AlienVault OTX：社区情报 --- */
-  if(S.otx){
-    var pulses=(S.otx.pulse_info&&S.otx.pulse_info.count)||0;
-    if(pulses>0) sig.riskScores.push({name:"AlienVault OTX", score:null, say:"关联 " +pulses+" 个威胁情报脉冲（pulse），reputation="+(S.otx.reputation==null?"—":S.otx.reputation)});
-    else sig.riskScores.push({name:"AlienVault OTX", score:null, say:"没有关联的威胁情报脉冲"});
+  /* --- AlienVault OTX：社区情报（优先 api/ip 的服务端实测，浏览器直连只作回退） --- */
+  var otxSrv=null, sfsSrv=null;
+  if(S.api && S.api.sources){
+    S.api.sources.forEach(function(s){
+      if(!s) return;
+      if(s.id==="otx") otxSrv=s;
+      if(s.id==="sfs") sfsSrv=s;
+    });
+  }
+  function pushOtx(pulses){
+    pulses=Number(pulses)||0;
+    if(pulses>0) sig.riskScores.push({name:"AlienVault OTX", score:null, tone:(pulses>=3?"bad":"warn"),
+      say:"关联 "+pulses+" 条威胁情报", sayEn:"Linked to "+pulses+" threat pulse"+(pulses>1?"s":"")});
+    else sig.riskScores.push({name:"AlienVault OTX", score:null, tone:"ok",
+      say:"0 条威胁情报（正常）", sayEn:"0 pulses (clean)"});
+  }
+  if(otxSrv && otxSrv.ok && otxSrv.fields && otxSrv.fields.pulses!=null){
+    pushOtx(otxSrv.fields.pulses);
+  } else if(S.otx && S.otx.pulse_info && S.otx.pulse_info.count!=null){
+    pushOtx(S.otx.pulse_info.count);
+  } else {
+    sig.riskScores.push({name:"AlienVault OTX", score:null, tone:"muted", say:"未取到", sayEn:"Not available"});
   }
   /* --- StopForumSpam：论坛垃圾账号历史 --- */
-  if(S.sfs && S.sfs.ip){
-    var fq=S.sfs.ip.frequency||0, ap=S.sfs.ip.appears||0;
-    sig.riskScores.push({name:"StopForumSpam", score:null, say: ap? ("该 IP 出现在垃圾账号记录中，累计 "+fq+" 次") : "没有垃圾账号记录"});
+  function pushSfs(appears,freq){
+    freq=Number(freq)||0;
+    sig.riskScores.push(appears
+      ? {name:"StopForumSpam", score:null, tone:"bad", say:"在垃圾账号记录中，累计 "+freq+" 次", sayEn:"Listed, "+freq+" report"+(freq===1?"":"s")}
+      : {name:"StopForumSpam", score:null, tone:"ok", say:"未在垃圾账号名单（0 次）", sayEn:"Not listed (0)"});
   }
+  if(sfsSrv && sfsSrv.ok && sfsSrv.fields && sfsSrv.fields.appears!=null){
+    pushSfs(sfsSrv.fields.appears, sfsSrv.fields.frequency);
+  } else if(S.sfs && S.sfs.ip && S.sfs.ip.appears!=null){
+    pushSfs(!!S.sfs.ip.appears, S.sfs.ip.frequency);
+  } else {
+    sig.riskScores.push({name:"StopForumSpam", score:null, tone:"muted", say:"未取到", sayEn:"Not available"});
+  }
+
+  /* --- 黑名单：只并本次真正查过的 HTTP 源（服务端 + 浏览器端 ipregistry），逐源列明命中与否 --- */
+  (function(){
+    var lists=[], seen={};
+    function addBL(name,hit){
+      if(!name || hit===null || hit===undefined) return;
+      if(seen[name]) return; seen[name]=1; lists.push({name:name, hit:!!hit});
+    }
+    if(S.api && S.api.blacklist && S.api.blacklist.lists){
+      S.api.blacklist.lists.forEach(function(l){ if(l && l.name) addBL(l.name, l.hit); });
+    }
+    var isec=S.ipr && S.ipr.security;
+    if(isec && (isec.is_abuser!=null || isec.is_threat!=null || isec.is_attacker!=null)){
+      addBL("ipregistry · 滥用 / 威胁标记", !!(isec.is_abuser||isec.is_threat||isec.is_attacker));
+    }
+    if(lists.length){
+      var hitNames=lists.filter(function(l){return l.hit;}).map(function(l){return l.name;});
+      sig.blacklist={lists:lists, hits:hitNames.length, names:(hitNames.length?hitNames:lists.map(function(l){return l.name;}))};
+    } else {
+      sig.blacklist=null;
+    }
+    BL_MERGED=sig.blacklist;
+  })();
 
   /* --- C 级：名称关键词启发式（始终展示，但只在没有更可靠信号时参与判定） --- */
   var HOST_KW=/(amazon|aws|google cloud|azure|microsoft|oracle|digitalocean|linode|vultr|hetzner|ovh|leaseweb|choopa|datacamp|m247|cloudflare|alibaba|aliyun|tencent|huawei|akamai|fastly|netlify|vercel|heroku|scaleway|upcloud|contabo|ionos|godaddy|namecheap|bluehost|dreamhost|hosting|datacenter|data center|cloud|vps|cdn)/i;
@@ -3348,9 +3721,40 @@ function countryName(){
   if(g && g.cc) return g.cc;
   return null;
 }
-/* 注册国只看 RDAP（登记数据），不拿另一家地理库的国家冒充注册国 */
+/* 注册国只看 RDAP（登记数据）。ARIN / RIPE 的子分配常把注册国写在实体 vCard 的
+   adr / country 字段里，顶层 country 为空时读这里；仍然只读登记数据，
+   绝不拿 ISP 名称或地理定位推测。 */
+function rdapVcardCountry(){
+  var d=S.rdap||{};
+  function two(v){ var s=String(v==null?"":v).trim(); return /^[A-Za-z]{2}$/.test(s)?s.toUpperCase():null; }
+  function fromAdr(val){
+    if(Object.prototype.toString.call(val)==="[object Array]"){
+      for(var i=0;i<val.length;i++){ var c=two(val[i]); if(c) return c; }
+      return null;
+    }
+    if(typeof val==="string"){
+      var parts=val.split(/[,;]/);
+      for(var j=0;j<parts.length;j++){ var c2=two(parts[j]); if(c2) return c2; }
+      var m=/\b([A-Z]{2})\b/.exec(val); return m?m[1]:null;
+    }
+    return null;
+  }
+  function scan(list){
+    for(var i=0;i<(list||[]).length;i++){
+      var e=list[i]||{}; var v=(e.vcardArray&&e.vcardArray[1])||[];
+      for(var j=0;j<v.length;j++){
+        var x=v[j]||[];
+        if(x[0]==="adr"){ var c=fromAdr(x[3]); if(c) return c; }
+        if(x[0]==="country"){ var c2=two(Object.prototype.toString.call(x[3])==="[object Array]"?x[3][0]:x[3]); if(c2) return c2; }
+      }
+      var sub=scan(e.entities); if(sub) return sub;
+    }
+    return null;
+  }
+  return scan(d.entities);
+}
 function regCountry(){
-  if(S.rdap && S.rdap.country) return String(S.rdap.country).toUpperCase();
+  var c=rdapVcardCountry(); if(c) return c;
   var f=iFacts();
   if(f && f.rdapCountry) return String(f.rdapCountry).toUpperCase();
   return null;
@@ -3361,7 +3765,7 @@ function regCountry(){
 /* ================= 两个自算分数（本站计算 · 构成逐项列出） ================= */
 var SCORE={};
 function solidList(l){ return (l||[]).filter(function(x){ return !x.h; }); }
-function blInfo(){ var b=S.api||{}; return b.blacklist||null; }
+function blInfo(){ return BL_MERGED || (S.api&&S.api.blacklist) || null; }
 function iFacts(){ var b=S.api||{}; return (b.facts&&typeof b.facts==="object")? b.facts : null; }
 function rdnsClass(){
   var p=String(S.ptr||"").toLowerCase(); if(!p) return "none";
@@ -5968,6 +6372,7 @@ var RP_BRANDS={
       "存在黑名单命中、Tor / 住宅代理或高分风险记录。":"Blacklist hit, Tor / residential proxy or a high-risk score.",
       "存在代理 / VPN 标记、机房属性或来源分歧；没有黑名单命中与高分风险。":"Proxy / VPN flag, datacenter type or source disagreement; no blacklist hit and no high risk score.",
       "已查询的来源均未标记代理 / VPN / Tor，也无黑名单命中，属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor, no blacklist hit, and the type is residential or mobile.",
+      "已查询的来源均未标记代理 / VPN / Tor，也未命中任何黑名单，属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor and no blacklist hit, and the type is residential or mobile.",
       "已查询的来源均未标记代理 / VPN / Tor；黑名单数据未取得，未做黑名单核对。属性为家宽 / 移动网络。":"No source flagged proxy / VPN / Tor; blacklist data was unavailable, so no blacklist check was made. The type is residential or mobile."};
     return m[n]||n;
   }
@@ -6268,6 +6673,8 @@ var RP_BRANDS={
         : {ok:false,short:L("广播 IP","Broadcast IP"),txt:L("注册国 "+reg+"，实际落地 "+geo,"Registered in "+reg+" but geolocated in "+geo)};
     }
     if(t.kind==="hosting") return {ok:null,short:L("机房网段","Datacenter range"),txt:L("机房 / 托管网段，原生与否影响不大","Datacenter range — native status matters little")};
+    if(reg && !geo) return {ok:null,short:L("缺少落地国","No geolocation"),txt:L("注册库登记在 "+reg+"，但没有任何来源给出落地国","Registered in "+reg+" but no source reports a geolocation country")};
+    if(!reg && geo && S.rdap && !(S.errs&&S.errs.rdap)) return {ok:null,short:L("无法确认","Unconfirmed"),txt:L("注册库没有登记注册国（多区域地址或未填写），不拿地理国当注册国","The registry lists no registered country (multi-region block or left blank); geolocation is not used as a substitute")};
     return {ok:null,short:L("无法判断","Unknown"),txt:L("缺少注册国或地理国","Missing registration or geolocation country")};
   }
   function renderAttr(sig,t){
@@ -6302,12 +6709,17 @@ var RP_BRANDS={
     var scoreMax=null;
     sig.riskScores.forEach(function(x){ if(x.score!=null&&(scoreMax===null||x.score>scoreMax)) scoreMax=x.score; });
     var hits=(r&&r.blHits!=null)?r.blHits:null;
+    var blChecked=(sig.blacklist && sig.blacklist.lists)? sig.blacklist.lists.length : 0;
     var lvl = scoreMax==null? L("无数据","No data") : (scoreMax>=75?L("偏高","High"):(scoreMax>=25?L("中等","Medium"):L("低","Low")));
     var lvlCls = scoreMax==null? "muted" : (scoreMax>=75?"bad":(scoreMax>=25?"warn":"ok"));
-    var blTxt = hits==null? L("无数据","No data") : (hits>0? L("已命中 "+hits+" 个库","Listed in "+hits) : L("未命中（0 个库）","Not listed (0)"));
+    var blTxt = hits==null? L("无数据","No data")
+      : (hits>0? L("命中 "+hits+" / 已查 "+blChecked+" 个来源","Listed in "+hits+" of "+blChecked)
+               : L("0 命中（已查 "+blChecked+" 个来源）","0 hits ("+blChecked+" checked)"));
     var srcOf=function(l){ var s=srcNames(l); return s.length?("（"+s.join("、")+"）"):""; };
     var found=function(n,l){ return n? L("已命中 "+n+" 个来源","Flagged by "+n+" source(s)")+srcOf(l) : L("未检测到","Not detected"); };
     var pc=proxyConflict(sig);
+    var dyn=sig.riskScores.filter(function(x){return !x.tone;}).slice(0,3)
+      .concat(sig.riskScores.filter(function(x){return !!x.tone;}));
     box.innerHTML='<div class="rp-cells">'
       +cell(L("代理 (Proxy)","Proxy"),found(px,sig.proxy),px?"bad":"ok")
       +cell("VPN",found(vpn,sig.vpn),vpn?"bad":"ok")
@@ -6316,7 +6728,8 @@ var RP_BRANDS={
       +cell(L("风险评分","Risk score"),(scoreMax==null?L("无数据","No data"):(scoreMax+" / 100 · "+lvl)),lvlCls)
       +cell(L("黑名单","Blacklists"),blTxt,hits>0?"bad":(hits===0?"ok":"muted"))
       +cell(L("代理判定","Proxy verdict"),pc?L("来源有分歧（按保守一侧）","Sources disagree (conservative)"):L("来源一致","Sources agree"),pc?"warn":"ok")
-      +sig.riskScores.slice(0,3).map(function(x){
+      +dyn.map(function(x){
+          if(x.tone) return cell(x.name, L(String(x.say||""), String(x.sayEn||x.say||"")), x.tone);
           var cls=x.score==null?"muted":(x.score>=75?"bad":(x.score>=25?"warn":"ok"));
           var val=x.score==null?sayX(String(x.say||"—")).slice(0,24):(x.score+" / 100");
           return cell(x.name,val,cls);

@@ -240,6 +240,44 @@ async function s_ipsb(ip) {
   };
 }
 
+/* RDAP 的注册国可能不在顶层 country 上：ARIN / RIPE 的子分配经常只写在
+   实体（entities）的 vCard adr / country 字段里。这里只读 RIR 登记数据本身，
+   不拿 ISP 名称或地理定位去猜。 */
+function vcardCountry(entities) {
+  const two = v => {
+    const s = String(v == null ? '' : v).trim();
+    return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : null;
+  };
+  function fromAdr(val) {
+    if (Array.isArray(val)) {
+      for (const p of val) { const c = two(p); if (c) return c; }
+      return null;
+    }
+    if (typeof val === 'string') {
+      const parts = val.split(/[,;]/).map(s => s.trim());
+      for (const p of parts) { const c = two(p); if (c) return c; }
+      const m = /\b([A-Z]{2})\b/.exec(val);
+      return m ? m[1] : null;
+    }
+    return null;
+  }
+  function scan(list) {
+    for (const e of (list || [])) {
+      if (!e) continue;
+      const v = (e.vcardArray && e.vcardArray[1]) || [];
+      for (const x of v) {
+        if (!x) continue;
+        if (x[0] === 'adr') { const c = fromAdr(x[3]); if (c) return c; }
+        if (x[0] === 'country') { const c = two(Array.isArray(x[3]) ? x[3][0] : x[3]); if (c) return c; }
+      }
+      const sub = scan(e.entities);
+      if (sub) return sub;
+    }
+    return null;
+  }
+  return scan(entities);
+}
+
 /* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR） */
 async function s_rdap(ip) {
   const d = await getJSON('https://rdap.org/ip/' + encodeURIComponent(ip), 7500);
@@ -254,21 +292,59 @@ async function s_rdap(ip) {
   });
   const events = {};
   (d.events || []).forEach(e => { if (e && e.eventAction) events[e.eventAction] = e.eventDate; });
+  const vcCountry = vcardCountry(d.entities);
+  const country = d.country || vcCountry || null;
+  const countrySource = d.country ? 'rdap' : (vcCountry ? 'vcard' : null);
   return {
     id: 'rdap', name: 'RDAP 注册库', group: 'reg', keyless: true,
-    say: '地址块 ' + (d.name || d.handle || '—') + (d.country ? '（' + d.country + '）' : '') +
+    say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'vcard' ? '，取自登记实体 vCard' : '') + '）' : '；注册库未登记注册国') +
          (d.startAddress ? '；范围 ' + d.startAddress + ' – ' + (d.endAddress || '') : '') +
          (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : ''),
     score: null,
     fields: {
-      name: d.name || null, handle: d.handle || null, type: d.type || null, country: d.country || null,
+      name: d.name || null, handle: d.handle || null, type: d.type || null, country,
+      countrySource,
       startAddress: d.startAddress || null, endAddress: d.endAddress || null,
       parentHandle: d.parentHandle || null, holder,
       registration: events.registration || null, lastChanged: events.lastChanged || null,
       rir: (d.port43 || '').replace('whois.', '') || null
     },
     ev: [],
-    facts: { rdapName: d.name || null, rdapCountry: d.country || null, rdapHolder: holder, registered: events.registration || null }
+    facts: { rdapName: d.name || null, rdapCountry: country, rdapHolder: holder, registered: events.registration || null }
+  };
+}
+
+/* StopForumSpam：论坛垃圾账号历史（免费 HTTP，无需密钥；只报它自己的记录） */
+async function s_sfs(ip) {
+  const d = await getJSON('https://api.stopforumspam.org/api?ip=' + encodeURIComponent(ip) + '&json', 7000);
+  const r = (d && d.ip) || null;
+  if (!r) throw new Error((d && d.success === 0) ? '接口返回失败' : '无记录结构');
+  const appears = r.appears === true || r.appears === 1 || r.appears === 'true';
+  const frequency = Number(r.frequency || 0) || 0;
+  return {
+    id: 'sfs', name: 'StopForumSpam', group: 'risk', keyless: true,
+    say: appears ? '在垃圾账号记录中，累计 ' + frequency + ' 次' + (r.lastseen ? '，最近 ' + r.lastseen : '') : '不在垃圾账号记录（0 次）',
+    score: null,
+    fields: { appears, frequency, lastseen: r.lastseen || null },
+    ev: [], facts: {}
+  };
+}
+
+/* AlienVault OTX：社区威胁情报（免费 HTTP；只报真实返回的 pulse 数） */
+async function s_otx(ip) {
+  const kind = isIPv4(ip) ? 'IPv4' : 'IPv6';
+  const d = await getJSON('https://otx.alienvault.com/api/v1/indicators/' + kind + '/' + encodeURIComponent(ip) + '/general', 8000,
+    { 'user-agent': 'Mozilla/5.0 (compatible; onvv-ipcheck/3.0; +https://ondvv.com)' });
+  if (!d || typeof d !== 'object') throw new Error('返回为空');
+  const cnt = d.pulse_info && d.pulse_info.count != null ? Number(d.pulse_info.count) : null;
+  if (cnt === null || isNaN(cnt)) throw new Error('返回里没有 pulse_info.count');
+  const rep = d.reputation != null ? Number(d.reputation) : null;
+  return {
+    id: 'otx', name: 'AlienVault OTX', group: 'risk', keyless: true,
+    say: cnt > 0 ? '关联 ' + cnt + ' 条威胁情报（pulse）' + (rep != null ? '，reputation=' + rep : '') : '0 条威胁情报（干净）',
+    score: null,
+    fields: { pulses: cnt, reputation: rep, validated: d.validation ? d.validation.length : null },
+    ev: [], facts: {}
   };
 }
 
@@ -588,6 +664,8 @@ module.exports = async function (req, res) {
   const pRd = s_rdap(ip).catch(e => ({ __err: 'RDAP: ' + e.message }));
   const pNet = s_ripenet(ip).catch(e => ({ __err: 'RIPEstat BGP: ' + e.message }));
   const pPtr = s_ptr(ip).catch(e => ({ __err: 'rDNS: ' + e.message }));
+  const pSfs = s_sfs(ip).catch(e => ({ __err: 'StopForumSpam: ' + e.message }));
+  const pOtx = s_otx(ip).catch(e => ({ __err: 'AlienVault OTX: ' + e.message }));
 
   function asnFrom(r) {
     if (!r || r.__err) return null;
@@ -610,7 +688,7 @@ module.exports = async function (req, res) {
     asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
     prefixP
   ]);
-  const [pc, ia, iis, wh, sb, rd, net, ptr] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr]);
+  const [pc, ia, iis, wh, sb, rd, net, ptr, sfs, otx] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr, pSfs, pOtx]);
 
   /* 可选的密钥来源 */
   const opt = [];
@@ -675,7 +753,9 @@ module.exports = async function (req, res) {
   const named = [[pc, 'proxycheck', 'proxycheck.io', 'type'], [ia, 'ipapi', 'ip-api', 'type'], [iis, 'ipapis', 'ipapi.is', 'type'],
     [wh, 'who', 'ipwho.is', 'type'], [sb, 'ipsb', 'ip.sb', 'type'], [rd, 'rdap', 'RDAP 注册库', 'reg'],
     [net, 'ripe', 'RIPEstat BGP', 'reg'], [asOv, 'ripeas', 'RIPEstat AS 概览', 'reg'], [rpki, 'rpki', 'RIPEstat RPKI', 'reg'],
-    [pdb, 'pdb', 'PeeringDB', 'type']];
+    [pdb, 'pdb', 'PeeringDB', 'type'], [sfs, 'sfs', 'StopForumSpam', 'risk'], [otx, 'otx', 'AlienVault OTX', 'risk']];
+  if (otx && otx.__err) errors.push(otx.__err);
+  if (sfs && sfs.__err) errors.push(sfs.__err);
   opt.forEach(o => {
     if (o && !o.__err) named.push([o, o.id, o.name, o.group]);
   });
@@ -702,9 +782,31 @@ module.exports = async function (req, res) {
   /* ---------- 兼容字段 ---------- */
   out.basic.asn = asn ? 'AS' + asn : null;
   out.basic.hostname = out.basic.hostname || null;
-  out.blacklist = null;
-  notes.push('本页不查询 DNSBL 邮件黑名单：Spamhaus 等列表禁止经公共解析器查询，邮件投递类黑名单与通用封禁口径也不同。' +
-    '滥用维度的证据来自 AbuseIPDB / ipapi.is（配置密钥后启用），未配置时该项按「没有可用数据源」保守计分。');
+  /* 黑名单：只汇总本次请求真正查到的 HTTP 源，没查到的源不写进列表，也不拿 DNSBL 猜测 */
+  {
+    const lists = [];
+    const add = (name, hit) => { if (hit === null || hit === undefined) return; lists.push({ name, hit: !!hit }); };
+    if (iis && !iis.__err && iis.fields && typeof iis.fields.is_abuser === 'boolean') add('ipapi.is · is_abuser', iis.fields.is_abuser);
+    if (sfs && !sfs.__err && sfs.fields && typeof sfs.fields.appears === 'boolean') add('StopForumSpam', sfs.fields.appears);
+    const pickOpt = id => opt.find(o => o && !o.__err && o.id === id) || null;
+    const scam = pickOpt('scamalytics');
+    if (scam && scam.fields && scam.fields.external_blacklist != null) {
+      const v = scam.fields.external_blacklist;
+      add('Scamalytics · 外部黑名单', v === true || v === 'yes' || (Number.isFinite(Number(v)) && Number(v) > 0));
+    }
+    const aip = pickOpt('abuseipdb');
+    if (aip && aip.fields && aip.fields.abuseConfidenceScore != null) {
+      add('AbuseIPDB · 滥用置信度 ≥25', Number(aip.fields.abuseConfidenceScore) >= 25);
+    }
+    if (lists.length) {
+      const hitNames = lists.filter(l => l.hit).map(l => l.name);
+      out.blacklist = { lists, hits: hitNames.length, names: hitNames.length ? hitNames : lists.map(l => l.name) };
+    } else {
+      out.blacklist = null;
+    }
+  }
+  notes.push('黑名单只统计本次真正查到的 HTTP 源（StopForumSpam、ipapi.is is_abuser、Scamalytics 外部黑名单、AbuseIPDB，以及浏览器端的 ipregistry）；' +
+    '不查 Spamhaus 等 DNSBL（公共解析器会被它们拒绝），没查到的源不列入、不猜测。');
 
   /* factors 兼容旧前端 */
   const f = out.facts;

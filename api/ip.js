@@ -512,6 +512,7 @@ async function s_ipregistry(ip, key) {
   const cc = cobj && typeof cobj === 'object' ? (cobj.code || null) : null;
   const cname = cobj && typeof cobj === 'object' ? (cobj.name || null) : (cobj || null);
   const regn = loc.region && typeof loc.region === 'object' ? (loc.region.name || null) : (loc.region || null);
+  const tz = d.time_zone || loc.time_zone || loc.timezone || null;   /* ipregistry 的时区在顶层 time_zone */
   return {
     id: 'ipregistry', name: 'ipregistry', group: 'type', keyless: false,
     say: '连接类型 ' + (ct || '未知') + '；公司 ' + (comp.name || con.organization || '未知') +
@@ -530,14 +531,14 @@ async function s_ipregistry(ip, key) {
       country: cname, country_code: cc, region: regn, city: loc.city || null,
       latitude: loc.latitude != null ? loc.latitude : null,
       longitude: loc.longitude != null ? loc.longitude : null,
-      timezone: loc.time_zone || loc.timezone || null
+      timezone: tz
     },
     ev,
     vote: { v: !!(sec.is_proxy || sec.is_vpn || sec.is_tor || sec.is_tor_exit) },
     facts: { ipregistryType: ct || null },
     geo: {
       country: cc, countryName: cname, region: regn, city: loc.city || null,
-      timezone: loc.time_zone || loc.timezone || null,
+      timezone: tz,
       org: comp.name || con.organization || null,
       asn: con.asn ? 'AS' + con.asn : null,
       lat: loc.latitude != null ? loc.latitude : null,

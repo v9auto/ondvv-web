@@ -2474,6 +2474,422 @@ body.results::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:
 }
 </style>
 
+<style id="bentoCss">
+/* ==================================================================
+   报告页 v10 · 非对称 Bento（错落大小 + 卡片级配色 + 网络硬件插画）
+   在 wbCss 之后加载：只覆盖 #results 内部，首页与 JS 评分逻辑不动
+   ================================================================== */
+#results .rp-grid{gap:14px;align-items:stretch;grid-auto-rows:auto}
+#results .b-hero,#results .b-switch,#results .b-geo,#results .b-type,#results .b-risk,#results .b-route{
+  position:relative;min-width:0}
+
+/* ---------------- ROW 1 · 深翡翠结论 + 两块评分小组件 ---------------- */
+#results #sec-verdict{
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:14px;
+  background:none;border:0;box-shadow:none;padding:0;border-radius:0;overflow:visible;align-items:stretch}
+#results #sec-verdict .bh-card{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:26px;min-width:0;
+  padding:22px 24px 21px;display:flex;align-items:center;
+  background:
+    radial-gradient(620px 340px at 108% -22%,rgba(163,230,53,.28),transparent 60%),
+    radial-gradient(520px 320px at -12% 122%,rgba(45,212,191,.18),transparent 62%),
+    linear-gradient(152deg,#0D3B2E 0%,#155340 46%,#0A2C21 100%);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 32px 58px -40px rgba(4,44,30,.9),inset 0 1px 0 rgba(255,255,255,.13)}
+#results #sec-verdict .bh-card>.rp-heroL{position:relative;z-index:2;width:100%;min-width:0}
+#results .bh-mesh{position:absolute;right:-30px;bottom:-24px;width:70%;height:142%;opacity:.85;z-index:1;pointer-events:none}
+@keyframes bhPulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.35;transform:scale(1.055)}}
+#results .bh-rings circle{transform-box:fill-box;transform-origin:center;animation:bhPulse 6.4s ease-in-out infinite}
+#results .bh-rings circle:nth-child(1){stroke-opacity:.5}
+#results .bh-rings circle:nth-child(2){stroke-opacity:.28;animation-delay:1.3s}
+#results .bh-rings circle:nth-child(3){stroke-opacity:.14;animation-delay:2.6s}
+@keyframes bhFlow{to{stroke-dashoffset:-36}}
+#results .bh-links path{stroke-opacity:.5;animation:bhFlow 3.6s linear infinite}
+#results .bh-nodes circle{filter:drop-shadow(0 0 5px rgba(163,230,53,.9))}
+#results .bh-fiber path{animation:bhFlow 9s linear infinite}
+
+/* 评分小组件：纯净度 = 冰薄荷白卡；家宽 = 饱和彩卡 */
+#results #scoregrid{display:flex;flex-direction:column;gap:14px;min-width:0}
+#results #scoregrid>.rp-pod{
+  position:relative;isolation:isolate;overflow:hidden;margin:0;min-height:0;min-width:0;
+  border-radius:24px;display:grid;align-items:center;padding:14px 18px 14px 16px;gap:14px}
+#results #scoregrid>.rp-pod.rp-pur{
+  flex:1.18;grid-template-columns:98px minmax(0,1fr);
+  background:
+    radial-gradient(240px 150px at 100% -10%,rgba(16,185,129,.13),transparent 62%),
+    linear-gradient(168deg,#FFFFFF 0%,#F2FBF7 100%);
+  border:1px solid rgba(16,185,129,.26);
+  box-shadow:0 24px 44px -34px rgba(6,78,59,.55),inset 0 1px 0 #fff;color:#0B2A20}
+#results #scoregrid>.rp-pod.rp-pur .rp-ring{width:98px;height:98px}
+#results #scoregrid>.rp-pod.rp-pur .rp-rin b{font-size:31px}
+#results #scoregrid>.rp-pod.rp-pur .rp-rin span{font-size:8px}
+#results #scoregrid>.rp-pod.rp-pur .rp-podlab{font-size:11px}
+#results #scoregrid>.rp-pod.rp-pur .rp-podword{font-size:16.5px}
+#results #scoregrid>.rp-pod.rp-pur .rp-rf{stroke-width:8}
+
+#results #scoregrid>.rp-pod.rp-hom{
+  flex:.82;grid-template-columns:80px minmax(0,1fr);padding:13px 16px;color:#fff;
+  border:1px solid rgba(255,255,255,.26);
+  background:linear-gradient(152deg,#F59E0B 0%,#B45309 100%);
+  box-shadow:0 26px 46px -32px rgba(120,53,15,.75),inset 0 1px 0 rgba(255,255,255,.32)}
+#results #scoregrid>.rp-pod.rp-hom::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(190px 120px at 94% -36%,rgba(255,255,255,.34),transparent 62%)}
+#results #scoregrid>.rp-pod.rp-hom[data-tier="pure"]{background:linear-gradient(152deg,#10B981 0%,#047857 100%);
+  box-shadow:0 26px 46px -32px rgba(4,90,64,.75),inset 0 1px 0 rgba(255,255,255,.32)}
+#results #scoregrid>.rp-pod.rp-hom[data-tier="sus"]{background:linear-gradient(152deg,#F2A93B 0%,#B45309 100%)}
+#results #scoregrid>.rp-pod.rp-hom[data-tier="fake"]{background:linear-gradient(152deg,#FF7043 0%,#C2410C 100%);
+  box-shadow:0 26px 46px -32px rgba(150,50,10,.75),inset 0 1px 0 rgba(255,255,255,.32)}
+#results #scoregrid>.rp-pod.rp-hom[data-tier="none"]{background:linear-gradient(152deg,#7C8B84 0%,#3F4E48 100%)}
+#results #scoregrid>.rp-pod.rp-hom .rp-ring{width:80px;height:80px}
+#results #scoregrid>.rp-pod.rp-hom .rp-rt{stroke:rgba(255,255,255,.30)}
+#results #scoregrid>.rp-pod.rp-hom .rp-rf{stroke:#fff;stroke-width:7;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
+#results #scoregrid>.rp-pod.rp-hom .rp-rin b{color:#fff;font-size:26px}
+#results #scoregrid>.rp-pod.rp-hom .rp-rin span{color:rgba(255,255,255,.72)}
+#results #scoregrid>.rp-pod.rp-hom .rp-podlab{color:rgba(255,255,255,.86)}
+#results #scoregrid>.rp-pod.rp-hom .rp-podlab em{color:#fff;border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.16)}
+#results #scoregrid>.rp-pod.rp-hom .rp-podword{color:#fff;font-size:14.6px;text-shadow:0 1px 3px rgba(60,20,0,.22)}
+#results #scoregrid>.rp-pod.rp-hom .rp-podchips i{background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.32);color:#fff}
+#results #scoregrid>.rp-pod.rp-hom .rp-podchips i b{color:#fff}
+#results #scoregrid>.rp-pod.rp-hom .rp-podchips i.pos b{color:#fff}
+
+/* ---------------- ROW 2 · 深色交换机 ---------------- */
+#results #sec-avail{
+  grid-column:span 8;display:flex;flex-direction:column;padding:15px 16px 14px;border-radius:26px;
+  background:
+    radial-gradient(460px 240px at 102% -14%,rgba(52,211,153,.12),transparent 62%),
+    radial-gradient(360px 200px at -10% 110%,rgba(56,189,248,.08),transparent 62%),
+    linear-gradient(168deg,#182320 0%,#121B18 54%,#0E1614 100%);
+  border:1px solid rgba(120,190,160,.22);
+  box-shadow:0 32px 58px -42px rgba(3,26,20,.95),inset 0 1px 0 rgba(255,255,255,.08)}
+#results .sw-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;
+  margin:0 1px 10px;padding-bottom:10px;border-bottom:1px solid rgba(120,190,160,.16)}
+#results .sw-title{display:flex;align-items:center;gap:10px;min-width:0}
+#results .sw-ico{width:31px;height:31px;flex:0 0 31px;border-radius:9px;display:grid;place-items:center;color:#6EE7B7;
+  background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#results .sw-ico svg{width:19px;height:19px}
+#results .sw-tx{min-width:0}
+#results .sw-tx b{display:block;font-size:12.2px;letter-spacing:.09em;color:#E9FBF1;font-weight:750;line-height:1.2}
+#results .sw-tx em{display:block;font-style:normal;font-size:10px;color:#7FA396;margin-top:3px}
+#results .sw-ports-wrap{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#results .sw-ports{display:flex;align-items:flex-end;gap:5px;padding:6px 8px 5px;border-radius:10px;
+  background:rgba(0,0,0,.30);border:1px solid rgba(120,190,160,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#results .sw-port{display:flex;flex-direction:column;align-items:center;gap:3px}
+#results .sw-led{width:5px;height:5px;border-radius:50%;background:#3A4842;box-shadow:inset 0 0 2px #000}
+#results .sw-jack{position:relative;width:13px;height:11px;border-radius:2px 2px 3px 3px;
+  background:linear-gradient(#2C3A34,#1B2521);border:1px solid rgba(255,255,255,.10)}
+#results .sw-jack::after{content:"";position:absolute;left:50%;top:-1px;transform:translateX(-50%);
+  width:6px;height:3px;border-radius:0 0 2px 2px;background:#0A100E}
+#results .sw-port.yes .sw-led{background:#34D399;box-shadow:0 0 8px 1px rgba(52,211,153,.8)}
+#results .sw-port.yes .sw-jack{border-color:rgba(52,211,153,.5);background:linear-gradient(#2F4A3F,#1D302A)}
+#results .sw-port.mid .sw-led{background:#FBBF24;box-shadow:0 0 8px 1px rgba(251,191,36,.75)}
+#results .sw-port.mid .sw-jack{border-color:rgba(251,191,36,.4)}
+#results .sw-port.q .sw-led{background:#38BDF8;box-shadow:0 0 6px rgba(56,189,248,.5)}
+#results .sw-port.no .sw-led{background:#44514B}
+#results .sw-port.no .sw-jack{opacity:.5}
+#results .sw-live{font:700 9px/1 var(--mono);letter-spacing:.12em;color:#6EE7B7;padding:5px 8px;border-radius:999px;
+  background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.28);white-space:nowrap}
+
+#results #sec-avail .rp-boxes{grid-template-columns:1fr;gap:0;display:grid}
+#results #sec-avail .rp-box{background:none;border:0;box-shadow:none;padding:0;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+#results #sec-avail .rp-box+.rp-box{margin-top:10px;padding-top:11px;border-top:1px dashed rgba(120,190,160,.18)}
+#results #sec-avail .rp-bh{margin:0 1px 8px}
+#results #sec-avail .rp-bdot{width:6px;height:6px;flex:0 0 6px}
+#results #sec-avail .rp-bh b{color:#EAF7F0;font-size:12.4px}
+#results #sec-avail .rp-bh .rp-bsub{color:#76958A;font-size:9.5px}
+#results #sec-avail .rp-bh em{color:#6D8B80;font-size:8.6px}
+#results #sec-avail .rp-cards{gap:7px}
+#results #sec-avail .rp-plate{height:72px;border-radius:13px;padding:7px 5px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#results #sec-avail .rp-app{width:32px;height:32px;border-radius:9px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 8px 16px -10px rgba(0,0,0,.85)}
+#results #sec-avail .rp-nm{color:#DDEFF0;font-size:11.2px;font-weight:700}
+#results #sec-avail .rp-st{color:#87A398;font-size:9.8px}
+#results #sec-avail .rp-st i{background:#4A5B54}
+#results #sec-avail .rp-cell.yes .rp-plate{background:linear-gradient(180deg,rgba(16,185,129,.22),rgba(16,185,129,.06));
+  border-color:rgba(52,211,153,.44);box-shadow:0 0 0 1px rgba(52,211,153,.06),0 12px 24px -20px rgba(52,211,153,.9)}
+#results #sec-avail .rp-cell.yes .rp-nm{color:#F4FFF9}
+#results #sec-avail .rp-cell.yes .rp-st{color:#6EE7B7}
+#results #sec-avail .rp-cell.yes .rp-st i{background:#34D399;box-shadow:0 0 8px rgba(52,211,153,.85)}
+#results #sec-avail .rp-cell.mid .rp-plate{background:linear-gradient(180deg,rgba(251,191,36,.18),rgba(251,191,36,.05));
+  border-color:rgba(251,191,36,.40);box-shadow:none}
+#results #sec-avail .rp-cell.mid .rp-nm{color:#FDF3D8}
+#results #sec-avail .rp-cell.mid .rp-st{color:#FCD34D}
+#results #sec-avail .rp-cell.mid .rp-st i{background:#FBBF24;box-shadow:0 0 7px rgba(251,191,36,.7)}
+#results #sec-avail .rp-cell.no .rp-plate{background:rgba(255,255,255,.018);border-color:rgba(255,255,255,.05);box-shadow:none}
+#results #sec-avail .rp-cell.no .rp-nm{color:#7E918A}
+#results #sec-avail .rp-cell.no .rp-st{color:#6B7F78}
+#results #sec-avail .rp-cell.q .rp-plate{background:rgba(56,189,248,.07);border-color:rgba(56,189,248,.2)}
+#results #sec-avail .rp-cell.q .rp-nm{color:#BFE6F5}
+#results #sec-avail .rp-cell.q .rp-st{color:#7FC4DC}
+#results #sec-avail .rp-fill{background:rgba(255,255,255,.03);border:1px dashed rgba(120,190,160,.22)}
+#results #sec-avail .rp-fill b{color:#6D8B80}
+#results #sec-avail .rp-fill span{color:#8AA79B}
+#results #sec-avail .rp-base{display:none!important}
+#results .sw-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px;
+  border-top:1px solid rgba(120,190,160,.14);font:700 8.4px/1 var(--mono);letter-spacing:.14em;color:#6D8B80}
+#results .sw-foot b{color:#8FB3A6;font-weight:700}
+#results .sw-foot em{font-style:normal;color:#6EE7B7;letter-spacing:.06em}
+#results .sw-foot i{font-style:normal;margin-left:auto;color:#5E7A70}
+#results .sw-fiber{width:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,#34D399,#38BDF8);
+  box-shadow:0 0 8px rgba(52,211,153,.55)}
+
+/* ---------------- ROW 2 · 天青高卡（归属 / 海底光缆） ---------------- */
+#results #sec-geo2{
+  grid-column:span 4;display:flex;flex-direction:column;padding:16px 16px 14px;border-radius:26px;
+  background:radial-gradient(300px 180px at 100% -10%,rgba(125,211,252,.35),transparent 62%),
+             linear-gradient(168deg,#EEF6FF 0%,#E2F0FF 100%);
+  border:1px solid rgba(56,132,255,.22);
+  box-shadow:0 28px 52px -40px rgba(30,86,160,.6),inset 0 1px 0 #fff}
+#results #sec-geo2 .rp-head{margin:0 0 6px}
+#results #sec-geo2 .rp-head h2{font-size:13.5px;color:#0F3A66}
+#results #sec-geo2 .rp-en{color:#6C8FB8;font-size:7.6px}
+#results .geo-art{margin:0 -16px 2px;height:152px;position:relative;overflow:hidden}
+#results .geo-art svg{width:100%;height:100%;display:block}
+@keyframes geoDash{to{stroke-dashoffset:-26}}
+#results .geo-cable{animation:geoDash 2.8s linear infinite}
+#results .geo-sats{animation:bhPulse 5.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#results #sec-geo2 .rp-loc{margin:0 0 9px;gap:9px;align-items:center}
+#results #sec-geo2 .rp-bigflag{font-size:10.6px;padding:6px 8px;border-radius:8px;background:#fff;
+  border:1px solid rgba(56,132,255,.3);color:#0B3B6B;box-shadow:0 4px 10px -8px rgba(30,86,160,.7)}
+#results #sec-geo2 .rp-locmain b{font-size:15px;color:#0B2A45;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+#results #sec-geo2 .rp-locmain em{font-size:10.4px;color:#4A6E92;line-height:1.35}
+#results #sec-geo2 .rp-pill{font-size:9.6px;padding:4px 8px}
+#results #sec-geo2 .rp-pill.ok{background:#E6F7F0;border-color:rgba(16,185,129,.32);color:#0B7F5A}
+#results #sec-geo2 .rp-pill.warn{background:#FFF3DF;border-color:rgba(224,138,11,.3);color:#A65C05}
+#results #sec-geo2 .rp-pill.info{background:#E9F3FE;border-color:rgba(56,132,255,.26);color:#1D4E89}
+#results #sec-geo2 .rp-cells{
+  grid-template-columns:minmax(0,1fr);gap:0;border-radius:13px;overflow:hidden;
+  background:rgba(255,255,255,.72);border:1px solid rgba(56,132,255,.18);box-shadow:inset 0 1px 0 #fff}
+#results #sec-geo2 .rp-c{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:6.5px 10px;background:none;border:0;border-bottom:1px solid rgba(56,132,255,.11);border-radius:0;box-shadow:none}
+#results #sec-geo2 .rp-c:last-child{border-bottom:0}
+#results #sec-geo2 .rp-c.span2,
+#results #sec-geo2 .rp-c:last-child:nth-child(odd){grid-column:auto}
+#results #sec-geo2 .rp-ck{font-size:9.8px;color:#54789E;flex:0 0 auto;line-height:1.3}
+#results #sec-geo2 .rp-cv{margin:0;font-size:12.4px;color:#0B2A45;text-align:right;min-width:0;
+  overflow-wrap:break-word;word-break:normal;line-height:1.32;font-weight:750}
+#results #sec-geo2 .rp-cv.mono{font-size:11.6px;letter-spacing:-.01em}
+#results #sec-geo2 .rp-cv.ok,#results #sec-geo2 .rp-cv.warn,#results #sec-geo2 .rp-cv.bad{
+  display:inline-block;margin:0;padding:2px 7px;border-radius:6px;font-size:10.6px;line-height:1.3;text-align:center}
+#results #sec-geo2 .rp-src{margin-top:auto;padding-top:9px;font-size:9.4px;line-height:1.5;color:#6C8FB8}
+
+/* ---------------- ROW 3 · 暖奶油属性卡（硬件插画 + 护照章） ---------------- */
+#results #sec-type2{
+  grid-column:span 5;padding:16px 16px 15px;border-radius:26px;
+  background:radial-gradient(340px 200px at 104% -12%,rgba(255,193,94,.34),transparent 62%),
+             linear-gradient(168deg,#FFF9ED 0%,#FFF3DC 100%);
+  border:1px solid rgba(217,150,42,.28);
+  box-shadow:0 28px 52px -40px rgba(150,96,12,.5),inset 0 1px 0 #fff}
+#results #sec-type2 .rp-head{margin:0 0 9px}
+#results #sec-type2 .rp-head h2{color:#5A3A0C}
+#results #sec-type2 .rp-en{color:#A5824A}
+#results .type-art{position:relative;height:108px;margin:0 0 10px;border-radius:15px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.44));
+  border:1px solid rgba(217,150,42,.2);box-shadow:inset 0 1px 0 #fff}
+#results .type-art>svg{position:absolute;left:0;bottom:-2px;width:72%;height:calc(100% + 2px)}
+#results .nat-stamp{position:absolute;right:9px;top:50%;transform:translateY(-50%) rotate(-7deg);
+  width:80px;padding:6px 3px 5px;text-align:center;border-radius:7px;border:2px solid currentColor;
+  color:#0E8F63;background:rgba(255,255,255,.55)}
+#results .nat-stamp::after{content:"";position:absolute;inset:2.5px;border:1px dashed currentColor;
+  border-radius:3px;opacity:.55}
+#results .nat-stamp b{display:block;font-size:11.6px;letter-spacing:.06em;line-height:1.1}
+#results .nat-stamp em{display:block;font-style:normal;font-family:var(--mono);font-size:6.4px;
+  letter-spacing:.12em;margin-top:3px;opacity:.85}
+@keyframes taWifi{0%,100%{opacity:.95}50%{opacity:.45}}
+@keyframes taLed{0%,100%{opacity:1}50%{opacity:.25}}
+#results .ta-wifi path{animation:taWifi 3.4s ease-in-out infinite}
+#results .ta-wifi path:nth-child(2){animation-delay:.5s}
+#results .ta-wifi path:nth-child(3){animation-delay:1s}
+#results .ta-led{animation:taLed 2.6s ease-in-out infinite}
+#results .nat-stamp.ok{color:#0E8F63}
+#results .nat-stamp.warn{color:#B45309}
+#results .nat-stamp.muted{color:#8A7B60}
+#results .type-cap{position:absolute;left:9px;top:8px;font:700 8px/1 var(--mono);letter-spacing:.16em;color:#B08A4E}
+#results #sec-type2 .rp-attrline{gap:5px;margin-bottom:8px}
+#results #sec-type2 .rp-pill{font-size:9.8px;padding:4px 8px}
+#results #sec-type2 .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#results #sec-type2 .rp-c{background:rgba(255,255,255,.72);border:1px solid rgba(217,150,42,.16);
+  border-radius:11px;padding:7px 9px 8px;box-shadow:inset 0 1px 0 #fff}
+#results #sec-type2 .rp-ck{font-size:9.8px;color:#9A7B45}
+#results #sec-type2 .rp-cv{font-size:13.4px;color:#3F2C0C;margin-top:2px}
+#results #sec-type2 .rp-cv.mono{font-size:12.6px}
+#results #sec-type2 .rp-cv.ok{background:#E6F8EE;border-color:rgba(16,185,129,.3);color:#0B7F5A}
+#results #sec-type2 .rp-cv.warn{background:#FFF0D6;border-color:rgba(224,138,11,.3);color:#A65C05}
+#results #sec-type2 .rp-src{color:#A5824A;font-size:9.4px;margin-top:9px}
+
+/* ---------------- ROW 3 · 白 / 珊瑚风险雷达卡 ---------------- */
+#results #sec-risk2{
+  --rk:#F43F5E;--rr:#10B981;
+  grid-column:span 7;padding:16px 17px 15px;border-radius:26px;
+  background:radial-gradient(300px 170px at 102% -12%,rgba(255,170,185,.30),transparent 62%),
+             linear-gradient(180deg,#FFF1F4 0%,#FFFFFF 42%,#FFFFFF 100%);
+  border:1px solid rgba(244,63,94,.22);
+  box-shadow:0 28px 52px -40px rgba(160,30,60,.38),inset 0 1px 0 #fff}
+#results #sec-risk2[data-tone="ok"]{--rr:#10B981}
+#results #sec-risk2[data-tone="warn"]{--rr:#F59E0B}
+#results #sec-risk2[data-tone="bad"]{--rr:#F43F5E}
+#results #sec-risk2 .rp-head{margin:0 0 10px;align-items:center;padding-right:60px}
+#results #sec-risk2 .rp-head h2{color:#4A1220}
+#results #sec-risk2 .rp-en{color:#A9777F}
+#results .risk-radar{position:absolute;right:14px;top:12px;width:58px;height:58px;z-index:2}
+#results .risk-radar svg{width:100%;height:100%;display:block;overflow:visible}
+#results .rr-ring{stroke:var(--rr);stroke-opacity:.34;fill:none}
+#results .rr-grid{stroke:var(--rr);stroke-opacity:.18;fill:none}
+#results .rr-sweep{fill:var(--rr);fill-opacity:.26}
+#results .rr-sweep-g{transform-box:view-box;transform-origin:40px 40px;animation:rrSpin 4.8s linear infinite}
+@keyframes rrSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+#results .rr-core{fill:var(--rr);fill-opacity:.9}
+#results .rr-blip{fill:var(--rr);animation:rrBlip 2.2s ease-in-out infinite}
+@keyframes rrBlip{0%,100%{opacity:1}50%{opacity:.25}}
+#results #sec-risk2 .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#results #sec-risk2 .rp-c{background:#FFF9FA;border:1px solid rgba(244,63,94,.12);border-radius:11px;
+  padding:7px 9px 8px;box-shadow:inset 0 1px 0 #fff}
+#results #sec-risk2 .rp-ck{font-size:9.8px;color:#8A6A72}
+#results #sec-risk2 .rp-cv{font-size:13.4px;color:#3A1A22;margin-top:2px;overflow-wrap:break-word;word-break:normal}
+#results #sec-risk2 .rp-cv.ok,#results #sec-risk2 .rp-cv.warn,#results #sec-risk2 .rp-cv.bad,
+#results #sec-risk2 .rp-cv.muted{display:inline-block;margin-top:3px;font-size:11.4px;padding:3px 7px;border-radius:7px;line-height:1.25}
+#results #sec-risk2 .rp-cv.ok{background:#E8F9F0;border:1px solid rgba(14,159,110,.28);color:#0B7F5A}
+#results #sec-risk2 .rp-cv.warn{background:#FFF4DE;border:1px solid rgba(224,135,0,.28);color:#A65C05}
+#results #sec-risk2 .rp-cv.bad{background:#FFE9EE;border:1px solid rgba(244,63,94,.3);color:#BE123C}
+#results #sec-risk2 .rp-cv.muted{background:#F3F5F6;border:1px solid rgba(11,60,44,.08);color:#5E7A6E}
+#results #sec-risk2 .rp-src{color:#8A6A72;font-size:9.4px;margin-top:9px}
+#results #sec-risk2 .rp-src a{color:#BE123C}
+
+/* ---------------- ROW 4 · 路由 / 自检 横条 ---------------- */
+#results #sec-route{
+  grid-column:1/-1;padding:15px 18px 14px;border-radius:26px;
+  background:radial-gradient(420px 200px at 100% -20%,rgba(45,212,191,.20),transparent 62%),
+             linear-gradient(168deg,#F0F7F9 0%,#E9F2F6 100%);
+  border:1px solid rgba(13,148,136,.2);
+  box-shadow:0 26px 48px -40px rgba(9,60,70,.45),inset 0 1px 0 #fff}
+#results #sec-route .rp-head{margin:0 0 10px;gap:9px}
+#results #sec-route .rp-head h2{color:#0A3A38}
+#results #sec-route .rp-en{color:#7FA3A6}
+#results .rt-rail{order:3;display:flex;align-items:center;gap:4px;margin-left:auto}
+#results .rt-rail i{width:16px;height:5px;border-radius:2px;background:#8FBDBB;opacity:.55}
+#results .rt-rail i:first-child{background:#0E9F6E;opacity:1;box-shadow:0 0 8px rgba(14,159,110,.5)}
+#results .rt-rail i:nth-child(2){background:#22B8A6;opacity:.85}
+#results .rt-rail i:nth-child(3){background:#38BDF8;opacity:.7}
+#results #sec-route .rp-cells{
+  grid-template-columns:1.08fr .78fr .78fr 1.76fr .74fr 1.14fr;gap:11px;align-items:stretch}
+#results #sec-route .rp-c{position:relative;background:rgba(255,255,255,.86);border:1px solid rgba(13,148,136,.14);
+  border-radius:12px;padding:8px 10px 9px;box-shadow:inset 0 1px 0 #fff,inset 0 1px 0 #fff}
+#results #sec-route .rp-c+.rp-c::before{content:"";position:absolute;left:-9px;top:50%;width:0;height:0;
+  transform:translate(-50%,-50%);border-left:6px solid #5FA3A4;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+#results #sec-route .rp-ck{font-size:9.6px;color:#5B8688}
+#results #sec-route .rp-cv{font-size:12.6px;color:#0B3230;margin-top:3px;font-weight:750;line-height:1.35;
+  overflow-wrap:break-word;word-break:normal}
+#results #sec-route .rp-cv.mono{font-size:10.8px;letter-spacing:-.015em}
+#results #sec-route .rp-cv.ok,#results #sec-route .rp-cv.warn,#results #sec-route .rp-cv.bad{
+  display:inline-block;margin-top:3px;padding:2px 7px;border-radius:6px;font-size:10.8px;line-height:1.3}
+#results #sec-route .rp-cv.ok{background:#E6F8EE;border:1px solid rgba(14,159,110,.3);color:#0B7F5A}
+#results #sec-route .rp-cv.warn{background:#FFF4DE;border:1px solid rgba(224,135,0,.3);color:#A65C05}
+#results #sec-route .rp-cv.bad{background:#FFE9EE;border:1px solid rgba(244,63,94,.3);color:#BE123C}
+
+#results #sec-route #self-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;
+  margin-top:11px;padding-top:10px;border-top:1px dashed rgba(13,148,136,.24)}
+#results #sec-route #self-wrap .rp-selfhead{margin:0!important;padding:0!important;border:0!important;
+  font:700 8.6px/1.25 var(--mono)!important;letter-spacing:.14em!important;color:#5B8688!important;white-space:nowrap}
+#results #sec-route #self-wrap .rp-selfhead span{color:#8AAEB0!important;letter-spacing:.02em!important}
+#results #sec-route #self-wrap>.rp-cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#results #sec-route #self-wrap .rp-c{background:rgba(255,255,255,.7);border-color:rgba(13,148,136,.12);padding:6px 9px 7px}
+#results #sec-route #self-wrap .rp-c.span2{grid-column:auto}
+#results #sec-route #self-wrap .rp-ck{font-size:10px}
+#results #sec-route #self-wrap .rp-cv{font-size:11.6px;margin-top:2px}
+#results #sec-route #self-wrap .rp-cv.ok,#results #sec-route #self-wrap .rp-cv.warn,
+#results #sec-route #self-wrap .rp-cv.muted{display:inline-block;font-size:10.6px;padding:2px 6px;border-radius:6px;margin-top:2px}
+#results #sec-route #self-wrap .rp-cv.muted{background:#F1F6F7;border:1px solid rgba(13,148,136,.12);color:#4E7375}
+#results #sec-route #self-wrap .rp-cv .badge{margin-right:4px}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width:1080px){
+  #results #sec-verdict{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  #results #sec-avail{grid-column:1/-1}
+  #results #sec-geo2{grid-column:1/-1}
+  #results #sec-geo2 .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #results #sec-geo2 .rp-c{display:block;border:1px solid rgba(56,132,255,.16);border-radius:10px;background:rgba(255,255,255,.7)}
+  #results #sec-geo2 .rp-c .rp-cv{text-align:left}
+  #results #sec-geo2 .rp-c.span2{grid-column:span 1}
+  #results #sec-geo2 .rp-c:last-child:nth-child(odd){grid-column:span 2}
+  #results .geo-art{height:132px}
+  #results #sec-type2{grid-column:span 5}
+  #results #sec-risk2{grid-column:span 7}
+  #results #sec-route .rp-cells{grid-template-columns:1.1fr .9fr .9fr 1.4fr .9fr 1fr;gap:9px}
+}
+@media (max-width:900px){
+  #results #sec-verdict{grid-template-columns:minmax(0,1fr);gap:12px}
+  #results #scoregrid{flex-direction:row}
+  #results #scoregrid>.rp-pod{flex:1 1 50%}
+  #results #sec-type2{grid-column:1/-1}
+  #results #sec-risk2{grid-column:1/-1}
+  #results #sec-route .rp-cells{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #results #sec-route .rp-c+.rp-c::before{display:none}
+  #results #sec-route #self-wrap{grid-template-columns:minmax(0,1fr);gap:7px}
+}
+@media (max-width:720px){
+  #results .rp-grid{gap:11px}
+  #results .b-hero .bh-card{border-radius:22px;padding:17px 15px 15px}
+  #results #sec-verdict,#results #sec-avail,#results #sec-geo2,#results #sec-type2,#results #sec-risk2,#results #sec-route{border-radius:22px}
+  #results .bh-mesh{width:82%;right:-26px;opacity:.5}
+  #results #scoregrid{flex-direction:column;gap:10px}
+  #results #scoregrid>.rp-pod.rp-pur{grid-template-columns:80px minmax(0,1fr);padding:11px 13px}
+  #results #scoregrid>.rp-pod.rp-pur .rp-ring{width:80px;height:80px}
+  #results #scoregrid>.rp-pod.rp-pur .rp-rin b{font-size:26px}
+  #results #scoregrid>.rp-pod.rp-hom{grid-template-columns:68px minmax(0,1fr);padding:10px 13px}
+  #results #scoregrid>.rp-pod.rp-hom .rp-ring{width:68px;height:68px}
+  #results #sec-avail{padding:13px 12px 12px}
+  #results .sw-head{gap:9px;margin-bottom:9px}
+  #results .sw-tx b{font-size:11px;letter-spacing:.05em}
+  #results .sw-tx em{font-size:9.2px}
+  #results .sw-ports-wrap{width:100%;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+  #results .sw-ports{gap:3px;padding:5px 6px 4px;flex:0 1 auto}
+  #results .sw-jack{width:11px;height:10px}
+  #results .sw-led{width:4px;height:4px}
+  #results .sw-live{font-size:8px;padding:4px 6px}
+  #results #sec-avail .rp-plate{height:66px}
+  #results #sec-avail .rp-cards{grid-template-columns:1fr 1fr;gap:6px}
+  #results #sec-avail .rp-fill{display:none}
+  #results #sec-geo2{padding:14px 13px 12px}
+  #results .geo-art{margin:0 -13px 2px;height:108px}
+  #results #sec-geo2 .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #results #sec-geo2 .rp-c.span2{grid-column:span 1}
+  #results #sec-type2,#results #sec-risk2,#results #sec-route{padding:14px 13px 13px}
+  #results .type-art{height:92px}
+  #results .nat-stamp{width:70px}
+  #results .nat-stamp b{font-size:10.6px}
+  #results #sec-risk2 .rp-cells{gap:6px}
+  #results #sec-geo2 .rp-cv{font-size:13.4px}
+  #results #sec-geo2 .rp-cv.mono{font-size:12.4px}
+  #results #sec-type2 .rp-cv,#results #sec-risk2 .rp-cv{font-size:14px}
+  #results #sec-type2 .rp-ck,#results #sec-risk2 .rp-ck,#results #sec-geo2 .rp-ck{font-size:10.4px}
+  #results #sec-avail .rp-nm{font-size:11.4px}
+  #results #sec-avail .rp-st{font-size:10.4px}
+  #results .sw-tx em{font-size:10px}
+  #results #sec-route .rp-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #results #sec-route .rp-cv{font-size:13.6px}
+  #results #sec-route .rp-cv.mono{font-size:12.4px}
+  #results #sec-route #self-wrap ..rp-cv,#results #sec-route #self-wrap .rp-cv{font-size:12.6px}
+  #results #sec-route #self-wrap>.rp-cells{grid-template-columns:repeat(1,minmax(0,1fr))}
+  #results #sec-route #self-wrap .rp-c.span2{grid-column:auto}
+}
+@media (max-width:430px){
+  #results #sec-geo2 .rp-cells{grid-template-columns:minmax(0,1fr)}
+  #results #sec-geo2 .rp-c.span2,
+  #results #sec-geo2 .rp-c:last-child:nth-child(odd){grid-column:auto}
+  #results #sec-route .rp-cells{grid-template-columns:minmax(0,1fr)}
+  #results .sw-ports{gap:2px;padding:4px 5px}
+  #results .sw-jack{width:10px;height:9px}
+  #results .sw-ports{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #results .bh-rings circle,#results .bh-links path,#results .bh-fiber path,#results .geo-cable,
+  #results .geo-sats,#results .rr-sweep-g,#results .rr-blip{animation:none!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -2535,51 +2951,162 @@ body.results::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:
 <div id="status" class="status hide"></div>
 
 <div class="rp-grid">
-  <section class="rp-card rp-hero hide" id="sec-verdict">
-    <div class="rp-heroL">
-      <div class="rp-kick"><i></i>CORE VERDICT <em><span class="t-zh">核心结论</span><span class="t-en">Summary</span></em><span class="rp-asn" id="v-asn"></span></div>
-      <div class="rp-iprow">
-        <span class="rp-flag" id="v-flag"></span>
-        <span class="rp-ip" id="v-ip">—</span>
-        <button class="rp-copy" id="v-copy"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="t-zh">复制</span><span class="t-en">Copy</span></button>
+
+  <!-- ========== ROW 1 · 7 列深翡翠结论卡 + 5 列双色评分小组件 ========== -->
+  <section class="b-hero hide" id="sec-verdict">
+    <div class="bh-card">
+      <svg class="bh-mesh" viewBox="0 0 460 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <pattern id="bhDots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.35" fill="#A3E635" fill-opacity=".6"/>
+          </pattern>
+          <radialGradient id="bhFade" cx="76%" cy="40%" r="66%">
+            <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+            <stop offset=".55" stop-color="#fff" stop-opacity=".32"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </radialGradient>
+          <mask id="bhMask"><rect width="460" height="300" fill="url(#bhFade)"/></mask>
+        </defs>
+        <g mask="url(#bhMask)"><rect width="460" height="300" fill="url(#bhDots)"/></g>
+        <g class="bh-rings" fill="none" stroke="#A3E635" stroke-width="1.2">
+          <circle cx="370" cy="132" r="30"/>
+          <circle cx="370" cy="132" r="62"/>
+          <circle cx="370" cy="132" r="98"/>
+        </g>
+        <g class="bh-links" stroke="#A3E635" stroke-width="1.1" stroke-dasharray="3 6" fill="none">
+          <path d="M370 132 L432 192"/>
+          <path d="M370 132 L308 74"/>
+          <path d="M370 132 L418 44"/>
+        </g>
+        <g class="bh-nodes" fill="#A3E635">
+          <circle cx="370" cy="132" r="3.6"/>
+          <circle cx="432" cy="192" r="2.4"/>
+          <circle cx="308" cy="74" r="2.2"/>
+          <circle cx="418" cy="44" r="2"/>
+        </g>
+        <g class="bh-fiber" fill="none" stroke="#38BDF8" stroke-opacity=".45" stroke-width="1">
+          <path d="M0 262 C70 262 110 236 168 236 C226 236 250 262 320 262 C370 262 404 244 460 244"/>
+        </g>
+      </svg>
+      <div class="rp-heroL">
+        <div class="rp-kick"><i></i>CORE VERDICT <em><span class="t-zh">核心结论</span><span class="t-en">Summary</span></em><span class="rp-asn" id="v-asn"></span></div>
+        <div class="rp-iprow">
+          <span class="rp-flag" id="v-flag"></span>
+          <span class="rp-ip" id="v-ip">—</span>
+          <button class="rp-copy" id="v-copy"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="t-zh">复制</span><span class="t-en">Copy</span></button>
+        </div>
+        <div class="rp-geo" id="v-geo"></div>
+        <div class="rp-vrow">
+          <div class="rp-verdict info" id="v-head">—</div>
+          <div class="rp-tags" id="v-badges"></div>
+        </div>
+        <div class="rp-sum" id="v-sum"></div>
       </div>
-      <div class="rp-geo" id="v-geo"></div>
-      <div class="rp-vrow">
-        <div class="rp-verdict info" id="v-head">—</div>
-        <div class="rp-tags" id="v-badges"></div>
-      </div>
-      <div class="rp-sum" id="v-sum"></div>
     </div>
-    <div class="rp-heroR"><div class="rp-pods" id="scoregrid"></div></div>
+    <div class="rp-pods" id="scoregrid"></div>
   </section>
 
-  <section class="rp-card rp-avail hide" id="sec-avail">
+  <!-- ========== ROW 2 · 8 列深色交换机（AI + 流媒体） ========== -->
+  <section class="rp-card b-switch hide" id="sec-avail">
+    <div class="sw-head">
+      <div class="sw-title">
+        <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="8.4" width="19.2" height="7.8" rx="2"/><path d="M6.2 8.4v7.8M10.4 8.4v7.8M14.6 8.4v7.8M18.8 8.4v7.8"/><path d="M5 5h3.2M10.2 5h3.2M15.4 5h3.2"/></svg></span>
+        <div class="sw-tx">
+          <b><span class="t-zh">AI 与流媒体交换机</span><span class="t-en">AI &amp; Streaming Switchboard</span></b>
+          <em><span class="t-zh">15 个端口的连通状态 · 绿灯＝可用</span><span class="t-en">15 ports · lit LED = available</span></em>
+        </div>
+      </div>
+      <div class="sw-ports-wrap">
+        <div class="sw-ports" id="swPorts" aria-hidden="true"></div>
+        <span class="sw-live" id="swLive">—</span>
+      </div>
+    </div>
     <div class="rp-boxes">
       <div class="rp-box" id="box-ai"></div>
       <div class="rp-box" id="box-stream"></div>
     </div>
+    <div class="sw-foot"><span class="sw-fiber"></span><b>PATCH 01–15</b><em id="swFootIp">—</em><i>RJ45 · 1 GbE</i></div>
   </section>
 
-  <section class="rp-card rp-col hide" id="sec-geo2">
-    <div class="rp-head"><span class="rp-hic">📍</span><h2><span class="t-zh">归属与运营商</span><span class="t-en">Location &amp; ISP</span></h2><span class="rp-en">Location &amp; ISP</span></div>
+  <!-- ========== ROW 2 · 4 列高卡：归属 + 海底光缆 ========== -->
+  <section class="rp-card b-geo hide" id="sec-geo2">
+    <div class="rp-head">
+      <h2><span class="t-zh">归属与运营商</span><span class="t-en">Location &amp; ISP</span></h2>
+      <span class="rp-en">CABLE LANDING</span>
+    </div>
+    <div class="geo-art" aria-hidden="true">
+      <svg viewBox="0 0 340 156" preserveAspectRatio="xMidYMax slice" fill="none">
+        <circle cx="170" cy="176" r="126" stroke="#B7D6F6" stroke-width="1.2"/>
+        <circle cx="170" cy="176" r="96" stroke="#C3DEF8" stroke-width="1"/>
+        <circle cx="170" cy="176" r="64" stroke="#CFE4FA" stroke-width="1"/>
+        <ellipse cx="170" cy="176" rx="126" ry="44" stroke="#B7D6F6" stroke-width="1"/>
+        <ellipse cx="170" cy="176" rx="126" ry="82" stroke="#C9E0F8" stroke-width="1"/>
+        <ellipse cx="170" cy="176" rx="46" ry="126" stroke="#C9E0F8" stroke-width="1"/>
+        <ellipse cx="170" cy="176" rx="90" ry="126" stroke="#D3E6FA" stroke-width="1"/>
+        <path d="M0 150 H340" stroke="#DCEAF9" stroke-width="1"/>
+        <path class="geo-cable" d="M46 118 C96 168 244 168 294 96" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 6"/>
+        <path d="M46 118 C96 168 244 168 294 96" stroke="#7DD3FC" stroke-width="6" stroke-opacity=".16" stroke-linecap="round"/>
+        <g class="geo-nodes">
+          <circle cx="46" cy="118" r="4.6" fill="#0891B2"/>
+          <circle cx="46" cy="118" r="9" fill="#0891B2" fill-opacity=".16"/>
+          <circle cx="294" cy="96" r="4.6" fill="#0EA5E9"/>
+          <circle cx="294" cy="96" r="9" fill="#0EA5E9" fill-opacity=".16"/>
+        </g>
+        <g class="geo-sats" fill="#FFFFFF" stroke="#38BDF8" stroke-width="1.4">
+          <circle cx="86" cy="52" r="4.2"/>
+          <circle cx="252" cy="46" r="3.4"/>
+        </g>
+        <g stroke="#7DD3FC" stroke-width="1" stroke-dasharray="2 4" opacity=".8">
+          <path d="M86 52 L146 88"/><path d="M252 46 L206 82"/>
+        </g>
+        <text x="46" y="139" text-anchor="middle" font-family="ui-monospace,monospace" font-size="8" letter-spacing="1.6" fill="#0E7490">REG</text>
+        <text x="294" y="76" text-anchor="middle" font-family="ui-monospace,monospace" font-size="8" letter-spacing="1.6" fill="#0284C7">LAND</text>
+      </svg>
+    </div>
     <div class="rp-body" id="c-place"></div>
   </section>
 
-  <section class="rp-card rp-col hide" id="sec-type2">
-    <div class="rp-head"><span class="rp-hic">🏠</span><h2><span class="t-zh">网络属性与原生度</span><span class="t-en">Network type</span></h2><span class="rp-en">Network type</span></div>
+  <!-- ========== ROW 3 · 5 列暖奶油：网络属性 + 硬件插画 + 护照章 ========== -->
+  <section class="rp-card b-type hide" id="sec-type2">
+    <div class="rp-head">
+      <h2><span class="t-zh">网络属性与原生度</span><span class="t-en">Network type</span></h2>
+      <span class="rp-en">HARDWARE &amp; STAMP</span>
+    </div>
+    <div class="type-art" id="typeArt"></div>
     <div class="rp-body" id="c-attr"></div>
   </section>
 
-  <section class="rp-card rp-col hide" id="sec-risk2">
-    <div class="rp-head"><span class="rp-hic">🛡️</span><h2><span class="t-zh">风险与黑名单</span><span class="t-en">Risk &amp; blacklists</span></h2><span class="rp-en">Risk &amp; blacklists</span></div>
+  <!-- ========== ROW 3 · 7 列白/珊瑚：风险雷达 ========== -->
+  <section class="rp-card b-risk hide" id="sec-risk2">
+    <div class="rp-head">
+      <h2><span class="t-zh">风险与黑名单</span><span class="t-en">Risk &amp; blacklists</span></h2>
+      <span class="rp-en">RADAR SWEEP</span>
+      <div class="risk-radar" id="riskRadar" aria-hidden="true">
+        <svg viewBox="0 0 80 80">
+          <circle class="rr-ring" cx="40" cy="40" r="33" stroke-width="1.2"/>
+          <circle class="rr-ring" cx="40" cy="40" r="21" stroke-width="1"/>
+          <circle class="rr-ring" cx="40" cy="40" r="9" stroke-width="1"/>
+          <path class="rr-grid" d="M7 40h66M40 7v66"/>
+          <g class="rr-sweep-g"><path class="rr-sweep" d="M40 40 L40 7 A33 33 0 0 1 63 18 Z"/></g>
+          <circle class="rr-core" cx="40" cy="40" r="2.4"/>
+          <circle class="rr-blip" cx="55" cy="27" r="2.2"/>
+        </svg>
+      </div>
+    </div>
     <div class="rp-body" id="c-risk"></div>
   </section>
 
-  <section class="rp-card rp-col hide" id="sec-route">
-    <div class="rp-head"><span class="rp-hic">🔌</span><h2><span class="t-zh">路由与域名解析</span><span class="t-en">Route &amp; DNS</span></h2><span class="rp-en">Route &amp; DNS</span></div>
+  <!-- ========== ROW 4 · 12 列路由 / 自检横条 ========== -->
+  <section class="rp-card b-route hide" id="sec-route">
+    <div class="rp-head">
+      <h2><span class="t-zh">路由与域名解析</span><span class="t-en">Route &amp; DNS</span></h2>
+      <span class="rp-en">TRACEROUTE STRIP</span>
+      <span class="rt-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
     <div class="rp-body" id="c-route"></div>
     <div id="self-wrap"></div>
   </section>
+
 </div>
 
 <details class="rb-method" id="sec-method">
@@ -6477,7 +7004,7 @@ var RP_BRANDS={
       pos.slice(0,1).forEach(function(x){chips.push('<i class="pos"><b>+'+x.p+'</b>'+esc(rbShortX(x.label))+'</i>');});
     }
     var w=o.word||(isP?purityWordOf(o):homeWordOf(o));
-    return '<div class="rp-pod" style="--sc:'+col+'">'
+    return '<div class="rp-pod '+(isP?'rp-pur':'rp-hom')+'" style="--sc:'+col+'">'
       +'<div class="rp-ring"><svg viewBox="0 0 80 80" aria-hidden="true">'
         +'<circle cx="40" cy="40" r="'+R+'" class="rp-rt"></circle>'
         +'<circle cx="40" cy="40" r="'+R+'" class="rp-rf" stroke-dasharray="'+dash.toFixed(1)+' '+C.toFixed(1)+'"></circle>'
@@ -6489,7 +7016,12 @@ var RP_BRANDS={
   function renderScores(sig,t,r){
     SCORE.purity=scorePurity(sig,t,r); SCORE.home=scoreHome(sig,t);
     SCORE.home.word=homePodWord(t);
-    var box=$id("scoregrid"); if(box) box.innerHTML=scoreCard("purity",SCORE.purity)+scoreCard("home",SCORE.home);
+    var box=$id("scoregrid");
+    if(box){
+      box.innerHTML=scoreCard("purity",SCORE.purity)+scoreCard("home",SCORE.home);
+      var hp=box.querySelector(".rp-pod.rp-hom");
+      if(hp) hp.setAttribute("data-tier", (typeof homeTierKey==="function"? homeTierKey(SCORE.home.score):null)||"none");
+    }
   }
   /* 右侧「家宽认定」的结论词与左侧徽章同源：住宅分三档，其余直接写属性 */
   function homePodWord(t){
@@ -6702,6 +7234,7 @@ var RP_BRANDS={
       +cell(L("反解命名","Reverse DNS name"),rcTxt)
       +'</div>'
       +'<div class="rp-src" title="'+esc(srcJoinX(t.sup))+'">'+L("支持来源：","Supporting sources: ")+esc(srcJoinX(t.sup))+'</div>';
+    if(window.bentoTypeArt) window.bentoTypeArt(t,nat);
   }
 
   /* ③ 风险与黑名单 */
@@ -6740,6 +7273,8 @@ var RP_BRANDS={
       +'<div class="rp-src">'+(sig.blacklist&&sig.blacklist.lists
         ? L("黑名单库：","Blacklist sources: ") + sig.blacklist.lists.map(function(l){return l.name+(l.hit?L(" 命中"," hit"):L(" 未命中"," clean"));}).join(" · ")
         : L('黑名单查询要服务端 DNS 或 API Key，可到 <a href="https://check.spamhaus.org/" target="_blank" rel="noopener">spamhaus.org</a> 自查','Blacklist lookups need server-side DNS or an API key — check <a href="https://check.spamhaus.org/" target="_blank" rel="noopener">spamhaus.org</a>'))+'</div>';
+    var rc=$id("sec-risk2");
+    if(rc) rc.setAttribute("data-tone", (hits>0||(scoreMax!=null&&scoreMax>=75))?"bad":((px||vpn||tor||rp||(scoreMax!=null&&scoreMax>=25))?"warn":"ok"));
   }
 
   /* ④ 路由与域名解析 */
@@ -6872,6 +7407,144 @@ var RP_BRANDS={
 
 
 
+
+<script id="bentoJs">
+/* ==================================================================
+   v10 Bento：网络硬件插画（按 IP 类型切换）+ 护照章 + 交换机端口灯带
+   只画图与读状态，不参与任何评分 / 判定
+   ================================================================== */
+(function(){
+  var ACC={residential:"#0E9F6E",mobile:"#0891B2",hosting:"#475569",business:"#B45309",
+           proxy:"#F2603C",vpn:"#7C3AED",tor:"#DC2626",resproxy:"#EA580C",none:"#8A7B60"};
+  var CAP={
+    residential:["家用 Wi-Fi 路由","HOME WI-FI ROUTER"],
+    mobile:["移动蜂窝基站","CELL TOWER"],
+    hosting:["机架服务器","SERVER RACK"],
+    business:["企业机房","OFFICE / BUSINESS"],
+    proxy:["中转代理节点","RELAY NODE"],
+    vpn:["VPN 隧道节点","VPN TUNNEL"],
+    tor:["Tor 出口节点","TOR EXIT"],
+    resproxy:["伪装家宽中转","RESIDENTIAL RELAY"],
+    none:["未识别的节点","UNKNOWN NODE"]
+  };
+  function wrap(acc,body){
+    return '<svg viewBox="0 0 260 110" preserveAspectRatio="xMinYMax meet" aria-hidden="true">'
+      +'<ellipse cx="130" cy="100" rx="88" ry="7" fill="'+acc+'" opacity=".13"/>'+body+'</svg>';
+  }
+  function router(a){
+    return wrap(a,
+      '<g stroke="'+a+'" stroke-width="2.2" fill="#fff" stroke-linejoin="round" stroke-linecap="round">'
+      +'<rect x="72" y="56" width="116" height="36" rx="9"/>'
+      +'<path d="M86 76h22M114 76h8M128 76h10" stroke-width="1.6" opacity=".55"/>'
+      +'<circle cx="172" cy="73" r="2.5" fill="'+a+'" stroke="none"/>'
+      +'<path d="M88 56 L76 31"/><circle cx="74" cy="28" r="3.2" fill="'+a+'" stroke="none"/>'
+      +'<path d="M172 56 L184 31"/><circle cx="186" cy="28" r="3.2" fill="'+a+'" stroke="none"/></g>'
+      +'<g class="ta-wifi" fill="none" stroke="'+a+'" stroke-width="2" stroke-linecap="round">'
+      +'<path d="M121 50a12 12 0 0 1 18 0"/>'
+      +'<path d="M113 42a23 23 0 0 1 34 0" opacity=".72"/>'
+      +'<path d="M105 34a34 34 0 0 1 50 0" opacity=".42"/></g>');
+  }
+  function rack(a){
+    var slots="",i;
+    for(i=0;i<4;i++){
+      var y=22+i*18.5;
+      slots+='<rect x="99" y="'+y+'" width="64" height="14" rx="3" fill="#F5F8F7" stroke="'+a+'" stroke-width="1.2"/>'
+        +'<circle class="ta-led" cx="155" cy="'+(y+7)+'" r="1.9" fill="'+a+'" style="animation-delay:'+(i*0.45)+'s"/>'
+        +'<path d="M105 '+(y+7)+'h'+(i===2?20:15)+'" stroke="'+a+'" stroke-width="1" opacity=".45"/>';
+    }
+    return wrap(a,
+      '<rect x="91" y="12" width="80" height="84" rx="9" fill="#fff" stroke="'+a+'" stroke-width="2.2"/>'
+      +slots
+      +'<path d="M97 96h68" stroke="'+a+'" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>');
+  }
+  function relay(a){
+    return wrap(a,
+      '<g stroke="'+a+'" stroke-width="2" fill="none" stroke-dasharray="4 5" opacity=".8">'
+      +'<path d="M58 66 C86 38 112 40 118 56"/><path d="M142 56 C148 40 174 38 202 66"/></g>'
+      +'<g fill="#fff" stroke="'+a+'" stroke-width="2.2"><circle cx="46" cy="66" r="11"/><circle cx="214" cy="66" r="11"/></g>'
+      +'<g fill="'+a+'"><circle cx="46" cy="66" r="3"/><circle cx="214" cy="66" r="3"/></g>'
+      +'<g><rect x="119" y="60" width="22" height="16" rx="3" fill="#fff" stroke="'+a+'" stroke-width="2"/>'
+      +'<path d="M124 60v-2.6a6 6 0 0 1 12 0V60" fill="none" stroke="'+a+'" stroke-width="2"/>'
+      +'<circle cx="130" cy="68" r="1.9" fill="'+a+'"/></g>');
+  }
+  function office(a){
+    return wrap(a,
+      '<g stroke="'+a+'" stroke-width="2.2" fill="#fff" stroke-linejoin="round">'
+      +'<rect x="104" y="26" width="52" height="72" rx="4"/>'
+      +'<rect x="86" y="54" width="18" height="44" rx="3"/>'
+      +'<rect x="156" y="64" width="18" height="34" rx="3"/></g>'
+      +'<g fill="'+a+'" opacity=".26">'
+      +'<rect x="112" y="34" width="10" height="8" rx="1.5"/><rect x="127" y="34" width="10" height="8" rx="1.5"/><rect x="142" y="34" width="8" height="8" rx="1.5"/>'
+      +'<rect x="112" y="48" width="10" height="8" rx="1.5"/><rect x="127" y="48" width="10" height="8" rx="1.5"/><rect x="142" y="48" width="8" height="8" rx="1.5"/>'
+      +'<rect x="112" y="62" width="10" height="8" rx="1.5"/><rect x="127" y="62" width="10" height="8" rx="1.5"/><rect x="142" y="62" width="8" height="8" rx="1.5"/></g>'
+      +'<path d="M98 98h60" stroke="'+a+'" stroke-width="2" stroke-linecap="round" opacity=".5"/>');
+  }
+  function cell(a){
+    return wrap(a,
+      '<g stroke="'+a+'" stroke-width="2.2" fill="none" stroke-linecap="round">'
+      +'<path d="M120 98 L130 26 L140 98"/>'
+      +'<path d="M124 76h12M121 58h18M118 42h24"/></g>'
+      +'<circle cx="130" cy="22" r="3.6" fill="'+a+'"/>'
+      +'<g fill="none" stroke="'+a+'" stroke-width="2" stroke-linecap="round" opacity=".62">'
+      +'<path d="M146 30a24 24 0 0 1 0 34"/><path d="M154 22a36 36 0 0 1 0 50" opacity=".55"/>'
+      +'<path d="M114 30a24 24 0 0 0 0 34"/><path d="M106 22a36 36 0 0 0 0 50" opacity=".55"/></g>');
+  }
+  function unknown(a){
+    return wrap(a,
+      '<circle cx="130" cy="58" r="24" fill="#fff" stroke="'+a+'" stroke-width="2.2"/>'
+      +'<text x="130" y="68" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="24" font-weight="800" fill="'+a+'">?</text>'
+      +'<g fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="3 5" opacity=".6">'
+      +'<path d="M76 58h20M164 58h20M130 28v-8M130 92v-6"/></g>'
+      +'<g fill="'+a+'" opacity=".55"><circle cx="70" cy="58" r="3"/><circle cx="190" cy="58" r="3"/><circle cx="130" cy="16" r="2.6"/></g>');
+  }
+  var ART={residential:router,mobile:cell,hosting:rack,business:office,
+           proxy:relay,vpn:relay,tor:relay,resproxy:relay,none:unknown};
+
+  window.bentoTypeArt=function(t,nat){
+    var box=document.getElementById("typeArt"); if(!box) return;
+    var kind=(t&&t.kind)||"none";
+    var acc=ACC[kind]||ACC.none;
+    var cap=CAP[kind]||CAP.none;
+    var draw=(ART[kind]||unknown)(acc);
+    var st;
+    if(nat&&nat.ok===true) st={cls:"ok",zh:"原生 IP",en:"NATIVE"};
+    else if(nat&&nat.ok===false) st={cls:"warn",zh:"广播 IP",en:"BROADCAST"};
+    else if(kind==="hosting") st={cls:"muted",zh:"机房网段",en:"DATACENTER"};
+    else st={cls:"muted",zh:"未登记",en:"UNVERIFIED"};
+    box.innerHTML=draw
+      +'<span class="type-cap">'+cap[1]+'</span>'
+      +'<div class="nat-stamp '+st.cls+'"><b><span class="t-zh">'+st.zh+'</span><span class="t-en">'+st.en+'</span></b><em>'+st.en+'</em></div>';
+  };
+
+  /* 交换机端口灯带：直接从已渲染的平台格读状态 */
+  (function(){
+    var ports=document.getElementById("swPorts"), live=document.getElementById("swLive");
+    if(!ports) return;
+    function build(){
+      var cells=[].slice.call(document.querySelectorAll("#box-ai .rp-cell, #box-stream .rp-cell"));
+      if(!cells.length) return;
+      var html="",n=0;
+      cells.forEach(function(c){
+        var s=c.classList.contains("yes")?"yes":(c.classList.contains("mid")?"mid":(c.classList.contains("q")?"q":"no"));
+        if(s==="yes") n++;
+        var nm=(c.querySelector(".rp-nm")||{}).textContent||"";
+        html+='<span class="sw-port '+s+'" title="'+nm.replace(/"/g,"")+'"><i class="sw-led"></i><i class="sw-jack"></i></span>';
+      });
+      ports.innerHTML=html;
+      if(live) live.textContent=n+" / "+cells.length+" LIVE";
+      var fi=document.getElementById("swFootIp"), ipEl=document.getElementById("v-ip");
+      if(fi&&ipEl&&ipEl.textContent) fi.textContent=ipEl.textContent;
+    }
+    if(window.MutationObserver){
+      var mo=new MutationObserver(build);
+      ["box-ai","box-stream"].forEach(function(id){
+        var e=document.getElementById(id); if(e) mo.observe(e,{childList:true});
+      });
+    }
+    build();
+  })();
+})();
+</script>
 
 </body>
 </html>

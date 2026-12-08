@@ -512,7 +512,9 @@ async function s_ipregistry(ip, key) {
   const cc = cobj && typeof cobj === 'object' ? (cobj.code || null) : null;
   const cname = cobj && typeof cobj === 'object' ? (cobj.name || null) : (cobj || null);
   const regn = loc.region && typeof loc.region === 'object' ? (loc.region.name || null) : (loc.region || null);
-  const tz = d.time_zone || loc.time_zone || loc.timezone || null;   /* ipregistry 的时区在顶层 time_zone */
+  /* ipregistry 的时区在顶层 time_zone，带 key 时是对象 {id, name, offset}：只取 IANA 字符串 */
+  const tzRaw = d.time_zone || loc.time_zone || loc.timezone || null;
+  const tz = tzRaw && typeof tzRaw === 'object' ? (tzRaw.id || tzRaw.name || null) : tzRaw;
   return {
     id: 'ipregistry', name: 'ipregistry', group: 'type', keyless: false,
     say: '连接类型 ' + (ct || '未知') + '；公司 ' + (comp.name || con.organization || '未知') +

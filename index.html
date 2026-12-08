@@ -5028,10 +5028,30 @@ function capH(t){
 }
 function purityColor(g){ return g==="A"?"#34D399":(g==="B"?"#A3E635":(g==="C"?"#FFC53D":(g==="D"?"#FF9F1C":"#FF5A4D"))); }
 function homeColor(v){ return v>=80?"#34D399":(v>=60?"#A3E635":(v>=40?"#FFC53D":(v>=20?"#FF9F1C":"#FF5A4D"))); }
-/* 2026-12-07 io：家宽认定分段——把「有住宅标记」和「真家宽」分开，伪家宽不再给绿色 */
-function homeTierKey(s){ return s==null?null:(s>=70?"pure":(s>=45?"sus":"fake")); }
-function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":(k==="sus"?"#FFC53D":"#FF7A5C"); }
+/* 2026-12-08：结合 1(rDNS) + 2(BGP/RDAP 大段如 /12-/19) + 3(商用库 0 机房/0 代理) 联合区分「原生宽带·偏商宽」与「疑似伪家宽」 */
+function nativeBlockBits(){
+  var c=(S.rdap&&S.rdap.cidr)||(S.bgp&&S.bgp.prefix)||"";
+  var m=String(c).match(/\/(\d{1,2})$/);
+  return m? (+m[1]) : null;
+}
+function isCleanNativeIsp(sig,nat){
+  if(!sig) return false;
+  var hn=srcNames(solidList(sig.hosting)).length, pn=srcNames(solidList(sig.proxy)).length;
+  if(hn>0 || pn>0 || (sig.vpn&&sig.vpn.length) || (sig.tor&&sig.tor.length) || (sig.residentialProxy&&sig.residentialProxy.length)) return false;
+  if(nat && nat.same===false) return false;
+  if(rdnsClass()==="host") return false;
+  var bits=nativeBlockBits();
+  return (bits!==null && bits<=19) || rpkiValid();
+}
+function homeTierKey(s,sig,nat){
+  if(s==null) return null;
+  if(s>=70) return "pure";
+  if(s>=45) return isCleanNativeIsp(sig,nat) ? "biz" : "sus";
+  return "fake";
+}
+function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":((k==="sus"||k==="biz")?"#FFC53D":"#FF7A5C"); }
 function homeTierLabel(k){
+  if(k==="biz") return {zh:"原生宽带 · 偏商宽", en:"Native ISP (Biz/Static)", ring:{zh:"原生偏商宽",en:"Native ISP (Biz)"}, tone:"warn", color:"#FFC53D"};
   if(k==="sus") return {zh:"疑似伪家宽", en:"Suspected Pseudo-Res", ring:{zh:"疑似伪家宽",en:"Suspected Pseudo-Res"}, tone:"warn", color:"#FFC53D"};
   if(k==="fake") return {zh:"伪家宽", en:"Pseudo-Residential", ring:{zh:"伪家宽",en:"Pseudo-Residential"}, tone:"bad", color:"#FF7A5C"};
   return {zh:"家宽住宅", en:"Residential ISP", ring:{zh:"纯正家宽",en:"Residential ISP"}, tone:"ok", color:"#34D399"};
@@ -5041,7 +5061,9 @@ function resIdentity(t){
   if(!t || t.kind!=="residential") return null;
   var s=(typeof SCORE!=="undefined" && SCORE && SCORE.home)?SCORE.home.score:null;
   if(s==null) return null;
-  var k=homeTierKey(s), lb=homeTierLabel(k);
+  var sig=(typeof SIG!=="undefined" && SIG)?SIG:null;
+  var nat=(typeof nativeScore==="function")?nativeScore():null;
+  var k=homeTierKey(s,sig,nat), lb=homeTierLabel(k);
   return {key:k, zh:lb.zh, en:lb.en, ring:lb.ring, tone:lb.tone, color:lb.color};
 }
 
@@ -5161,6 +5183,11 @@ function scoreHome(sig,t){
   var nat=nativeScore();
   if(nat.same===true) add(5,"原生 IP（注册国与落地国一致）","RDAP + 地理库");
   else if(nat.same===false) add(-10,"广播 / 跨区地址（注册国与落地国不一致）","RDAP + 地理库");
+
+  var bits=nativeBlockBits();
+  if(bits!==null && bits<=19 && isCleanNativeIsp(sig,nat)){
+    add(6,"原生大段宽带分配（/"+bits+"，0 机房 0 代理）","RDAP / BGP");
+  }
 
   var cap=capH(t);
   if(t.kind==="residential" && rn===0 && edge.lift) cap=Math.min(cap,92);   /* 仅凭家用 PTR 推断的家宽，天花板 92，不给满分 */

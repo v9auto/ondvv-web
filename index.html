@@ -5385,7 +5385,7 @@ function scoreHome(sig,t){
      - 仅有单源/双源支持或存在商业库 enterprise/business 信号且无家用 PTR 时，才封顶 65（标「原生宽带 · 偏商宽」）。 */
   var ct2=(S.ipr&&S.ipr.connection&&S.ipr.connection.type)?String(S.ipr.connection.type):"";
   var noBiz=(bn===0 && !/business/i.test(String(pt||"")) && !/business/i.test(ct2) && !/^com$/i.test(String(ut||"")));
-  var strongResNoPtr=(t.kind==="residential" && rn>=3 && noBiz && hn===0 && pn===0 && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length && nat.same!==false);
+  var strongResNoPtr=(t.kind==="residential" && ((rn>=3 && noBiz) || (rn>=2 && bn<=1 && nat.same===true && bits!==null && bits<=19)) && hn===0 && pn===0 && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length && nat.same!==false);
   if(t.kind!=="mobile" && rc!=="consumer"){
     cap=Math.min(cap, strongResNoPtr ? 88 : 65);
   }

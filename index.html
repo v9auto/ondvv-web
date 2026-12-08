@@ -3156,6 +3156,11 @@ body.results #results #status{color:#8A8D93;font-size:12px}
   background:#141414;color:#fff;border-radius:999px;padding:6px 12px 5px;box-shadow:0 10px 18px -12px rgba(0,0,0,.8)}
 #results .hw-dialscore b{font:800 15px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #results .hw-dialscore span{font:600 8px/1 var(--mono);opacity:.62}
+/* 家宽认定满分皇冠：12.5px 小尺寸、琥珀金渐变 + 深金描边，只在 100/100 时出现 */
+#results .hw-crown{display:inline-flex;align-items:center;align-self:center;margin-left:5px;transform:translateY(.5px);
+  filter:drop-shadow(0 0 5px rgba(246,206,102,.7)) drop-shadow(0 1px 0 rgba(110,74,10,.28))}
+#results .hw-crown[hidden]{display:none}
+#results .hw-crown svg{width:12.5px;height:12.5px;display:block}
 #results .hw-dialfoot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #results .hw-dialfoot span{font-size:10.5px;color:#9BA0A4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -3571,7 +3576,7 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
           <g id="bzDialLabels"></g>
         </svg>
         <div class="hw-knob"></div>
-        <div class="hw-dialscore"><b id="bzHomeNum">—</b><span>/100</span></div>
+        <div class="hw-dialscore"><b id="bzHomeNum">—</b><span>/100</span><span class="hw-crown" id="bzHomeCrown" hidden title="家宽认定满分 100 / 100" aria-label="家宽认定满分"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bzCrownG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#A9761F"/><stop offset=".42" stop-color="#F3CE6E"/><stop offset=".66" stop-color="#FFF6D2"/><stop offset="1" stop-color="#DDA83C"/></linearGradient></defs><path d="M3 8 7.3 10.9 12 4.3l4.7 6.6L21 8l-1.5 9.2H4.5L3 8z" fill="url(#bzCrownG)" stroke="#7C5614" stroke-width="1" stroke-linejoin="round"/><rect x="4.9" y="18.5" width="14.2" height="1.9" rx=".95" fill="url(#bzCrownG)" stroke="#7C5614" stroke-width=".8"/></svg></span></div>
       </div>
       <div class="hw-prows" id="homeRows"></div>
       <div class="hw-dialfoot">
@@ -4448,12 +4453,95 @@ function resetState(ip, self){
      ipr:null, ipsb:null, otx:null, sfs:null, api:null, apiErr:null, errs:{}};
 }
 
+/* ================= 同一 IP · 5 分钟结果缓存 =================
+   同一个 IP 在两三分钟内被再查一次（返回首页 → 再查、或从报告页再点检测）时，
+   不再去敲十几个第三方免费源：它们对重复请求会回 429，少一个源就可能让家宽认定
+   从 73 掉到 48。这里把「查干净」的完整快照（S + 13 源状态）原样复用 5 分钟，
+   分数、信号、结论逐字一致；5 分钟后自动失效并重新取证。
+   · 只缓存：后端 /api/ip 成功、未 degraded、且数据源取到率 ≥ 2/3 的快照；
+   · 内存 + sessionStorage 各存一份，刷新页面仍在；
+   · 按住 Shift 查询、或用 ?nocache=1 / window.ondvvRefresh() 时才跳过缓存。 */
+var RES_CACHE={TTL:5*60*1000,KEY:"ondvv_result_cache_v2",MAX:6,VER:2,mem:{}};
+var CACHE_HIT=null;      /* 本次结果是否直接来自缓存：{t, age} */
+var CACHE_FORCE=false;   /* 本次查询跳过缓存 */
+function cacheNormIP(ip){ return String(ip||"").trim().toLowerCase().replace(/^\[|\]$/g,""); }
+function cacheAll(){
+  try{ var raw=sessionStorage.getItem(RES_CACHE.KEY); var o=raw?JSON.parse(raw):null; return (o&&typeof o==="object")?o:{}; }
+  catch(e){ return {}; }
+}
+function cacheSave(all){ try{ sessionStorage.setItem(RES_CACHE.KEY, JSON.stringify(all)); }catch(e){} }
+function cacheClean(all){
+  var now=Date.now(), keys=Object.keys(all);
+  keys.forEach(function(k){ if(!all[k] || !all[k].t || (now-all[k].t)>RES_CACHE.TTL) delete all[k]; });
+  var rest=Object.keys(all).sort(function(a,b){ return (all[b].t||0)-(all[a].t||0); });
+  while(rest.length>RES_CACHE.MAX){ delete all[rest.pop()]; }
+  return all;
+}
+function cacheUsable(e){
+  if(!e || e.ver!==RES_CACHE.VER || !e.S || !e.SRC) return false;
+  var b=e.S.api;
+  if(!b || !b.ok || b.degraded) return false;
+  var cov=b.coverage||{}, ok=cov.ok||0, tot=cov.total||0;
+  if(!tot || ok/tot < 0.66) return false;
+  return true;
+}
+function cacheGet(ip){
+  var k=cacheNormIP(ip), now=Date.now(), hit=RES_CACHE.mem[k]||null;
+  if(hit && (now-hit.t)>RES_CACHE.TTL) hit=null;
+  if(!hit){
+    var all=cacheAll(), e=all[k];
+    if(e){ if((now-e.t)<=RES_CACHE.TTL && cacheUsable(e)) hit=e; else { delete all[k]; cacheSave(all); } }
+  }
+  if(!hit || !cacheUsable(hit)) return null;
+  return hit;
+}
+function cachePut(ip){
+  var k=cacheNormIP(ip);
+  if(!S.api || !S.api.ok || S.api.degraded) return;
+  var cov=S.api.coverage||{};
+  if(!cov.total || (cov.ok||0)/cov.total < 0.66) return;
+  var entry={ver:RES_CACHE.VER, t:Date.now(), ip:k, S:S, SRC:SRC};
+  var json;
+  try{ json=JSON.stringify(entry); }catch(e){ return; }
+  RES_CACHE.mem[k]=JSON.parse(json);
+  var all=cacheAll(); all[k]=JSON.parse(json);
+  cacheSave(cacheClean(all));
+}
+function cacheRestore(e, ip, self){
+  S=JSON.parse(JSON.stringify(e.S));
+  SRC=JSON.parse(JSON.stringify(e.SRC));
+  S.ip=ip; S.self=!!self;
+  CACHE_HIT={t:e.t, age:Math.max(0,Date.now()-e.t)};
+  renderSrc();
+}
+/* 跳过缓存的方式：按住 Shift 查询，或 window.ondvvRefresh()（?nocache=1 同义） */
+(function cacheKeys(){
+  if(!window.addEventListener) return;
+  window.addEventListener("keydown", function(e){ if(e.key==="Shift") CACHE_FORCE=true; }, true);
+  window.addEventListener("keyup", function(e){ if(e.key==="Shift") CACHE_FORCE=false; }, true);
+  window.addEventListener("mousedown", function(e){ if(e.shiftKey) CACHE_FORCE=true; }, true);
+  window.ondvvRefresh=function(){ CACHE_FORCE=true; };
+})();
+var CACHE_NOCACHE_ARG=/[?&]nocache=1/.test(location.search);
+
 /* ================= 拉取 ================= */
 function loadAll(ip, self){
+  var bypass=!!(CACHE_FORCE || CACHE_NOCACHE_ARG);
+  CACHE_FORCE=false; CACHE_NOCACHE_ARG=false;
+  CACHE_HIT=null;
   resetState(ip, self);
   ["sec-verdict","sec-type","sec-avail","sec-net","sec-fact","sec-geo","sec-risk"].forEach(hide);
   var sw=$("self-wrap"); if(sw) sw.innerHTML="";
   srcInit();
+
+  var hit=bypass?null:cacheGet(ip);
+  if(hit){
+    cacheRestore(hit, ip, self);
+    var age=Math.round((Date.now()-hit.t)/1000);
+    setStatus('<span class="spin"></span> <span class="mono">'+esc(ip)+'</span> 在 '+(age<60? age+' 秒':Math.floor(age/60)+' 分')+'前查过，直接复用上次结果（5 分钟内不再请求第三方源）…');
+    return Promise.resolve().then(function(){ render(); });
+  }
+
   setStatus('<span class="spin"></span> 正在查询 <span class="mono">'+esc(ip)+'</span>，逐个数据源拉取中…');
 
   var jobs=[];
@@ -4493,7 +4581,7 @@ function loadAll(ip, self){
       srcSet("ripeas","err","无 ASN"); srcSet("pdb","err","无 ASN"); srcSet("rpki","err","无 ASN");
     }
     return Promise.all(second);
-  }).then(function(){ render(); });
+  }).then(function(){ render(); if(!bypass) cachePut(ip); });
 }
 
 function doPTR(){
@@ -4629,6 +4717,27 @@ function collectSignals(){
       if(s.id==="proxycheck" && /住宅|家宽/.test(say)) push("residential","proxycheck",say,"C");
     });
     }
+    /* 后端字段兜底：把 proxycheck / ip-api / ipapi.is / IPinfo 的明确字段直接当证据。
+       新版后端的 evidence 已经带上了这些项；这里再按字段核一遍，旧响应或被裁剪的
+       响应也不会漏票。同一个来源已经给过同类证据时不再重复计入。 */
+    var haveEv=function(kind,src){ return (sig[kind]||[]).some(function(x){ return String(x.src||"")===src; }); };
+    (b.sources||[]).forEach(function(s){
+      if(!s || !s.ok || !s.fields) return;
+      var f2=s.fields, nm=s.name||s.id;
+      if(s.id==="ipapi" && f2.proxy===false && f2.hosting===false && f2.mobile===false && f2.isp && !haveEv("residential",nm)){
+        push("residential", nm, "hosting=false、mobile=false、proxy=false，ISP 为 "+f2.isp+"（ISP 用户线路，非机房 / 移动 / 代理）", "C");
+      }
+      if(s.id==="ipapis" && !haveEv("residential",nm)){
+        if(f2.company_type && /^isp$/i.test(f2.company_type)) push("residential", nm, "company.type=isp", "B");
+        else if(f2.asn_type && /^isp$/i.test(f2.asn_type)) push("residential", nm, "asn.type=isp", "B");
+      }
+      if(s.id==="ipinfo" && f2.asn_type && /^isp$/i.test(f2.asn_type) && !haveEv("residential",nm)){
+        push("residential", nm, "asn.type=isp（IPinfo）", "B");
+      }
+      if(s.id==="proxycheck" && f2.type && /residential|^isp$|cable|dsl/i.test(String(f2.type)) && !haveEv("residential",nm)){
+        push("residential", nm, "type="+f2.type, "C");
+      }
+    });
     if(b.blacklist) sig.blacklist=b.blacklist;
   }
 
@@ -5158,12 +5267,23 @@ function scoreHome(sig,t){
   }
   var pt=proxyTypeF();
   if(pt){ if(/residential/i.test(pt)) add(10,"商用库自称类型："+pt,"proxycheck.io"); else if(/^isp$/i.test(pt)) add(8,"商用库自称类型："+pt,"proxycheck.io"); else if(/business/i.test(pt)) add(2,"商用库自称类型："+pt,"proxycheck.io"); else add(0,"商用库自称类型："+pt,"proxycheck.io"); }
-  if(S.ipr && S.ipr.connection && S.ipr.connection.type){
-    var ct=String(S.ipr.connection.type);
-    if(ct==="isp") add(8,"连接类型：isp","ipregistry"); else if(ct==="business") add(3,"连接类型：business","ipregistry");
+  /* 线路类型：ipregistry 的 connection.type 与后端商用库的 ASN / 公司 / 连接类型是同一类证据，
+     合并成一项；浏览器端 ipregistry 撞 429 时这一项不会整条消失，家宽评分不因此掉一档。 */
+  var lineT=[];
+  if(S.ipr && S.ipr.connection && S.ipr.connection.type) lineT.push({src:"ipregistry", v:String(S.ipr.connection.type)});
+  var pcT=proxyTypeF(); if(pcT) lineT.push({src:"proxycheck.io", v:pcT});
+  var asT=asnTypeF(); if(asT) lineT.push({src:"ipapi.is / IPinfo", v:asT});
+  var iisC=srcF("ipapis","company_type"); if(iisC) lineT.push({src:"ipapi.is", v:String(iisC)});
+  var iisA=srcF("ipapis","asn_type"); if(iisA && String(iisA)!==String(asT||"")) lineT.push({src:"ipapi.is", v:String(iisA)});
+  if(lineT.length){
+    var lineSrc=function(a){ var s=[],seen={}; a.forEach(function(x){ if(!seen[x.src]){ seen[x.src]=1; s.push(x.src); } }); return s.join("、"); };
+    var ispLine=lineT.filter(function(x){ return /isp|residential|cable|dsl|broadband|fiber/i.test(x.v); });
+    var bizLine=lineT.filter(function(x){ return /business|commercial|enterprise|education|government|reseller/i.test(x.v); });
+    var hostLine=lineT.filter(function(x){ return /hosting|datacenter|data ?cent|content|cloud/i.test(x.v); });
+    if(ispLine.length) add(8,"线路类型：ISP / 住宅（"+lineSrc(ispLine)+"）",lineSrc(ispLine));
+    else if(bizLine.length) add(3,"线路类型：企业 / 机构（"+lineSrc(bizLine)+"）",lineSrc(bizLine));
+    else if(hostLine.length) add(0,"线路类型：机房 / 托管（"+lineSrc(hostLine)+"）",lineSrc(hostLine));
   }
-  var at=asnTypeF();
-  if(at){ if(/isp/i.test(at)) add(8,"ASN 类型：isp","ipapi.is / IPinfo"); else if(/business/i.test(at)) add(3,"ASN 类型：business","ipapi.is / IPinfo"); else if(/hosting/i.test(at)) add(0,"ASN 类型：hosting","ipapi.is / IPinfo"); }
   var ut=usageType();
   if(ut){ if(/^(isp|rsv|res)$/i.test(ut)) add(8,"使用类型："+ut+"（ISP / 住宅）","IP2Location / IP2Proxy");
     else if(/^mob$/i.test(ut)) add(8,"使用类型：MOB（移动）","IP2Location / IP2Proxy");
@@ -7907,6 +8027,7 @@ var RP_BRANDS={
     /* ---- 家宽：点阵旋钮 ---- */
     drawDial(hv);
     var hn=$id("bzHomeNum"); if(hn) hn.textContent=H.score;
+    var hcrown=$id("bzHomeCrown"); if(hcrown) hcrown.hidden=!(H.score!=null && H.score>=100);
     var hk=homeTierKey(H.score);
     var hp=$id("bzHomePill");
     if(hp){
@@ -8273,7 +8394,7 @@ var RP_BRANDS={
         return '<span class="hw-pc'+(err?" err":"")+'" title="'+esc(f[1]+" · "+(ok?"ok":(err?"fail":"wait")))+'">'+cells+'</span>';
       }).join("");
       var pm=$id("bzPunchMeta");
-      if(pm) pm.textContent=okN+" / "+FLOW.length+(totMs?" · "+(totMs/1000).toFixed(1)+"s":"");
+      if(pm) pm.textContent=okN+" / "+FLOW.length+(totMs?" · "+(totMs/1000).toFixed(1)+"s":"")+(CACHE_HIT?" · "+L("缓存","cache"):"");
     }
 
     var t=$id("bzFlowMs");

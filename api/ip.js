@@ -14,6 +14,28 @@
 const UA = 'ondvv-ipcheck/3.0 (+https://ondvv.com)';
 const V = '3.0';
 
+/* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
+   第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
+   同一个 IP 连查两次就可能少几张票、分数与结论跟着跳。这里把「查干净」的完整响应
+   在热实例内存里留 5 分钟，并给 CDN 一个 s-maxage=300 的公共缓存头。
+   只有显式 ?ip= 的查询才缓存；不带 ?ip=（按请求方 X-Forwarded-For 自检）一律 no-store。 */
+const CACHE_TTL = 5 * 60 * 1000;
+const CACHE_MAX = 500;
+const CACHE = new Map();
+function cacheGet(k) {
+  const e = CACHE.get(k);
+  if (!e) return null;
+  if (Date.now() - e.at > CACHE_TTL) { CACHE.delete(k); return null; }
+  return e;
+}
+function cacheSet(k, body) {
+  if (CACHE.size >= CACHE_MAX) {
+    const first = CACHE.keys().next().value;
+    if (first) CACHE.delete(first);
+  }
+  CACHE.set(k, { at: Date.now(), body });
+}
+
 /* ---------------- 输入校验 ---------------- */
 function isIPv4(s) {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(p => {
@@ -117,6 +139,12 @@ async function s_ipapi(ip) {
   if (d.proxy) ev.push({ k: 'proxy', txt: 'proxy=true，标记为代理', grade: 'C' });
   if (d.hosting) ev.push({ k: 'hosting', txt: 'hosting=true，标记为机房 / 托管', grade: 'C' });
   if (d.mobile) ev.push({ k: 'mobile', txt: 'mobile=true，属于移动网络', grade: 'C' });
+  /* 正面属性：三个布尔都是 false 且拿到了 ISP 名称 → 这是一条 ISP 用户线路
+     （不是机房、不是移动网、未被标记代理）。ip-api 是免费源里最稳定的一张票，
+     浏览器端 ipregistry 撞 429 时，住宅票数不会因为少一个源就掉一档。 */
+  if (!d.proxy && !d.hosting && !d.mobile && d.isp) {
+    ev.push({ k: 'residential', txt: 'hosting=false、mobile=false、proxy=false，ISP 为 ' + d.isp + '（ISP 用户线路，非机房 / 移动 / 代理）', grade: 'C' });
+  }
   const neg = [];
   if (!d.proxy) neg.push('未标记代理');
   if (!d.hosting) neg.push('未标记机房托管');
@@ -157,6 +185,11 @@ async function s_ipapis(ip, key) {
   if (ct && !d.is_datacenter && !d.is_proxy && !d.is_vpn && !d.is_tor) {
     if (/isp/i.test(ct)) ev.push({ k: 'residential', txt: 'company.type=isp：运营方是宽带运营商', grade: 'C' });
     else if (/hosting/i.test(ct)) ev.push({ k: 'hosting', txt: 'company.type=' + ct, grade: 'C' });
+  }
+  /* ASN 类型：与 company.type 同一口径但不互相覆盖，免费额度下常见只回其中一个 */
+  const at = String(asn.type || '');
+  if (/isp/i.test(at) && !/isp/i.test(ct) && !d.is_datacenter && !d.is_proxy && !d.is_vpn && !d.is_tor) {
+    ev.push({ k: 'residential', txt: 'asn.type=isp（ipapi.is）', grade: 'B' });
   }
   const abuserRaw = asn.abuser_score != null ? String(asn.abuser_score) : null;
   const abuserNum = abuserRaw ? Number(String(abuserRaw).split(' ')[0]) : null;
@@ -634,14 +667,26 @@ module.exports = async function (req, res) {
   const q = (req.query && req.query.ip) || '';
   const xff = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim();
   const ip = String(q || xff).trim().replace(/^\[|\]$/, '');
+  const explicit = !!String(q || '').trim();          /* 显式 ?ip= 才允许被缓存 */
 
   res.setHeader('content-type', 'application/json; charset=utf-8');
-  res.setHeader('cache-control', 'no-store');
+  res.setHeader('cache-control', explicit
+    ? 'public, s-maxage=300, stale-while-revalidate=60'
+    : 'no-store');
   res.setHeader('access-control-allow-origin', '*');
 
   if (!ip || (!isIPv4(ip) && !isIPv6(ip)) || isPrivate(ip)) {
     res.statusCode = 200;
     return res.end(JSON.stringify({ ip: ip || null, ok: false, error: '请传入一个公网 IPv4 / IPv6 地址（?ip=）', apiVersion: V }));
+  }
+
+  if (explicit) {
+    const hit = cacheGet(ip);
+    if (hit) {
+      res.setHeader('x-ondvv-cache', 'HIT');
+      res.statusCode = 200;
+      return res.end(hit.body);
+    }
   }
 
   const out = {
@@ -828,6 +873,14 @@ module.exports = async function (req, res) {
   out.intel.sources = out.sources.filter(s => s.ok).map(s => ({ id: s.id, name: s.name, fields: Object.keys(s.fields || {}) }));
   out.elapsedMs = Date.now() - started;
 
+  const body = JSON.stringify(out);
+  /* 只留「查干净」的响应：后端整体成功且来源够（未 degraded）。
+     失败的查询缓存下来，5 分钟内每个人都会看到残缺结论。 */
+  if (explicit && out.ok && !out.degraded) {
+    cacheSet(ip, body);
+    res.setHeader('x-ondvv-cache', 'MISS');
+  }
+
   res.statusCode = 200;
-  return res.end(JSON.stringify(out));
+  return res.end(body);
 };

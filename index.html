@@ -7140,12 +7140,24 @@ var RP_BRANDS={
 
   /* ---------- Hero 文字 ---------- */
   function renderProfile(sig,t,r,cc){
+    var aiItems=AI_META.map(function(m){ return aiRule(sig,t,r,cc,m.key); });
+    var stItems=STREAM_META.map(function(m){ return streamRule(sig,t,r,cc,m.key,m.strict); });
+    var aiYes=aiItems.filter(function(v){return v.cls==="yes";}).length;
+    var aiNo=aiItems.filter(function(v){return v.cls==="no";}).length;
+    var stYes=stItems.filter(function(v){return v.cls==="yes";}).length;
+    var stNo=stItems.filter(function(v){return v.cls==="no";}).length;
+    var anyMediaOk=(aiYes>0||stYes>0);
+    var allMediaOk=(aiYes===AI_META.length&&stYes===STREAM_META.length);
     var head,tone,tw=typeWord(t),ri=resIdentity(t);
     if(t.kind==="none"){ head=L("证据不足，暂不下结论","Not enough evidence yet"); tone="info"; }
     else if(ri&&ri.key==="fake"){ head=tw+L(" · 需核实"," · needs verification"); tone="bad"; }
-    else if(r.level==="高"){ head=tw+L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming"); tone="bad"; }
-    else if(attrIsBad(t)){ head=tw+L(" · 不建议用于 AI 与流媒体"," · not recommended for AI or streaming"); tone="bad"; }
-    else if(r.level==="中"){ head=tw+L(" · 中风险，不建议用于 AI 与流媒体"," · medium risk — not for AI or streaming"); tone="warn"; }
+    else if(r.level==="高"){ head=tw+(anyMediaOk?L(" · 高风险，AI 与流媒体谨慎使用"," · high risk — use AI & streaming with caution"):L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming")); tone="bad"; }
+    else if(attrIsBad(t)){ head=tw+(anyMediaOk?L(" · 非住宅出口（部分平台可用）"," · non-residential (partial access)"):L(" · 不建议用于 AI 与流媒体"," · not recommended for AI or streaming")); tone="bad"; }
+    else if(r.level==="中"){
+      if(allMediaOk){ head=tw+L(" · 轻度风控提示（AI 与流媒体可用）"," · mild risk signal (AI & streaming OK)"); tone="ok"; }
+      else if(anyMediaOk){ head=tw+L(" · 中风险（部分平台可用）"," · medium risk (partial access)"); tone="warn"; }
+      else { head=tw+L(" · 中风险，不建议用于 AI 与流媒体"," · medium risk — not for AI or streaming"); tone="warn"; }
+    }
     else if(r.level==="低"){ head=tw+L(" · 低风险"," · low risk"); tone=ri?ri.tone:"ok"; }
     else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone=ri?ri.tone:"info"; }
     var vh=$id("v-head");
@@ -7155,12 +7167,6 @@ var RP_BRANDS={
       var trigTxt=r.trig.length?(L("触发 ","Triggers: ")+trigTextX(r,3)):(noteX(r.note));
       vs.textContent=L("属性 ","Type ")+tw+L(" · "," · ")+(cc?(L("地区 ","Region ")+countryName()+" ("+cc+")"):L("地区未知","region unknown"))+(trigTxt?(" · "+trigTxt):"");
     }
-    var aiItems=AI_META.map(function(m){ return aiRule(sig,t,r,cc,m.key); });
-    var stItems=STREAM_META.map(function(m){ return streamRule(sig,t,r,cc,m.key,m.strict); });
-    var aiYes=aiItems.filter(function(v){return v.cls==="yes";}).length;
-    var aiNo=aiItems.filter(function(v){return v.cls==="no";}).length;
-    var stYes=stItems.filter(function(v){return v.cls==="yes";}).length;
-    var stNo=stItems.filter(function(v){return v.cls==="no";}).length;
     var aiTone=aiYes>=5?"ok":(aiNo>=5?"bad":"warn");
     var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
     var vb=$id("v-badges");

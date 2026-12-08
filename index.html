@@ -2605,6 +2605,9 @@ body.results::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 #results #sec-avail .rp-app{width:32px;height:32px;border-radius:9px;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 8px 16px -10px rgba(0,0,0,.85)}
+/* 纯黑品牌块在深色面板上会糊成一片：给 Midjourney / Max 提一档底色 */
+#results #sec-avail .rp-cell[title^="Midjourney"] .rp-app{background:#4A4A4A!important}
+#results #sec-avail .rp-cell[title^="Max"] .rp-app{background:#333333!important}
 #results #sec-avail .rp-nm{color:#DDEFF0;font-size:11.2px;font-weight:700}
 #results #sec-avail .rp-st{color:#87A398;font-size:9.8px}
 #results #sec-avail .rp-st i{background:#4A5B54}

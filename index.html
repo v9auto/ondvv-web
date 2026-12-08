@@ -4467,7 +4467,7 @@ function resetState(ip, self){
    · 只缓存：后端 /api/ip 成功、未 degraded、且数据源取到率 ≥ 2/3 的快照；
    · 内存 + sessionStorage 各存一份，刷新页面仍在；
    · 按住 Shift 查询、或用 ?nocache=1 / window.ondvvRefresh() 时才跳过缓存。 */
-var RES_CACHE={TTL:5*60*1000,KEY:"ondvv_result_cache_v2",MAX:6,VER:2,mem:{}};
+var RES_CACHE={TTL:5*60*1000,KEY:"ondvv_result_cache_v3",MAX:6,VER:3,mem:{}};
 var CACHE_HIT=null;      /* 本次结果是否直接来自缓存：{t, age} */
 var CACHE_FORCE=false;   /* 本次查询跳过缓存 */
 function cacheNormIP(ip){ return String(ip||"").trim().toLowerCase().replace(/^\[|\]$/g,""); }
@@ -5379,10 +5379,16 @@ function scoreHome(sig,t){
   }
 
   var cap=capH(t);
-  /* 2026-12-09 严格客观 PTR 门槛：没有消费级家用 PTR（lightspeed / dsl / hsd1 / res / dyn …）
-     的地址再干净也不够「纯正家宽」，家宽分封顶 65，只能落在「原生宽带 · 偏商宽」；
-     移动网络（没有 PTR 是常态）例外。这样 45.30.66.96 这类 AT&T 混合段不会凭运气跳到 73 纯正家宽。 */
-  if(t.kind!=="mobile" && rc!=="consumer") cap=Math.min(cap,65);
+  /* 2026-12-09：中国及亚太/欧洲大量真家宽（如上海联通 / 电信 / 移动）默认不配 PTR，
+     不能仅凭「无 PTR」就一刀切压成偏商宽。改为：
+     - 0 商业信号、0 机房、0 代理、且 >=3 个住宅来源一致时，无 PTR 封顶 88（正常标「纯正家宽」，不给 100 皇冠）；
+     - 仅有单源/双源支持或存在商业库 enterprise/business 信号且无家用 PTR 时，才封顶 65（标「原生宽带 · 偏商宽」）。 */
+  var ct2=(S.ipr&&S.ipr.connection&&S.ipr.connection.type)?String(S.ipr.connection.type):"";
+  var noBiz=(bn===0 && !/business/i.test(String(pt||"")) && !/business/i.test(ct2) && !/^com$/i.test(String(ut||"")));
+  var strongResNoPtr=(t.kind==="residential" && rn>=3 && noBiz && hn===0 && pn===0 && !sig.vpn.length && !sig.tor.length && !sig.residentialProxy.length && nat.same!==false);
+  if(t.kind!=="mobile" && rc!=="consumer"){
+    cap=Math.min(cap, strongResNoPtr ? 88 : 65);
+  }
   if(t.kind==="residential" && rn===0 && edge.lift) cap=Math.min(cap,92);   /* 仅凭家用 PTR 推断的家宽，天花板 92，不给满分 */
   var final=Math.max(0,Math.min(100,Math.min(sc,cap)));
   var lv = final>=80?"家宽" : final>=60?"较像家宽" : final>=40?"中等" : final>=20?"偏低" : "不像家宽";

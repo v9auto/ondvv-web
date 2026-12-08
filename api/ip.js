@@ -7,7 +7,7 @@
    无密钥来源（默认启用）：proxycheck.io、ip-api、ipapi.is、ipwho.is、ip.sb、
         RDAP（RIR 注册库）、RIPEstat（BGP / ASN / RPKI）、PeeringDB、rDNS(DoH)
    需密钥来源（配置环境变量才启用，未配置自动跳过并在 notes 说明）：
-        IPinfo、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
+        IPinfo、ipregistry、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
    IPv4 / IPv6 均支持。
    ============================================================ */
 
@@ -481,6 +481,70 @@ async function s_ptr(ip) {
 }
 
 /* ---------------- 需密钥来源（未配置则跳过） ---------------- */
+/* ipregistry：带密钥时在服务端取（浏览器端 key=tryout 会被 429，服务端带 key 稳定，
+   且整份响应进 /api/ip 的 5 分钟缓存，重复查询不浪费额度）。
+   安全标记是它的强项：代理 / VPN / Tor / 住宅代理 / 中继 / 云厂商 / 滥用。
+   连接类型（isp / business / hosting / education）同一输出，前端 S.ipr 由这里回填。 */
+async function s_ipregistry(ip, key) {
+  const d = await getJSON('https://api.ipregistry.co/' + encodeURIComponent(ip) +
+    '?key=' + encodeURIComponent(key), 9000);
+  if (!d || d.error || d.message || d.code) {
+    throw new Error((d && (d.message || d.code || d.error)) || '查询失败');
+  }
+  const sec = d.security || {}, con = d.connection || {}, comp = d.company || {}, loc = d.location || {};
+  const ct = String(con.type || '');
+  const ev = [];
+  if (sec.is_proxy) ev.push({ k: 'proxy', txt: 'is_proxy=true，标记为代理（ipregistry）', grade: 'B' });
+  if (sec.is_vpn) ev.push({ k: 'vpn', txt: 'is_vpn=true，标记为 VPN（ipregistry）', grade: 'B' });
+  if (sec.is_tor || sec.is_tor_exit) ev.push({ k: 'tor', txt: '标记为 Tor 出口（ipregistry）', grade: 'B' });
+  if (sec.is_residential_proxy) ev.push({ k: 'residentialProxy', txt: 'is_residential_proxy=true，标记为住宅代理（ipregistry）', grade: 'B' });
+  if (sec.is_cloud_provider) ev.push({ k: 'hosting', txt: 'is_cloud_provider=true，属于云 / 托管（ipregistry）', grade: 'B' });
+  if (sec.is_relay) ev.push({ k: 'vpn', txt: 'is_relay=true，标记为匿名中继（ipregistry）', grade: 'B' });
+  if (sec.is_abuser || sec.is_attacker || sec.is_threat) {
+    ev.push({ k: 'proxy', txt: '情报标记：滥用 / 攻击 / 威胁（ipregistry）', grade: 'B' });
+  }
+  if (ct === 'hosting') ev.push({ k: 'hosting', txt: 'connection.type=hosting（ipregistry）', grade: 'B' });
+  else if (ct === 'isp') ev.push({ k: 'residential', txt: 'connection.type=isp（ipregistry，服务端带密钥）', grade: 'B' });
+  else if (ct === 'business' || ct === 'education' || ct === 'government') {
+    ev.push({ k: 'business', txt: 'connection.type=' + ct + '（ipregistry）', grade: 'B' });
+  }
+  const cobj = loc.country;
+  const cc = cobj && typeof cobj === 'object' ? (cobj.code || null) : null;
+  const cname = cobj && typeof cobj === 'object' ? (cobj.name || null) : (cobj || null);
+  const regn = loc.region && typeof loc.region === 'object' ? (loc.region.name || null) : (loc.region || null);
+  return {
+    id: 'ipregistry', name: 'ipregistry', group: 'type', keyless: false,
+    say: '连接类型 ' + (ct || '未知') + '；公司 ' + (comp.name || con.organization || '未知') +
+         (comp.type ? '（' + comp.type + '）' : '') +
+         '；代理 ' + (sec.is_proxy ? '是' : '否') + '；VPN ' + (sec.is_vpn ? '是' : '否') +
+         '；Tor ' + (sec.is_tor || sec.is_tor_exit ? '是' : '否') +
+         (sec.is_cloud_provider ? '；云厂商' : '') + (sec.is_abuser || sec.is_threat || sec.is_attacker ? '；滥用 / 威胁标记' : ''),
+    score: null,
+    fields: {
+      connection_type: ct || null, connection_organization: con.organization || null,
+      connection_asn: con.asn || null, connection_domain: con.domain || null,
+      company_name: comp.name || null, company_type: comp.type || null,
+      is_proxy: !!sec.is_proxy, is_vpn: !!sec.is_vpn, is_tor: !!sec.is_tor, is_tor_exit: !!sec.is_tor_exit,
+      is_residential_proxy: !!sec.is_residential_proxy, is_cloud_provider: !!sec.is_cloud_provider,
+      is_relay: !!sec.is_relay, is_abuser: !!sec.is_abuser, is_attacker: !!sec.is_attacker, is_threat: !!sec.is_threat,
+      country: cname, country_code: cc, region: regn, city: loc.city || null,
+      latitude: loc.latitude != null ? loc.latitude : null,
+      longitude: loc.longitude != null ? loc.longitude : null,
+      timezone: loc.time_zone || loc.timezone || null
+    },
+    ev,
+    vote: { v: !!(sec.is_proxy || sec.is_vpn || sec.is_tor || sec.is_tor_exit) },
+    facts: { ipregistryType: ct || null },
+    geo: {
+      country: cc, countryName: cname, region: regn, city: loc.city || null,
+      timezone: loc.time_zone || loc.timezone || null,
+      org: comp.name || con.organization || null,
+      asn: con.asn ? 'AS' + con.asn : null,
+      lat: loc.latitude != null ? loc.latitude : null,
+      lon: loc.longitude != null ? loc.longitude : null
+    }
+  };
+}
 async function s_ipinfo(ip, token) {
   const d = await getJSON('https://ipinfo.io/' + encodeURIComponent(ip) + '/json?token=' + encodeURIComponent(token), 9000);
   const priv = d.privacy || {};
@@ -739,6 +803,7 @@ module.exports = async function (req, res) {
   const opt = [];
   const tasks = [];
   if (process.env.IPINFO_TOKEN) tasks.push(['IPinfo', s_ipinfo(ip, process.env.IPINFO_TOKEN)]);
+  if (process.env.IPREGISTRY_KEY) tasks.push(['ipregistry', s_ipregistry(ip, process.env.IPREGISTRY_KEY)]);
   if (process.env.ABUSEIPDB_KEY) tasks.push(['AbuseIPDB', s_abuseipdb(ip, process.env.ABUSEIPDB_KEY)]);
   if (process.env.IPQS_KEY) tasks.push(['IPQualityScore', s_ipqs(ip, process.env.IPQS_KEY)]);
   if (process.env.IP2LOCATION_KEY) tasks.push(['IP2Location.io', s_ip2location(ip, process.env.IP2LOCATION_KEY)]);
@@ -748,7 +813,7 @@ module.exports = async function (req, res) {
     const got = await Promise.all(tasks.map(t => t[1].catch(e => ({ __err: t[0] + ': ' + e.message }))));
     got.forEach(g => opt.push(g));
   } else {
-    notes.push('未配置任何密钥来源（IPinfo / AbuseIPDB / IPQualityScore / IP2Location.io / Scamalytics / GreyNoise）。' +
+    notes.push('未配置任何密钥来源（IPinfo / ipregistry / AbuseIPDB / IPQualityScore / IP2Location.io / Scamalytics / GreyNoise）。' +
       '配置对应环境变量后会自动启用；未配置时这些项在页面上标为「未配置」，不会伪造数据。');
   }
 
@@ -842,6 +907,10 @@ module.exports = async function (req, res) {
     const aip = pickOpt('abuseipdb');
     if (aip && aip.fields && aip.fields.abuseConfidenceScore != null) {
       add('AbuseIPDB · 滥用置信度 ≥25', Number(aip.fields.abuseConfidenceScore) >= 25);
+    }
+    const ipr = pickOpt('ipregistry');
+    if (ipr && ipr.fields && typeof ipr.fields.is_abuser === 'boolean') {
+      add('ipregistry · 滥用 / 威胁标记', ipr.fields.is_abuser);
     }
     if (lists.length) {
       const hitNames = lists.filter(l => l.hit).map(l => l.name);

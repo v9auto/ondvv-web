@@ -4530,6 +4530,26 @@ function cacheRestore(e, ip, self){
 })();
 var CACHE_NOCACHE_ARG=/[?&]nocache=1/.test(location.search);
 
+/* 把 /api/ip 里「服务端 ipregistry（带密钥）」源的 fields 还原成浏览器直连时的原始结构，
+   这样 geoSourceList / collectSignals / 13 源回执 / 流向图都不用改就能直接用。 */
+function iprFromBackend(s){
+  var f=(s&&s.fields)||{};
+  var asn=f.connection_asn?String(f.connection_asn).replace(/^AS/i,""):null;
+  return {
+    _source:"api/ip",
+    security:{ is_proxy:!!f.is_proxy, is_vpn:!!f.is_vpn, is_tor:!!f.is_tor, is_tor_exit:!!f.is_tor_exit,
+               is_residential_proxy:!!f.is_residential_proxy, is_cloud_provider:!!f.is_cloud_provider,
+               is_relay:!!f.is_relay, is_abuser:!!f.is_abuser, is_attacker:!!f.is_attacker, is_threat:!!f.is_threat },
+    connection:{ type:f.connection_type||null, organization:f.connection_organization||null,
+                 asn:asn, domain:f.connection_domain||null },
+    company:{ name:f.company_name||null, type:f.company_type||null },
+    location:{ country:(f.country||f.country_code)?{ name:f.country||f.country_code, code:f.country_code||null }:null,
+               region:f.region?{ name:f.region }:null, city:f.city||null,
+               latitude:f.latitude!=null?f.latitude:null, longitude:f.longitude!=null?f.longitude:null,
+               time_zone:f.timezone||null }
+  };
+}
+
 /* ================= 拉取 ================= */
 function loadAll(ip, self){
   var bypass=!!(CACHE_FORCE || CACHE_NOCACHE_ARG);
@@ -4559,10 +4579,10 @@ function loadAll(ip, self){
     .then(function(d){S.rdap=d;}).catch(function(e){S.errs.rdap=e.message;}));
   jobs.push(timed("ripe", fetchJSON("https://stat.ripe.net/data/network-info/data.json?resource="+encodeURIComponent(ip),15000))
     .then(function(d){S.ripe=d&&d.data;}).catch(function(e){S.errs.ripe=e.message;}));
-  jobs.push(timed("ipr", fetchJSON("https://api.ipregistry.co/"+encodeURIComponent(ip)+"?key=tryout",15000))
-    .then(function(d){S.ipr=d;}).catch(function(e){S.errs.ipr=e.message;}));
   jobs.push(timed("ipsb", fetchJSON("https://api.ip.sb/geoip/"+encodeURIComponent(ip),15000))
     .then(function(d){S.ipsb=d;}).catch(function(e){S.errs.ipsb=e.message;}));
+  /* ipregistry 不再在首轮直接打浏览器 key=tryout（必被 429）：
+     先看 /api/ip 的服务端结果（带密钥），没有才回退到 tryout（在 second 阶段发） */
   jobs.push(timed("otx", fetchJSON("https://otx.alienvault.com/api/v1/indicators/"+(isIPv4(ip)?"IPv4":"IPv6")+"/"+encodeURIComponent(ip)+"/general",15000))
     .then(function(d){S.otx=d;}).catch(function(e){S.errs.otx=e.message;}));
   jobs.push(timed("sfs", fetchJSON("https://api.stopforumspam.org/api?ip="+encodeURIComponent(ip)+"&json",15000))
@@ -4572,6 +4592,20 @@ function loadAll(ip, self){
 
   return Promise.all(jobs).then(function(){
     var second=[];
+    /* ipregistry：服务端（带密钥，已随 /api/ip 一起缓存 5 分钟）优先；
+       后端没返回可用结果时才回退到浏览器 key=tryout。 */
+    if(!S.ipr){
+      var isrv=null;
+      (S.api && S.api.sources || []).forEach(function(x){ if(x && x.id==="ipregistry" && x.ok) isrv=x; });
+      if(isrv) S.ipr=iprFromBackend(isrv);
+    }
+    if(S.ipr){
+      SRC.ipr.state="ok"; SRC.ipr.ms=null; SRC.ipr.note="服务端"; renderSrc();
+    } else {
+      second.push(timed("ipr", fetchJSON("https://api.ipregistry.co/"+encodeURIComponent(ip)+"?key=tryout",15000))
+        .then(function(d){ S.ipr=d; })
+        .catch(function(e){ S.errs.ipr=e.message; }));
+    }
     var asn = (S.ripe && S.ripe.asns && S.ripe.asns[0]) ? String(S.ripe.asns[0]).replace(/^AS/i,"") : null;
     if(asn){
       second.push(timed("ripeas", fetchJSON("https://stat.ripe.net/data/as-overview/data.json?resource=AS"+asn,15000))
@@ -4747,8 +4781,10 @@ function collectSignals(){
     if(b.blacklist) sig.blacklist=b.blacklist;
   }
 
-  /* --- ipregistry：安全标记 + 连接类型（浏览器可直连） --- */
-  if(S.ipr){
+  /* --- ipregistry：安全标记 + 连接类型 ---
+     若 S.ipr 来自服务端 /api/ip（带密钥），它的证据 / 投票 / 黑名单已在后端算过一遍，
+     这里不再重复计入，避免同一来源被当成两票（浏览器 key=tryout 时才走这个块）。 */
+  if(S.ipr && S.ipr._source!=="api/ip"){
     var sec=S.ipr.security||{}, con=S.ipr.connection||{}, comp=S.ipr.company||{};
     if(sec.is_proxy) push("proxy","ipregistry","标记为代理（is_proxy）","C");
     if(sec.is_vpn) push("vpn","ipregistry","标记为 VPN（is_vpn）","C");

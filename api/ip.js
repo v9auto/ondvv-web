@@ -1,5 +1,10 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.0
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.1
+   v3.1 变更（详见同目录 CHANGES.md）：新增后端共识层 consensus ——
+   属性按独立来源家族计票（单源最高 suspected，杜绝单源翻案）、
+   地理逐字段投票（不再先到先得）、风险按 IP 级 / ASN 级 / 众包分组聚合、
+   黑名单列明查过与未查、置信度与分数分离、PTR（含无 PTR）作弱旁证；
+   并修复 IPv6 PTR 名生成 bug、ip-api 先试 https。旧字段形状全部不变。
    目标：只取可核实的字段，把「是哪一类网络」与「有没有风险」分开取证，
         并输出归一化证据（evidence/votes/facts/coverage），由前端算分。
    兼容：仍然输出 factors / sources(say) / blacklist / geo / basic，
@@ -11,8 +16,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.0 (+https://ondvv.com)';
-const V = '3.0';
+const UA = 'ondvv-ipcheck/3.1 (+https://ondvv.com)';
+const V = '3.1';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -69,12 +74,17 @@ function isPrivate(s) {
 }
 function ptrName(ip) {
   if (isIPv4(ip)) return ip.split('.').reverse().join('.') + '.in-addr.arpa';
+  /* IPv6 PTR：先把地址展开成完整的 8 组，再拼成 32 个 nibble 后「整体」逆序。
+     v3.0 的写法是先逆 hextet 序、再逆整个字符串，等于每组内部 nibble 逆序、
+     组间却没逆 —— 生成的是错名，查到的永远是别人的记录或空结果。
+     例：2001:db8::1 → 1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa */
   const parts = ip.split('::');
   const head = parts[0] ? parts[0].split(':') : [];
   const tail = parts[1] ? parts[1].split(':') : [];
   const fill = 8 - head.length - tail.length;
   const full = head.concat(Array(Math.max(0, fill)).fill('0'), tail);
-  return full.map(h => h.padStart(4, '0')).reverse().join('').split('').reverse().join('.') + '.ip6.arpa';
+  const nibbles = full.map(h => h.padStart(4, '0')).join('');
+  return nibbles.split('').reverse().join('.') + '.ip6.arpa';
 }
 
 /* ---------------- HTTP ---------------- */
@@ -133,7 +143,12 @@ async function s_proxycheck(ip, key) {
 /* ip-api 免费版：代理 / 机房 / 移动布尔标记 + ISP / ASN / 地理（非商业免费，45 次/分钟） */
 async function s_ipapi(ip) {
   const f = 'status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting,query';
-  const d = await getJSON('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=' + f, 7000);
+  /* 免费版官方只保证 http（https 是 Pro 功能）：先用短超时试 https，
+     拿到就走加密；被拒 / 超时立刻回退 http，不让一个源拖慢整轮。 */
+  let d = await getJSON('https://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=' + f, 4000).catch(() => null);
+  if (!d || d.status !== 'success') {
+    d = await getJSON('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=' + f, 7000);
+  }
   if (!d || d.status !== 'success') throw new Error(d && d.message ? d.message : '查询失败');
   const ev = [];
   if (d.proxy) ev.push({ k: 'proxy', txt: 'proxy=true，标记为代理', grade: 'C' });
@@ -473,7 +488,11 @@ async function s_ptr(ip) {
       const ans = (d && d.Answer) || [];
       const rec = ans.filter(a => a && (a.type === 12));
       if (rec.length) return { ptr: String(rec[0].data || '').replace(/\.$/, ''), err: null };
-      if (d && d.Status === 0) return { ptr: null, err: null };  /* 明确无 PTR */
+      /* Status 0（NOERROR 无答）与 Status 3（NXDOMAIN）都是解析器对
+         「这个名字没有 PTR」的确定答复，任一解析器给出即可确认无 PTR；
+         Status 2（SERVFAIL）/ 超时 / 网络错误则不算数，继续换下一个解析器，
+         两个都不行就抛错 —— 上层记 unknown，绝不能记成无 PTR。 */
+      if (d && (d.Status === 0 || d.Status === 3)) return { ptr: null, err: null, definitive: true };
       last = new Error('DoH Status ' + ((d && d.Status) || '?'));
     } catch (e) { last = e; }
   }
@@ -667,7 +686,9 @@ async function s_scamalytics(ip, key, user) {
     const dc = (sp && typeof sp === 'object' && sp.is_datacenter != null) ? sp.is_datacenter : null;
     const ext = src.is_blacklisted_external != null ? src.is_blacklisted_external : null;
     let err = null;
-    if (src.status === 'error' || src.status === 'fail' || inner === null && x.status === 'error') {
+    /* 原写法 inner === null && x.status === 'error' 靠 && 优先于 || 才成立，逻辑本身无误；
+       v3.1 只加显式括号防后人改动踩优先级，语义不变。 */
+    if (src.status === 'error' || src.status === 'fail' || (inner === null && x.status === 'error')) {
       err = src.error || src.message || ('接口返回状态 ' + src.status);
     }
     return { s, r, px, dc, ext, err };
@@ -726,6 +747,360 @@ function mapUsage(u) {
   if (/ses|search engine/.test(s)) return 'SES';
   if (/gov|mil|edu|org|com|business/.test(s)) return 'COM';
   return s.toUpperCase().slice(0, 6);
+}
+
+/* ============================================================
+   共识层（v3.1 新增）—— 把「多源分辨」从前端猜测变成后端可核查的结论
+   ------------------------------------------------------------
+   为什么需要这一层：
+   v3.0 只做取证（evidence / votes / riskScores 原样摊开），判定全压在前端，
+   于是出现两类老问题：
+   (1) 太紧：单个来源的一条标记就能翻案 —— 例如 ipregistry 一家的
+       is_residential_proxy 就能把一个 IP 定成「住宅代理 / 伪家宽」，
+       它一家数据过期或误标，结论就跟着错。
+   (2) 太松：地理是「先到先得」、黑名单「0 命中」被当成干净、ASN 级的
+       滥用分被当成这个 IP 的风险分 —— 证据明明互相矛盾，页面却只给一个值。
+   共识层的原则（与取证层分开，互不污染）：
+   - 按「来源家族」计票，不按来源个数：转售同一上游库的来源只算一票，
+     避免同一份数据被换个马甲重复计权（家族划分见 SOURCE_FAMILIES）。
+   - 属性判定分四级：confirmed（≥2 个独立家族同向且无人反对）/
+     suspected（只有 1 个家族，单源未证）/ contested（有家族互相矛盾）/
+     unknown（无任何属性证据）。单源永远到不了 confirmed。
+   - 风险分按作用域分开：IP 级 / ASN 级 / 众包，三组各自列明；
+     聚合只用 IP 级分的中位数并同时给出离散度（min/max/count），
+     ASN 级分只作背景，永远不能单独把一个 IP 判成高风险。
+   - 缺源只降「置信度」，不改「分数」：密钥源没配、免费源被限流时，
+     结论的可信程度下调，但不因为少查了几家就把 IP 判松或判紧。
+   - 黑名单给出 checked / notChecked 两张清单：「查了 N 家、0 命中」
+     和「根本没查」是两回事，0 命中永远不等于干净。
+   - PTR / rDNS 只作弱旁证（见 classifyPtr 与 consensus.ptr）：
+     无 PTR（解析器给出确定负答复 Status 0 / 3）是弱负面信号；
+     有 PTR 按主机名形态分偏住宅 / 偏机房 / 中性；查询失败（超时 /
+     SERVFAIL）记未知 —— 查不到 ≠ 没有。PTR 永远 decisive=false，
+     不进家族计票、不单独定性、不翻案，只在 attribute.signals 里露面。
+   本层只新增 out.consensus 一个字段，v3.0 的全部旧字段形状不变。
+   ============================================================ */
+
+/* 来源 → 家族。家族是「独立性」的单位：同一家族内的来源共享上游数据或
+   同一采集口径，合并计为一票。
+   - registry：一手登记类（RDAP / RIPEstat / PeeringDB）。数据都源自 RIR
+     登记与 BGP 宣告这同一事实层，PeeringDB 是运营方自报、同属登记口径，
+     三者合为一个家族 —— 它们一致只能说明「登记事实一致」，不能算三票情报。
+   - ipwho-ipsb：ipwho.is 与 ip.sb 都是免费地理聚合，业内普遍共用
+     MaxMind 系上游，城市级定位经常同对同错，合并为一个家族。
+   - ip-api / ipapi.is / proxycheck：三家各自维护数据库，互为独立家族。
+   - 商业情报（ipregistry / IPinfo / IPQS / IP2Location / Scamalytics）：
+     各家有独立的探测网络与建模，互为独立家族。
+   - 众包威胁（AbuseIPDB / StopForumSpam / AlienVault OTX / GreyNoise）：
+     口径都是众包举报 / 社区情报，只参与风险与黑名单，不参与属性家族计票
+     （GreyNoise 例外：malicious 是它自有传感网判定，仍只作风险证据）。 */
+const SOURCE_FAMILIES = {
+  rdap: 'registry', ripe: 'registry', ripeas: 'registry', rpki: 'registry', pdb: 'registry',
+  ipapi: 'ip-api', ipapis: 'ipapi.is', proxycheck: 'proxycheck',
+  who: 'ipwho-ipsb', ipsb: 'ipwho-ipsb',
+  ipregistry: 'ipregistry', ipinfo: 'ipinfo', ipqs: 'ipqs', ip2location: 'ip2location',
+  scamalytics: 'scamalytics',
+  abuseipdb: 'crowd-threat', sfs: 'crowd-threat', otx: 'crowd-threat', greynoise: 'crowd-threat',
+  ptr: 'registry'
+};
+/* evidence 里只带来源显示名，反查回 source id 再取家族 */
+const EVIDENCE_SRC_TO_ID = {
+  'proxycheck.io': 'proxycheck', 'ip-api': 'ipapi', 'ipapi.is': 'ipapis',
+  'ipwho.is': 'who', 'ip.sb': 'ipsb', 'RDAP 注册库': 'rdap',
+  'RIPEstat BGP': 'ripe', 'RIPEstat AS 概览': 'ripeas', 'RIPEstat RPKI': 'rpki',
+  'PeeringDB': 'pdb', 'StopForumSpam': 'sfs', 'AlienVault OTX': 'otx',
+  'ipregistry': 'ipregistry', 'IPinfo': 'ipinfo', 'AbuseIPDB': 'abuseipdb',
+  'IPQualityScore': 'ipqs', 'IP2Location.io / IP2Proxy': 'ip2location',
+  'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise'
+};
+function familyOf(id) { return SOURCE_FAMILIES[id] || ('src:' + (id || 'unknown')); }
+
+/* 属性证据 kind → 共识层的主张（claim）。info 不构成主张，只作背景。
+   proxy / vpn / tor 是「行为标记」，与 residentialProxy / hosting 一起
+   构成对「干净住宅」的反方；residential 是正方主张。 */
+const CLAIM_OF_KIND = {
+  residential: 'residential', residentialProxy: 'residential-proxy',
+  hosting: 'hosting', business: 'business', mobile: 'mobile',
+  proxy: 'proxy', vpn: 'vpn', tor: 'tor'
+};
+/* 主张间的互斥关系（无序对，任一方向出现都算对立） */
+const INCOMPATIBLE = [
+  ['residential', 'residential-proxy'], ['residential', 'hosting'],
+  ['residential', 'proxy'], ['residential', 'vpn'], ['residential', 'tor'],
+  ['residential', 'business'], ['residential-proxy', 'hosting'],
+  ['hosting', 'mobile'], ['hosting', 'business']
+];
+function incompatible(a, b) {
+  return INCOMPATIBLE.some(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
+}
+/* 同票数时的主张优先级：越具体、越能解释其它标记的排前面 */
+const CLAIM_PRIORITY = ['tor', 'residential-proxy', 'vpn', 'hosting', 'proxy', 'mobile', 'business', 'residential'];
+
+/* PTR 主机名形态分类（弱信号）：只看命名习惯，不采信它自报的归属。
+   - 机房 / 云形态：hosting / vps / server / cloud / colo 等词，或云厂商域名
+   - 住宅形态：dynamic / pool / dsl / cable / cpe 等动态池命名，
+     或主机名里带运营方名称（与 ASN 持有人 / ISP 名对得上）
+   - 其它一律中性：大量正常 PTR（如 dns.google）既不加分也不减分 */
+function classifyPtr(hostname, ctx) {
+  const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (!h) return { class: 'neutral', reason: '无 PTR 主机名' };
+  const hostingTokens = ['hosting', 'vps', 'cloud', 'colo', 'datacenter', 'data-center', 'dedicated', 'server', 'servers', 'amazonaws', 'googleusercontent', 'azure', 'digitalocean', 'linode', 'vultr', 'ovh', 'hetzner', 'leaseweb', 'choopa', 'quadranet', 'psychz', 'colocrossing', 'm247', 'hostwinds', 'racknerd'];
+  for (const t of hostingTokens) {
+    if (h.includes(t)) return { class: 'hosting-like', reason: 'PTR 含机房 / 云命名特征「' + t + '」，偏托管侧' };
+  }
+  const ops = (ctx && ctx.operators) || [];
+  const labels = h.split('.');
+  /* 运营方名命中要有接入网形态才算数：主机名至少 3 段，或首段带数字
+     （如 cust.comcast.net、68-34-x-x.hsd1.…）。像 dns.google 这种两段的
+     运营方自有服务域名只是「官方 PTR」，不构成住宅证据，保持中性。 */
+  const accessLike = labels.length >= 3 || /\d/.test(labels[0] || '');
+  if (accessLike) {
+    for (const op of ops) {
+      const words = String(op || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+      for (const w of words) {
+        if (h.includes(w)) return { class: 'residential-like', reason: 'PTR 含运营方名称「' + w + '」，与登记的 ASN 持有人 / ISP 对得上' };
+      }
+    }
+  }
+  const resTokens = ['dynamic', 'dyn-', '-dyn', 'pool', 'dsl', 'adsl', 'vdsl', 'cable', 'broadband', 'cpe', 'residential', 'dhcp', 'dialup', 'fios', 'home-'];
+  for (const t of resTokens) {
+    if (h.includes(t)) return { class: 'residential-like', reason: 'PTR 含动态地址池 / 接入网命名特征「' + t + '」，偏消费级线路' };
+  }
+  if (/\d{1,3}[-.]\d{1,3}[-.]\d{1,3}[-.]\d{1,3}/.test(h)) {
+    return { class: 'residential-like', reason: 'PTR 把 IP 地址嵌进主机名，常见于接入网动态池命名（机房段也有此式，仅弱参考）' };
+  }
+  return { class: 'neutral', reason: 'PTR 形态无明显住宅 / 机房特征，不作参考' };
+}
+
+/* 地理字段归一化：只为计票服务（大小写 / 空白 / ASN 写法统一），
+   展示值保留得票最高那一票的原文。 */
+function normGeoVal(field, v) {
+  if (v == null) return null;
+  let s = String(v).trim();
+  if (!s) return null;
+  if (field === 'country') return s.toUpperCase();
+  if (field === 'asn') return 'AS' + s.replace(/^AS/i, '').replace(/\s+/g, '');
+  return s.toLowerCase().replace(/\s+/g, ' ');
+}
+
+/* buildConsensus：纯函数，不发请求、不读环境，只吃取证层已经拿到的结果。
+   入参全部由主函数从现有变量组装，因此可以用合成数据做单元测试。
+   input = {
+     evidence,                 // out.evidence（{k, src, txt, grade}）
+     geoBySource,              // [{id, name, geo}] 成功来源的 geo 原样
+     riskEntries,              // [{source, score, scale, group, scope}]
+                               //   group: 'ip' | 'asn' | 'crowd'；scope 是给人看的作用域说明
+     blacklist,                // out.blacklist（可为 null）+ blacklistChecked/blacklistNotChecked
+     blacklistChecked, blacklistNotChecked,
+     coverage,                 // out.coverage {ok, total}
+     okSourceIds,              // 本次成功的 source id 列表
+     keyedExpected, keyedOk    // 密钥源应查 / 实查数（未配置时 keyedExpected=0）
+   } */
+function buildConsensus(input) {
+  const evidence = input.evidence || [];
+  const geoBySource = input.geoBySource || [];
+  const riskEntries = input.riskEntries || [];
+  const coverage = input.coverage || { ok: 0, total: 0 };
+  const okSourceIds = input.okSourceIds || [];
+
+  /* ---------- 1) 属性共识：按家族计票 ---------- */
+  /* claims: claim -> { families:Set, sources:[{source, family, txt}] } */
+  const claims = {};
+  evidence.forEach(e => {
+    const claim = CLAIM_OF_KIND[e.k];
+    if (!claim) return;
+    const id = EVIDENCE_SRC_TO_ID[e.src] || null;
+    /* 众包家族的属性类证据（如 AbuseIPDB 高置信度顺手打的 proxy 标记）
+       口径是举报而非网络测量，不进属性计票，只留在 evidence 里给人看 */
+    const fam = id ? familyOf(id) : 'unknown';
+    if (fam === 'crowd-threat') return;
+    if (!claims[claim]) claims[claim] = { families: new Set(), sources: [] };
+    claims[claim].families.add(fam);
+    claims[claim].sources.push({ source: e.src, family: fam, txt: e.txt });
+  });
+  const claimSummary = {};
+  Object.keys(claims).forEach(c => {
+    claimSummary[c] = {
+      families: Array.from(claims[c].families),
+      familyCount: claims[c].families.size,
+      sources: claims[c].sources
+    };
+  });
+  /* 选主导主张：家族票最多者；同票按具体度优先 */
+  let verdict = 'unknown', level = 'unknown', supporting = [], opposing = [];
+  const ranked = Object.keys(claims).sort((a, b) => {
+    const d = claims[b].families.size - claims[a].families.size;
+    if (d) return d;
+    return CLAIM_PRIORITY.indexOf(a) - CLAIM_PRIORITY.indexOf(b);
+  });
+  if (ranked.length) {
+    verdict = ranked[0];
+    const supFams = claims[verdict].families;
+    supporting = claims[verdict].sources;
+    /* 反方：与主导主张互斥、且有家族支持的主张，全部列明不藏 */
+    Object.keys(claims).forEach(c => {
+      if (c !== verdict && incompatible(c, verdict)) opposing = opposing.concat(claims[c].sources.map(s => Object.assign({ claim: c }, s)));
+    });
+    const oppFams = new Set(opposing.map(s => s.family));
+    if (supFams.size >= 2 && oppFams.size === 0) level = 'confirmed';
+    else if (supFams.size >= 1 && oppFams.size >= 1) level = 'contested';
+    else if (supFams.size === 1) level = 'suspected';
+    if (level === 'confirmed' && supFams.size >= 2 && oppFams.size >= 1) level = 'contested'; /* 防御：与上一行互斥，不会触发，仅表意 */
+  }
+  const attribute = {
+    verdict, level,
+    familiesSupporting: verdict === 'unknown' ? 0 : claims[verdict].families.size,
+    familiesOpposing: new Set(opposing.map(s => s.family)).size,
+    supporting, opposing,
+    claims: claimSummary,
+    note: level === 'suspected'
+      ? '只有 1 个独立家族支持该属性，未获第二家族证实 —— 单源结论，不得按已确认展示。'
+      : level === 'contested'
+        ? '不同家族给出了互斥的属性证据，双方都已列明 —— 应展示为有争议，不得只取一侧。'
+        : level === 'confirmed'
+          ? '≥2 个独立家族同向且无家族反对，属性结论成立。'
+          : '没有任何来源给出可计票的属性证据。'
+  };
+
+  /* ---------- 2) 地理共识：逐字段投票（家族加权优先，票数次之） ---------- */
+  const GEO_FIELDS = ['country', 'countryName', 'region', 'city', 'timezone', 'asn', 'org'];
+  const geo = {};
+  GEO_FIELDS.forEach(field => {
+    /* tally: normVal -> { value(展示原文), sources:[], families:Set } */
+    const tally = {};
+    geoBySource.forEach(gs => {
+      if (!gs.geo) return;
+      const raw = gs.geo[field];
+      const norm = normGeoVal(field, raw);
+      if (norm == null) return;
+      if (!tally[norm]) tally[norm] = { value: raw, sources: [], families: new Set() };
+      tally[norm].sources.push(gs.name);
+      tally[norm].families.add(familyOf(gs.id));
+    });
+    const vals = Object.keys(tally);
+    if (!vals.length) { geo[field] = { value: null, reporting: 0, agreement: null, disputed: false, votes: {} }; return; }
+    vals.sort((a, b) => {
+      const df = tally[b].families.size - tally[a].families.size;
+      if (df) return df;
+      return tally[b].sources.length - tally[a].sources.length;
+    });
+    const win = tally[vals[0]];
+    const reportingFams = new Set();
+    vals.forEach(v => tally[v].families.forEach(f => reportingFams.add(f)));
+    const votes = {};
+    vals.forEach(v => { votes[tally[v].value] = { count: tally[v].sources.length, families: Array.from(tally[v].families), sources: tally[v].sources }; });
+    geo[field] = {
+      value: win.value,
+      reporting: vals.reduce((n, v) => n + tally[v].sources.length, 0),
+      agreement: reportingFams.size ? Math.round((win.families.size / reportingFams.size) * 100) / 100 : null,
+      disputed: vals.length > 1,
+      votes
+    };
+  });
+  const geoOut = {
+    fields: geo,
+    note: '逐字段按家族加权投票：同一家族（如 ipwho.is 与 ip.sb 共用上游）只算一票权重；disputed=true 表示来源间存在分歧，value 只是多数方，不是事实本身。lat/lon 不参与投票（数值型，各家本就同源），仍取首个返回源。'
+  };
+
+  /* ---------- 3) 风险共识：按作用域分组，聚合只用 IP 级 ---------- */
+  const to100 = e => (e.scale && e.scale !== 100) ? Math.round(e.score * 100 / e.scale) : e.score;
+  const groups = { ip: [], asn: [], crowd: [] };
+  riskEntries.forEach(e => {
+    if (e.score == null || isNaN(Number(e.score))) return;
+    const item = { source: e.source, score: Number(e.score), scale: e.scale || 100, score100: to100(e), scope: e.scope || '' };
+    (groups[e.group] || groups.ip).push(item);
+  });
+  function aggOf(list) {
+    if (!list.length) return { median: null, min: null, max: null, count: 0, spread: null };
+    const s = list.map(x => x.score100).sort((a, b) => a - b);
+    const mid = s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2);
+    return { median: mid, min: s[0], max: s[s.length - 1], count: s.length, spread: s[s.length - 1] - s[0] };
+  }
+  const ipAgg = aggOf(groups.ip);
+  const crowdAgg = aggOf(groups.crowd);
+  /* 聚合口径：有 IP 级商业分时只用它；没有时退到众包中位数并明确标注 basis，
+     两种情况都不把 ASN 级分揉进来。band 只由聚合中位数决定，且当 IP 级样本
+     不足 2 个时 band 标 provisional（暂定），防止单分定生死。 */
+  const useIp = ipAgg.count > 0;
+  const agg = useIp ? ipAgg : crowdAgg;
+  const band = agg.median == null ? 'unknown'
+    : agg.median >= 60 ? 'high' : agg.median >= 25 ? 'medium' : 'low';
+  const risk = {
+    ipLevel: groups.ip, asnLevel: groups.asn, crowdsourced: groups.crowd,
+    aggregate: {
+      median: agg.median, min: agg.min, max: agg.max, count: agg.count, spread: agg.spread,
+      basis: useIp ? 'ip-commercial' : (crowdAgg.count ? 'crowdsourced-fallback' : 'none'),
+      band,
+      provisional: useIp ? ipAgg.count < 2 : true,
+      note: '聚合 = ' + (useIp ? 'IP 级商业风险分' : '众包风险分（无 IP 级商业分时的回退）') +
+        '的中位数，min/max/count 同时给出，离散度大时中位数不代表共识。ASN 级分（整段网络的滥用倾向）单独成组，只作背景：它再高也只能提示复核，不能单独把这个 IP 判为高风险。'
+    }
+  };
+
+  /* ---------- 4) 黑名单覆盖：查过 / 没查过，两张清单 ---------- */
+  const blChecked = input.blacklistChecked || [];
+  const blNotChecked = input.blacklistNotChecked || [];
+  const blacklist = {
+    hits: input.blacklist ? (input.blacklist.hits || 0) : 0,
+    hitNames: input.blacklist && input.blacklist.names && input.blacklist.hits ? input.blacklist.names : [],
+    checked: blChecked,
+    notChecked: blNotChecked,
+    note: blChecked.length
+      ? '本次实际查了 ' + blChecked.length + ' 家黑名单 / 滥用记录源' + (input.blacklist && input.blacklist.hits ? '，命中 ' + input.blacklist.hits + ' 家。' : '，0 命中。') +
+        '未查的源已在 notChecked 列明（含 Spamhaus 等 DNSBL —— 公共解析器会被其拒绝，本站不查）：0 命中只表示「查过的这几家没有」，不等于该 IP 不在任何黑名单里。'
+      : '本次没有任何黑名单源成功返回，黑名单维度无数据，不得据此给出干净结论。'
+  };
+
+  /* ---------- 5) 置信度：缺源降置信，不动分数 ---------- */
+  const famPresent = new Set(okSourceIds.map(id => familyOf(id)));
+  /* 期望家族：无密钥侧 6 个（registry / ip-api / ipapi.is / proxycheck /
+     ipwho-ipsb / crowd-threat）+ 已配置密钥源各自的家族 */
+  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'proxycheck', 'ipwho-ipsb', 'crowd-threat']);
+  okSourceIds.forEach(id => expectedFams.add(familyOf(id)));
+  (input.keyedSourceIds || []).forEach(id => expectedFams.add(familyOf(id)));
+  const srcRatio = coverage.total ? coverage.ok / coverage.total : 0;
+  const famRatio = expectedFams.size ? famPresent.size / expectedFams.size : 0;
+  const keyedRatio = input.keyedExpected ? Math.min(1, (input.keyedOk || 0) / input.keyedExpected) : 1;
+  /* 权重：来源成功率 0.5 + 家族多样性 0.3 + 密钥源到位 0.2。
+     未配置任何密钥源时 keyedRatio 记 1（不因用户没买服务而扣分），
+     但会单独在 notes 里提醒「商业情报缺位，属性确认上限受限」。 */
+  const confScore = Math.round((0.5 * srcRatio + 0.3 * famRatio + 0.2 * keyedRatio) * 100) / 100;
+  const confNotes = [];
+  if (!input.keyedExpected) confNotes.push('未配置任何密钥源：ipregistry / IPQS / Scamalytics 等商业情报缺位，住宅代理这类属性最多只能到 suspected / contested，难以 confirmed。');
+  else if ((input.keyedOk || 0) < input.keyedExpected) confNotes.push('部分密钥源未返回（' + (input.keyedOk || 0) + '/' + input.keyedExpected + '），置信度已下调，分数本身未动。');
+  if (srcRatio < 0.6) confNotes.push('成功来源不足六成（' + coverage.ok + '/' + coverage.total + '），免费源可能被限流，本次结论按低置信处理。');
+  const confidence = {
+    level: confScore >= 0.75 ? 'high' : confScore >= 0.5 ? 'medium' : 'low',
+    score: confScore,
+    sourcesOk: coverage.ok, sourcesTotal: coverage.total,
+    familiesPresent: Array.from(famPresent),
+    familiesExpected: Array.from(expectedFams),
+    keyedOk: input.keyedOk || 0, keyedExpected: input.keyedExpected || 0,
+    notes: confNotes,
+    note: '置信度只描述「这次查得有多全」，与 IP 本身干不干净无关：置信度低时应把结论读作暂定，而不是把分数调松或调紧。'
+  };
+
+  /* ---------- 6) PTR 信号：只作旁证，永不单独定性 ---------- */
+  const ptrIn = input.ptr || { status: 'unknown' };
+  const signals = [];
+  let ptrSection;
+  if (ptrIn.status === 'absent') {
+    signals.push({ type: 'no-ptr', direction: 'against-residential', weight: 'weak', decisive: false, txt: '无 PTR 记录（解析器确定负答复）：消费级 ISP 线路通常带 PTR，新配的代理 / 机房地址段常缺失。仅作弱负面旁证：不进家族计票、不改变 attribute.level。' });
+    ptrSection = { status: 'absent', hostname: null, classification: null, signal: 'weak-negative', decisive: false, note: ptrIn.reason || 'DoH 给出确定负答复，确认无 PTR' };
+  } else if (ptrIn.status === 'present') {
+    const dir = ptrIn.classification === 'residential-like' ? 'supports-residential'
+      : ptrIn.classification === 'hosting-like' ? 'supports-hosting' : 'neutral';
+    if (dir !== 'neutral') {
+      signals.push({ type: 'ptr-pattern', direction: dir, weight: 'weak', decisive: false, txt: 'PTR 形态旁证（' + (ptrIn.reason || ptrIn.classification) + '）：弱信号，不进家族计票、不改变 attribute.level。' });
+    }
+    ptrSection = { status: 'present', hostname: ptrIn.hostname || null, classification: ptrIn.classification || 'neutral', signal: dir, decisive: false, reason: ptrIn.reason || null };
+  } else {
+    ptrSection = { status: 'unknown', hostname: null, classification: null, signal: 'none', decisive: false, note: 'PTR 查询失败 / 超时，两个 DoH 解析器都没给出确定答复：记为未知。查不到 ≠ 没有，不产生 no-ptr 信号。' };
+  }
+  attribute.signals = signals;
+  if (signals.length) attribute.note += ' 另有 PTR 弱旁证 ' + signals.length + ' 条，见 attribute.signals（不改变定级）。';
+
+  return { version: '1.1', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection };
 }
 
 /* ---------------- 主函数 ---------------- */
@@ -945,6 +1320,63 @@ module.exports = async function (req, res) {
   out.intel.sources = out.sources.filter(s => s.ok).map(s => ({ id: s.id, name: s.name, fields: Object.keys(s.fields || {}) }));
   out.elapsedMs = Date.now() - started;
 
+  /* ---------- PTR 证据化（v3.1）：有 / 无 / 查不到，三态分开 ---------- */
+  let ptrInfo = { status: 'unknown', hostname: null, classification: null, reason: null };
+  if (ptr && !ptr.__err) {
+    if (ptr.ptr) {
+      const pc2 = classifyPtr(ptr.ptr, { operators: [out.geo.org, out.facts.asHolder, out.facts.rdapHolder] });
+      ptrInfo = { status: 'present', hostname: ptr.ptr, classification: pc2.class, reason: pc2.reason };
+      out.evidence.push({
+        k: pc2.class === 'hosting-like' ? 'ptrHosting' : pc2.class === 'residential-like' ? 'ptrResidential' : 'info',
+        src: 'rDNS (DoH)', grade: 'C',
+        txt: 'PTR ' + ptr.ptr + '：' + pc2.reason + '（弱信号，仅作旁证，不单独定性）'
+      });
+    } else {
+      ptrInfo = { status: 'absent', hostname: null, classification: null, reason: 'DoH 解析器给出确定负答复（Status 0 / 3），该地址无 PTR 记录' };
+      out.evidence.push({ k: 'noPtr', src: 'rDNS (DoH)', grade: 'C', txt: '无 PTR 记录（DoH 确认）：消费级 ISP 线路通常带 PTR，新配的代理 / 机房地址段常缺失 —— 弱负面信号，不单独定性' });
+    }
+  }
+  /* ptr.__err（两个解析器都失败 / 超时）时 ptrInfo 保持 unknown：查不到 ≠ 没有，不产生 noPtr 证据 */
+
+  /* ---------- 共识层（v3.1 新增 out.consensus；旧字段一律不变） ---------- */
+  const riskEntries = [];
+  if (pc && !pc.__err && pc.risk && pc.risk.score != null) {
+    riskEntries.push({ source: 'proxycheck.io', score: pc.risk.score, scale: 100, group: 'crowd', scope: 'IP 级 · 众包 + 自有情报' });
+  }
+  if (iis && !iis.__err) {
+    (iis.risks || []).forEach(r => riskEntries.push({ source: r.name, score: r.score, scale: 100, group: 'asn', scope: 'ASN 级 · 整段网络的滥用倾向，不是这个 IP 的分' }));
+  }
+  opt.forEach(o => {
+    if (!o || o.__err || !o.risk || o.risk.score == null) return;
+    if (o.id === 'ipqs') riskEntries.push({ source: o.name, score: o.risk.score, scale: 100, group: 'ip', scope: 'IP 级 · 商业情报' });
+    else if (o.id === 'scamalytics') riskEntries.push({ source: o.name, score: o.risk.score, scale: 100, group: 'ip', scope: 'IP 级 · 商业情报' });
+    else if (o.id === 'ip2location') riskEntries.push({ source: o.name, score: o.risk.score, scale: 99, group: 'ip', scope: 'IP 级 · 商业情报（原始 /99，聚合时换算 /100）' });
+    else if (o.id === 'abuseipdb') riskEntries.push({ source: o.name, score: o.risk.score, scale: 100, group: 'crowd', scope: 'IP 级 · 众包举报' });
+  });
+  const blChecked = out.blacklist && out.blacklist.lists ? out.blacklist.lists.map(l => l.name) : [];
+  const blCandidates = ['StopForumSpam', 'ipapi.is · is_abuser', 'Scamalytics · 外部黑名单', 'AbuseIPDB · 滥用置信度 ≥25', 'ipregistry · 滥用 / 威胁标记', 'Spamhaus 等 DNSBL（本站不查）'];
+  out.consensus = buildConsensus({
+    evidence: out.evidence,
+    geoBySource: all.filter(r => r && !r.__err && r.geo).map(r => ({ id: r.id, name: r.name, geo: r.geo })),
+    riskEntries,
+    blacklist: out.blacklist,
+    blacklistChecked: blChecked,
+    blacklistNotChecked: blCandidates.filter(n => !blChecked.includes(n)),
+    coverage: out.coverage,
+    okSourceIds: out.sources.filter(s => s.ok && s.id).map(s => s.id),
+    keyedExpected: tasks.length,
+    keyedOk: opt.filter(o => o && !o.__err).length,
+    keyedSourceIds: opt.filter(o => o && !o.__err).map(o => o.id),
+    ptr: ptrInfo
+  });
+  /* 地理改用共识投票值覆盖 v3.0 的「先到先得」（out.geo 字段形状不变，
+     分歧明细在 consensus.geo.fields 里逐项列明） */
+  Object.keys(out.consensus.geo.fields).forEach(k => {
+    const f = out.consensus.geo.fields[k];
+    if (f && f.value != null) out.geo[k] = f.value;
+  });
+  notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
+
   const body = JSON.stringify(out);
   /* 只留「查干净」的响应：后端整体成功且来源够（未 degraded）。
      失败的查询缓存下来，5 分钟内每个人都会看到残缺结论。 */
@@ -956,3 +1388,9 @@ module.exports = async function (req, res) {
   res.statusCode = 200;
   return res.end(body);
 };
+
+/* 测试钩子（本地 harness 用；handler 本身与导出签名不变） */
+module.exports.ptrName = ptrName;
+module.exports.classifyPtr = classifyPtr;
+module.exports.buildConsensus = buildConsensus;
+module.exports.SOURCE_FAMILIES = SOURCE_FAMILIES;

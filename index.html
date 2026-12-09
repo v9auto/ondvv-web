@@ -5247,21 +5247,69 @@ function isCleanNativeIsp(sig,nat){
   if(bits!==null && bits>=22) return false;
   return (bits!==null && bits<=19) || rpkiValid();
 }
-function homeTierKey(s,sig,nat){
+/* v3.5.6：家宽认定标签改按「证据形状」定，不再只看分数带（用户抓到的
+   错标：机房托管 IP 家宽分只有 15，旧映射按分数带给「伪家宽」——但机房
+   IP 从未冒充住宅，「伪」字不成立）。规则：
+   - 「伪家宽 / 疑似伪家宽」只在证据里真的存在「住宅宣称」时才可用
+     （任一来源标住宅、共识分歧且住宅是主张之一、或裁定为住宅代理）；
+   - 住宅宣称 + 强反证（裁定代理 / 住宅代理 / 机房多源确认）→ 伪家宽；
+     分歧未决 → 疑似伪家宽；
+   - 完全没有住宅宣称且裁定为机房 / 代理 / VPN / Tor → 非家宽；
+   - 企业裁定（无住宅宣称）→ 原生宽带 · 偏商宽；
+   - 其余（真家宽路径）维持原分数带映射，但有住宅宣称且无强反证时，
+     分数带不得单独判「伪」。无证据入参（旧调用）时行为与旧版一致。 */
+function homeShape(sig,t){
+  if(!t) return null;
+  var cons=null;
+  try{ var c=(typeof S!=="undefined" && S.api && S.api.consensus)?S.api.consensus:null;
+       if(c && c.attribute) cons=c.attribute; }catch(e){}
+  var verdict = cons? String(cons.verdict||"unknown")
+                    : (t.kind==="resproxy" ? "residential-proxy" : String(t.kind||"unknown"));
+  if(verdict==="heur"||verdict==="none") verdict="unknown";
+  var claims=(cons&&cons.claims)||null;
+  var resClaim = (t.nR||0)>0
+    || !!(sig && sig.residential && sig.residential.length)
+    || !!(claims && claims.residential && (claims.residential.familyCount||0)>0)
+    || verdict==="residential" || verdict==="residential-proxy";
+  var level = cons? String(cons.level||"unknown") : null;
+  var strong = verdict==="proxy" || (verdict==="hosting" && level==="confirmed");
+  var contested = (level==="contested") || (verdict==="hosting" && resClaim && !cons);
+  return {verdict:verdict, resClaim:resClaim, level:level, strong:strong, contested:contested};
+}
+function homeTierKey(s,sig,nat,t){
   if(s==null) return null;
-  if(s>=70) return "pure";
-  if(s>=45){
+  var shp = t? homeShape(sig,t) : null;
+  if(shp){
+    if(shp.verdict==="residential-proxy") return "fake";
+    if(!shp.resClaim){
+      if(shp.verdict==="hosting"||shp.verdict==="proxy"||shp.verdict==="vpn"||shp.verdict==="tor") return "nonhome";
+      if(shp.verdict==="business") return "biz";
+    } else {
+      if(shp.contested) return "sus";
+      if(shp.strong) return "fake";
+      if(shp.verdict==="hosting"||shp.verdict==="proxy"||shp.verdict==="vpn"||shp.verdict==="tor") return "sus";
+    }
+  }
+  var k;
+  if(s>=70) k="pure";
+  else if(s>=45){
     var sg=sig||((typeof collectSignals==="function")?collectSignals():null);
     var nt=nat||((typeof nativeScore==="function")?nativeScore():null);
-    return isCleanNativeIsp(sg,nt) ? "biz" : "sus";
+    k = isCleanNativeIsp(sg,nt) ? "biz" : "sus";
   }
-  return "fake";
+  else k="fake";
+  /* 有住宅宣称但无强反证时，分数再低也只到「疑似」——「伪」必须有反证；
+     毫无住宅宣称且裁定未明时同理不得判「伪」。 */
+  if(shp && k==="fake" && !shp.resClaim && shp.verdict==="unknown") k="nonhome";
+  if(shp && shp.resClaim && k==="fake") k="sus";
+  return k;
 }
 function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":((k==="sus"||k==="biz")?"#FFC53D":"#FF7A5C"); }
 function homeTierLabel(k){
   if(k==="biz") return {zh:"原生宽带 · 偏商宽", en:"Native ISP (Biz/Static)", ring:{zh:"原生偏商宽",en:"Native ISP (Biz)"}, tone:"warn", color:"#FFC53D"};
   if(k==="sus") return {zh:"疑似伪家宽", en:"Suspected Pseudo-Res", ring:{zh:"疑似伪家宽",en:"Suspected Pseudo-Res"}, tone:"warn", color:"#FFC53D"};
   if(k==="fake") return {zh:"伪家宽", en:"Pseudo-Residential", ring:{zh:"伪家宽",en:"Pseudo-Residential"}, tone:"bad", color:"#FF7A5C"};
+  if(k==="nonhome") return {zh:"非家宽", en:"Not Residential", ring:{zh:"非家宽",en:"Not Residential"}, tone:"bad", color:"#FF7A5C"};
   return {zh:"家宽住宅", en:"Residential ISP", ring:{zh:"纯正家宽",en:"Residential ISP"}, tone:"ok", color:"#34D399"};
 }
 /* 住宅标记 ≠ 真家宽：把属性结论和家宽认定分绑在一起（右侧评分环与左侧徽章同源） */
@@ -5271,7 +5319,7 @@ function resIdentity(t){
   if(s==null) return null;
   var sig=(typeof collectSignals==="function")?collectSignals():null;
   var nat=(typeof nativeScore==="function")?nativeScore():null;
-  var k=homeTierKey(s,sig,nat), lb=homeTierLabel(k);
+  var k=homeTierKey(s,sig,nat,t), lb=homeTierLabel(k);
   return {key:k, zh:lb.zh, en:lb.en, ring:lb.ring, tone:lb.tone, color:lb.color};
 }
 
@@ -7961,9 +8009,12 @@ var RP_BRANDS={
     });
     return Object.keys(set).length;
   }
-  function homeTierText(score){
-    var k=homeTierKey(score);
-    return k==="pure"?L("纯正家宽","Residential"):(k==="biz"?L("原生偏商宽","Native Biz"):(k==="sus"?L("疑似伪家宽","Pseudo-res"):L("伪家宽","Pseudo-residential")));
+  function homeTierText(score,sig,t){
+    /* v3.5.6：与 homeTierKey 同口径——标签按证据形状定（见 homeShape），
+       无住宅宣称的机房 / 代理 / VPN / Tor 裁定显示「非家宽」，不再按
+       分数带误标「伪家宽」。 */
+    var k=homeTierKey(score,sig,null,t);
+    return k==="pure"?L("纯正家宽","Residential"):(k==="biz"?L("原生偏商宽","Native Biz"):(k==="sus"?L("疑似伪家宽","Pseudo-res"):(k==="nonhome"?L("非家宽","Not residential"):L("伪家宽","Pseudo-residential"))));
   }
   function levelOf(v){ return v==null?null:(v>=75?"bad":(v>=25?"warn":"ok")); }
 
@@ -8356,11 +8407,11 @@ var RP_BRANDS={
     var hn=$id("bzHomeNum"); if(hn) hn.textContent=H.score;
     var isPerf=(H.score!=null && H.score>=100);
     var hcard=$id("hw-home"); if(hcard) hcard.setAttribute("data-perfect",isPerf?"1":"0");
-    var hk=homeTierKey(H.score);
+    var hk=homeTierKey(H.score,sig,null,t);
     var hp=$id("bzHomePill");
     if(hp){
       hp.className="hw-tag "+(hk==="pure"?"ok":((hk==="sus"||hk==="biz")?"warn":"bad"));
-      hp.textContent=esc(homeTierText(H.score));
+      hp.textContent=esc(homeTierText(H.score,sig,t));
     }
     var nat=nativeJudge(t);
     var nR=distinctSrc(sig.residential), nH=distinctSrc(sig.hosting);

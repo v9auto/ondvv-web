@@ -3086,6 +3086,18 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .hw-tag.info{background:#2547A8;color:#fff;border-color:rgba(37,71,168,.4)}
 #results .hw-tag.plain{background:#2E3236;color:#fff}
 #results .hw-tag.plain::before{background:#FF4F17}
+/* 小票卡头药丸（v3.5.1）：档位汇总文案较长，允许在卡内收窄换行并居中，
+   不再以 nowrap + flex:none 顶到卡片边缘（卡片内边距即为安全边距） */
+#results #bzMediaPill{flex:0 1 auto;max-width:58%;height:auto;min-height:28px;padding-top:4px;padding-bottom:4px;
+  white-space:normal;line-height:1.3;text-align:center;justify-content:center}
+
+/* 分歧着色（v3.5.2）：证据卡里与共识相左的「值 / 主张」统一用 .bz-dispute
+   标出——焦橙 #B45309，与卡角「存在分歧」药丸（.hw-tag.warn 填充）同一
+   语义色；作正文色对卡面白底对比度 5.02:1（≥4.5）。一致的值保持黑字
+   不动，标签列与判定词本身永不上色。标题字段（共识赢家本身）只加
+   .bz-dmark 点状下划线弱标记：赢家仍是当前答案，分歧在落选值上。 */
+#results .bz-dispute{color:#B45309;font-weight:700}
+#results .bz-dmark{text-decoration:underline dotted #B45309 1.6px;text-underline-offset:3px}
 
 /* ---------- 顶层三卡 ---------- */
 #results .hw-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.86fr);gap:14px;align-items:stretch}
@@ -8208,7 +8220,13 @@ var RP_BRANDS={
     keys.forEach(function(k){
       var x=cl[k]; if(!x||!x.familyCount) return;
       if(x.familyCount>max) max=x.familyCount;
-      (x.sources||[]).forEach(function(s){ if(srcs.indexOf(s)<0) srcs.push(s); });
+      (x.sources||[]).forEach(function(s){
+        /* sources 是 {source, family, txt} 对象数组：取展示名 —— 与风险
+           分组等证据 UI 同一字段 .source（旧后端若给字符串则原样用）。
+           直接收集对象再 join 会渲染成 [object Object]（v3.5.1 修复）。 */
+        var nm=(typeof s==="string")?s:(s&&(s.source||s.family));
+        if(nm&&srcs.indexOf(nm)<0) srcs.push(nm);
+      });
     });
     if(!max) return null;
     return { single:max<=1, families:max, sources:srcs };
@@ -8223,9 +8241,19 @@ var RP_BRANDS={
       if(es.length<2) return;
       var lb=CONS_GEO_LBL[k]||[k,k];
       out.push({ k:k, label:L(lb[0]+"分歧",lb[1]+" split"),
-        txt:es.slice(0,3).map(function(e){ return e.v+"（"+e.n+L(" 票"," votes")+"）"; }).join(" · ") });
+        txt:es.slice(0,3).map(function(e){ return e.v+"（"+e.n+L(" 票"," votes")+"）"; }).join(" · "),
+        /* v3.5.2：票型行 html 版——赢家保持黑字，落选值 + 票数套 .bz-dispute */
+        html:es.slice(0,3).map(function(e,i){
+          var s=esc(e.v)+"（"+e.n+L(" 票"," votes")+"）";
+          return i===0? s : '<span class="bz-dispute">'+s+'</span>';
+        }).join(" · ") });
     });
     return out;
+  }
+  /* 共识地理字段的赢家值（fields[k].value）；无共识返回 null */
+  function consGeoWinner(k){
+    var c=consOf(); if(!c||!c.geo||!c.geo.fields||!c.geo.fields[k]) return null;
+    var v=c.geo.fields[k].value; return (v==null||v==="")?null:String(v);
   }
   function consAnycast(){
     if(S.api&&S.api.facts&&S.api.facts.anycast) return true;
@@ -8341,8 +8369,13 @@ var RP_BRANDS={
     if(pb2){
       if(CP&&(CP.basis||CP.shrinkFactor!=null)){
         pb2.style.display="block";
+        /* v3.5.1：后端 basis 文案本身已含「不确定性压缩 ×f」时，前端不再
+           重复追加同义的「不确定性收缩 ×f」—— 收缩因子只陈述一次；
+           basis 未提及时才由前端补上这一句。 */
+        var shrinkInBasis=!!(CP.basis&&CP.shrinkFactor!=null
+          &&(CP.basis.indexOf("×"+CP.shrinkFactor)>=0||/不确定性(压缩|收缩)/.test(CP.basis)));
         pb2.textContent=L("共识口径","Consensus")+(CP.basis?(" · "+CP.basis):"")
-          +((CP.shrinkFactor!=null&&CP.shrinkFactor<1)?L(" · 不确定性收缩 ×"+CP.shrinkFactor," · uncertainty shrink ×"+CP.shrinkFactor):"");
+          +((CP.shrinkFactor!=null&&CP.shrinkFactor<1&&!shrinkInBasis)?L(" · 不确定性收缩 ×"+CP.shrinkFactor," · uncertainty shrink ×"+CP.shrinkFactor):"");
       } else pb2.style.display="none";
     }
 
@@ -8401,14 +8434,16 @@ var RP_BRANDS={
       var otxP=(S.otx&&S.otx.pulses!=null)?S.otx.pulses:null;
       var sfsHit=!!(S.sfs&&S.sfs.appears);
       var pcF=consProxyClaim();
-      var pcNote=(pcF&&pcF.single&&flagged)?L("（单源）"," (single source)"):"";
+      /* v3.5.2：「（单源）」标注改用全站统一的 .bz-dispute 分歧色，
+         不再靠行级 warn 类把整条值染成 #92400E——计数本身保持黑字 */
+      var pcNoteHtml=(pcF&&pcF.single&&flagged)?('<span class="bz-dispute">'+esc(L("（单源）"," (single source)"))+'</span>'):"";
       var covVal=cbR?L("已查 "+cbR.checked+" 个来源"+(cbR.notChecked.length?(" · 未查 "+cbR.notChecked.length+" 个"):""),
           cbR.checked+" checked"+(cbR.notChecked.length?(" · "+cbR.notChecked.length+" not checked"):""))
         :L("已查 "+((sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0)+" 个来源",
            ((sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0)+" checked");
       var riskRows=[
         [L("覆盖","Coverage"), esc(covVal), ""],
-        [L("代理 / VPN","Proxy / VPN"), esc(flagged?L(flagged+" 源标记",flagged+" source(s) flagged")+pcNote:L("未检测到","None detected")), flagged?"warn":""],
+        [L("代理 / VPN","Proxy / VPN"), esc(flagged?L(flagged+" 源标记",flagged+" source(s) flagged"):L("未检测到","None detected"))+pcNoteHtml, ""],
         [L("最高风险","Max risk"), esc(rmax.score==null?L("无数据","n/a"):rmax.score+"/100"), ""],
         ["OTX", esc(otxP==null?L("无数据","n/a"):L(otxP+" 条脉冲",otxP+" pulses")), ""],
         ["SFS", esc(sfsHit?L("有记录","listed"):L("0 次","0")), ""]
@@ -8641,10 +8676,35 @@ var RP_BRANDS={
     var gatesM=!!(items.ai.concat(items.st).some(function(x){return x.gateTier;})||consGates());
     if(pill){
       var tv=aiYes+stYes, tt=items.ai.length+items.st.length;
-      pill.className="hw-tag "+(all?"ok":((tv)?"warn":"bad"));
       if(gatesM){
-        pill.textContent=(all?L("全部低风险","All low risk"):L("低风险 "+tv+"/"+tt,"Low-risk "+tv+"/"+tt))+L(" · 数据库推断"," · inferred");
+        /* v3.5.1：药丸按门禁档位分布如实汇总，颜色跟随档位 ——
+           全员同档 → 「{档位词} n/n」+ 该档语义色（低=绿 / 中=琥珀 /
+           高=红 / 无法判断=中性）；混合 → 「低 a · 中 b · 高 c」中性深色。
+           旧写法用「低风险 tv/tt」当标题：tv=0 时红底配「低风险 0/15」，
+           颜色与文案语义打架（v3.5.1 修复）。 */
+        var gc={low:0,mid:0,high:0,unknown:0};
+        items.ai.concat(items.st).forEach(function(x){
+          var gt=x.gateTier||"unknown"; gc[gc[gt]==null?"unknown":gt]++;
+        });
+        var TIER_CLS={low:"ok",mid:"warn",high:"bad",unknown:"plain"}, dom=null;
+        ["low","mid","high","unknown"].forEach(function(k){ if(tt>0&&gc[k]===tt) dom=k; });
+        if(dom==="low"){
+          pill.className="hw-tag ok";
+          pill.textContent=L("全部低风险","All low risk")+L(" · 数据库推断"," · inferred");
+        } else if(dom){
+          pill.className="hw-tag "+TIER_CLS[dom];
+          pill.textContent=gateWord(dom)+" "+tt+"/"+tt+L(" · 数据库推断"," · inferred");
+        } else {
+          var seg=[];
+          if(gc.low) seg.push(L("低 "+gc.low,"Low "+gc.low));
+          if(gc.mid) seg.push(L("中 "+gc.mid,"Mid "+gc.mid));
+          if(gc.high) seg.push(L("高 "+gc.high,"High "+gc.high));
+          if(gc.unknown) seg.push(L("未知 "+gc.unknown,"N/A "+gc.unknown));
+          pill.className="hw-tag plain";
+          pill.textContent=seg.join(" · ")+L(" · 数据库推断"," · inferred");
+        }
       } else {
+        pill.className="hw-tag "+(all?"ok":((tv)?"warn":"bad"));
         pill.textContent=(all?L(tv+"/"+tt+" 全部可用",tv+"/"+tt+" all available")
           :L(tv+"/"+tt+" 部分可用",tv+"/"+tt+" partial"))+L(" · 数据库推断"," · inferred");
       }
@@ -8854,6 +8914,21 @@ var RP_BRANDS={
       }).join("");
     }
   }
+  /* 「·」分段不拆行：每段包 nowrap span，换行只发生在段与段之间（v3.5.1） */
+  function nwSeg(parts){
+    return parts.filter(function(p){ return p!=null&&p!==""; }).map(function(p){
+      return '<span style="white-space:nowrap">'+esc(p)+'</span>';
+    }).join(" · ");
+  }
+  /* nwSeg 的分歧版（v3.5.2）：段为 {t, d}——d 段（与共识相左的主张，
+     如「N 个家族反对」）在 nowrap 基础上再套 .bz-dispute，其余段黑字 */
+  function nwSegD(parts){
+    return parts.filter(function(p){ return p && p.t!=null && p.t!==""; }).map(function(p){
+      var inner=esc(p.t);
+      if(p.d) inner='<span class="bz-dispute">'+inner+'</span>';
+      return '<span style="white-space:nowrap">'+inner+'</span>';
+    }).join(" · ");
+  }
   function kv(rows){
     return '<div class="bz-kv">'+rows.filter(function(r){ return r && r[1]!=null && r[1]!==""; }).map(function(r){
       return '<div class="bz-kvrow"><span>'+esc(r[0])+'</span><b'+(r[2]?' class="mono"':'')+'>'+r[1]+'</b></div>';
@@ -8889,6 +8964,13 @@ var RP_BRANDS={
         var v=esc(f.txt);
         if(f.severity==="warning") v='<span style="color:#F2603C;font-weight:600">'+v+'</span>';
         else if(f.severity==="info") v='<span style="color:#8A9199">'+v+'</span>';
+        else if(f.severity==="notice"){
+          /* v3.5.2：中性旗标（登记国 ≠ 定位国）不再整条素颜——首句是
+             相左的两个值本身，套 .bz-dispute；其后解释文字保持黑字 */
+          var cut=f.txt.indexOf("。");
+          if(cut>=0) v='<span class="bz-dispute">'+esc(f.txt.slice(0,cut+1))+'</span>'+esc(f.txt.slice(cut+1));
+          else v='<span class="bz-dispute">'+v+'</span>';
+        }
         return [FLAG_LBL[f.type]||L("矛盾旗标","Fact flag"), v];
       }));
     }
@@ -8905,10 +8987,16 @@ var RP_BRANDS={
 
     var geoRows=[];
     var pg=primaryGeo();
+    var cGeoFields=(consOf()&&consOf().geo&&consOf().geo.fields)||null;
     if(pg.country){
       geoRows.push([L("主导源","Primary"),esc((pg.src||"—")+" · "+(pg.country||""))]);
       geoRows.push([L("国家 / 地区","Country"),esc((pg.country||"—")+" · "+(pg.cc||"—"))]);
-      geoRows.push([L("省 / 市","Region / city"),esc((pg.region||"—")+" / "+(pg.city||"—"))]);
+      /* v3.5.2：标题字段本身有分歧时，赢家值只加 .bz-dmark 点状下划线
+         弱标记（赢家仍是当前答案，不整值上色；分歧本体在落选值上） */
+      var regDisp=esc(pg.region||"—"), cityDisp=esc(pg.city||"—");
+      if(cGeoFields&&cGeoFields.region&&cGeoFields.region.disputed&&pg.region) regDisp='<span class="bz-dmark">'+regDisp+'</span>';
+      if(cGeoFields&&cGeoFields.city&&cGeoFields.city.disputed&&pg.city) cityDisp='<span class="bz-dmark">'+cityDisp+'</span>';
+      geoRows.push([L("省 / 市","Region / city"),regDisp+" / "+cityDisp]);
       geoRows.push([L("时区","Timezone"),esc(pg.tz? (pg.tz+" ● UTC"+(pg.tzOff!=null?pg.tzOff:"")) : "—")]);
       geoRows.push([L("ISP / 组织","ISP / org"),esc(pg.isp||pg.org||"—")]);
       geoRows.push([L("ASN","ASN"),esc(pg.asn?("AS"+pg.asn):"—"),1]);
@@ -8919,8 +9007,19 @@ var RP_BRANDS={
     var glist=geoSourceList()||[];
     if(glist.length){
       geoRows.push([L("多源核对","Cross-check"),esc(L(glist.length+" 个来源"," "+glist.length+" sources"))]);
+      /* v3.5.2：逐源行只给「与共识赢家相左的那一段值」上色——国家段、
+         城市段分别与共识赢家比对，一致段与 ASN 段保持黑字 */
+      var winCC=consGeoWinner("country"), winCity=consGeoWinner("city");
       glist.forEach(function(g){
-        geoRows.push([g.src,esc((g.cc||g.country||"—")+(g.city?(" · "+g.city):"")+(g.asn?(" · AS"+g.asn):""))]);
+        var ctry=(g.cc||g.country||"—");
+        var ctryDiff=!!(winCC&&g.cc&&String(g.cc).toUpperCase()!==winCC.toUpperCase());
+        var rowHtml=(ctryDiff?'<span class="bz-dispute">'+esc(ctry)+'</span>':esc(ctry));
+        if(g.city){
+          var cityDiff=!!(winCity&&String(g.city).trim().toLowerCase()!==winCity.trim().toLowerCase());
+          rowHtml+=" · "+(cityDiff?'<span class="bz-dispute">'+esc(g.city)+'</span>':esc(g.city));
+        }
+        if(g.asn) rowHtml+=" · AS"+g.asn;
+        geoRows.push([g.src,rowHtml]);
       });
     }
     var set={},srcs=[];
@@ -8928,7 +9027,7 @@ var RP_BRANDS={
     var vals=Object.keys(set);
     if(srcs.length) geoRows.push([L("一致性","Consistency"),esc((vals.length<=1?L("全部一致","all agree"):L("存在分歧 ","conflict "))+"("+vals.join(" / ")+")")]);
     var geoDisp=consGeoDisputes();
-    geoDisp.forEach(function(d){ geoRows.push([d.label,esc(d.txt)]); });
+    geoDisp.forEach(function(d){ geoRows.push([d.label,d.html||esc(d.txt)]); });
     if(consAnycast()) geoRows.push([L("网络类型","Network"),esc(L("Anycast 任播 — 地理为任播节点位置，仅供参考","Anycast — location is the anycast node, indicative only"))]);
     /* v3.2 L2：Globalping 延迟物理仲裁与地理投票并列展示，绝不替换投票值 */
     var arbE=consArbitration();
@@ -8963,7 +9062,13 @@ var RP_BRANDS={
         ? [L("名录命中","List hit"),esc(lhE.labels.join(" · "))]
         : [L("公开名录","Public lists"),esc(L("已查 "+lhE.checkedN+" 张公开名单，未命中","Checked "+lhE.checkedN+" public lists — no hit"))])
       : null,
-      caE?[L("判定依据","Evidence"),esc(caE.levelTxt)+" · "+esc(L(caE.sup+" 个来源家族支持"+(caE.opp?(" · "+caE.opp+" 个家族反对"):"")+(caE.level==="suspected"?" · 单源未证":""), caE.sup+" families for"+(caE.opp?(" · "+caE.opp+" against"):"")+(caE.level==="suspected"?" · single-source, unverified":"")))]
+      /* v3.5.2：判定依据行里「N 个家族反对」段套 .bz-dispute（bzJs 不逐条
+         渲染 opposing 明细条目，反对面就由这一段表达）；支持段与
+         「单源未证」标注保持原有处理、不上色 */
+      caE?[L("判定依据","Evidence"),nwSegD([{t:caE.levelTxt},
+            {t:L(caE.sup+" 个来源家族支持",caE.sup+" families for")},
+            caE.opp?{d:1,t:L(caE.opp+" 个家族反对",caE.opp+" against")}:null,
+            caE.level==="suspected"?{t:L("单源未证","single-source, unverified")}:null])]
          :[L("判定依据","Evidence"),esc(t.conf)+" · "+esc(L(t.sup.length+" 个来源支持",t.sup.length+" source(s)"))],
       [L("原生性","Native"),esc(nat.txt)],
       [L("住宅信号","Residential"),esc(sig.residential.length+" 条")],

@@ -8190,6 +8190,34 @@ var RP_BRANDS={
     return { hits:c.blacklist.hits, checked:(c.blacklist.checked||[]).length, notChecked:(c.blacklist.notChecked||[]) };
   }
   function consConfLow(){ var c=consOf(); return !!(c&&c.confidence&&c.confidence.level==="low"); }
+  /* ---- v3.2 五层新增字段（facts.flags / listHits / geo.arbitration）----
+     与 v3.1 助手同一纪律：只读 consensus、只做展示；字段缺失（旧 payload）
+     一律返回 null / []，渲染与 v3.1 线上版逐字一致。 */
+  function consFactsFlags(){
+    var c=consOf(); if(!c||!c.facts||!Array.isArray(c.facts.flags)) return [];
+    return c.facts.flags.filter(function(f){ return f&&f.txt; });
+  }
+  function consListHits(){
+    var c=consOf(); if(!c||!c.listHits) return null;
+    var h=c.listHits, labels=[];
+    if(h.tor) labels.push(L("Tor 官方名单","Tor official list"));
+    if(h.vpnProvider) labels.push(h.vpnProvider+L(" 官方中继名单"," official relays"));
+    if(h.vpnRange) labels.push(L("X4BNet VPN 段","X4BNet VPN ranges"));
+    if(h.datacenterRange) labels.push(L("X4BNet 机房段","X4BNet datacenter ranges"));
+    return { any:labels.length>0, tor:!!h.tor, labels:labels, checkedN:(h.checked||[]).length };
+  }
+  function consArbitration(){
+    var c=consOf(); if(!c||!c.geo||!c.geo.arbitration) return null;
+    var a=c.geo.arbitration;
+    var winnerMin=null;
+    if(a.winner){
+      (a.candidates||[]).forEach(function(x){ if(x&&x.city===a.winner&&x.localMin!=null) winnerMin=x.localMin; });
+      if(winnerMin==null) (a.evidence||[]).forEach(function(e){
+        if(e&&e.probeCity===a.winner&&e.minRttMs!=null) winnerMin=(winnerMin==null?e.minRttMs:Math.min(winnerMin,e.minRttMs));
+      });
+    }
+    return { winner:a.winner||null, reason:a.reason||null, anycast:!!a.anycastSuspected, winnerMin:winnerMin, note:a.note||"" };
+  }
 
   /* ================= 两个评分：圆盘 + 旋钮 + VU 指针表 ================= */
   function renderScores(sig,t,r){
@@ -8380,8 +8408,11 @@ var RP_BRANDS={
     var aiTone=aiYes>=5?"ok":(aiNo>=5?"bad":"warn");
     var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
     var vb=$id("v-badges");
+    var lhP=consListHits();
     if(vb) vb.innerHTML=
-      '<span class="bz-tag '+(caP?caP.tone:(ri?ri.tone:t.tone))+'">'+L("属性","Type")+' · '+esc(tw)+(caP?(' · '+esc(caP.levelTxt)):'')+'</span>'
+      '<span class="bz-tag '+(caP?caP.tone:(ri?ri.tone:t.tone))+'">'+L("属性","Type")+' · '+esc(tw)+(caP?(' · '+esc(caP.levelTxt)):'')
+      +((lhP&&lhP.tor&&caP&&caP.kind==="tor")?(' · '+L("Tor 官方名单","Tor official list")):'')+'</span>'
+      +((lhP&&lhP.any)?'<span class="bz-tag bad">'+L("名录命中","List hit")+' · '+esc(lhP.labels.join(" · "))+'</span>':'')
       +(consConfLow()?'<span class="bz-tag warn">'+L("数据不全 · 结论待补","Partial data — verdict provisional")+'</span>':'')
       +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'
       +(cc?'<span class="bz-tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
@@ -8662,6 +8693,19 @@ var RP_BRANDS={
       [L("权威注册局","Registry"),esc(rd.port43||rd.rir||"—")],
       [L("状态","Status"),esc((rd.status||[]).join(", ")||"—")]
     ]):kv([[L("结果","Result"),esc(L("查询失败：","failed: ")+(S.errs.rdap||"—"))]]);
+    /* v3.2 L1：consensus.facts.flags 逐条进「注册与路由」块（一手事实区）——
+       warning（rpki-invalid）醒目色，notice（登记国≠定位国）中性色 + 后端
+       原文说明，info 弱化。flags 只提示矛盾、不改判，缺失时不渲染任何行。 */
+    var ffE=consFactsFlags();
+    if(ffE.length){
+      var FLAG_LBL={"reg-geo-country-mismatch":L("登记国 ≠ 定位国","Registry country ≠ geo country"),"rpki-invalid":L("RPKI 校验异常","RPKI validation failed"),"rpki-notfound":L("RPKI 未登记","RPKI not found")};
+      regBlock+=kv(ffE.map(function(f){
+        var v=esc(f.txt);
+        if(f.severity==="warning") v='<span style="color:#F2603C;font-weight:600">'+v+'</span>';
+        else if(f.severity==="info") v='<span style="color:#8A9199">'+v+'</span>';
+        return [FLAG_LBL[f.type]||L("矛盾旗标","Fact flag"), v];
+      }));
+    }
 
     var bgpRows=[];
     if(S.ripe){ bgpRows.push([L("宣告前缀","Announced prefix"),esc(S.ripe.prefix||"—"),1]); bgpRows.push([L("宣告 ASN","Announced ASN"),esc((S.ripe.asns||[]).join(", ")||"—"),1]); }
@@ -8700,13 +8744,27 @@ var RP_BRANDS={
     var geoDisp=consGeoDisputes();
     geoDisp.forEach(function(d){ geoRows.push([d.label,esc(d.txt)]); });
     if(consAnycast()) geoRows.push([L("网络类型","Network"),esc(L("Anycast 任播 — 地理为任播节点位置，仅供参考","Anycast — location is the anycast node, indicative only"))]);
+    /* v3.2 L2：Globalping 延迟物理仲裁与地理投票并列展示，绝不替换投票值 */
+    var arbE=consArbitration();
+    if(arbE){
+      var ARB_REASON={"target-no-response":L("目标对探针 ping 无响应","no response to probe pings"),"measurement-timeout":L("测量超时","measurement timed out"),"no-local-probe":L("候选城市无本地探针","no local probe in candidate cities"),"local-rtt-too-high":L("候选城市本地延迟过高","local RTT too high in all candidates"),"margin-too-small":L("候选城市延迟差距不足","margin between candidates too small"),"anycast-suspected":L("疑似 Anycast","anycast suspected")};
+      if(arbE.anycast) geoRows.push([L("物理测量","Measured"),esc(L("疑似 Anycast，城市定位无意义","Suspected anycast — city-level location is meaningless"))]);
+      else if(arbE.winner) geoRows.push([L("物理测量","Measured"),esc(L("物理测量：","Measured: ")+arbE.winner+L("（本地探针 "," (local probe ")+(arbE.winnerMin!=null?(Math.round(arbE.winnerMin*100)/100):"—")+"ms）")]);
+      else geoRows.push([L("物理测量","Measured"),esc(L("物理仲裁未定案","Latency arbitration inconclusive")+(arbE.reason?(" · "+(ARB_REASON[arbE.reason]||arbE.reason)):""))]);
+    }
     if(S.pdb) geoRows.push(["PeeringDB",esc((S.pdb.name||"—")+" · "+(S.pdb.info_type||"—")+" · "+L("IPv4 前缀 ","prefixes ")+(S.pdb.info_prefixes4!=null?S.pdb.info_prefixes4:"—"))]);
 
     var nat=nativeJudge(t);
     var caE=consAttr(), pcE=consProxyClaim();
+    var lhE=consListHits();
     var proxyN=sig.proxy.length+sig.vpn.length+sig.tor.length+sig.residentialProxy.length;
     var typeRows=kv([
       [L("属性判定","Type"),esc(caE?caE.word:typeWord(t))],
+      /* v3.2 L3：名录命中紧贴属性结论；未命中只报已查名单数，绝不写成「不在任何黑名单」 */
+      lhE?(lhE.any
+        ? [L("名录命中","List hit"),esc(lhE.labels.join(" · "))]
+        : [L("公开名录","Public lists"),esc(L("已查 "+lhE.checkedN+" 张公开名单，未命中","Checked "+lhE.checkedN+" public lists — no hit"))])
+      : null,
       caE?[L("判定依据","Evidence"),esc(caE.levelTxt)+" · "+esc(L(caE.sup+" 个来源家族支持"+(caE.opp?(" · "+caE.opp+" 个家族反对"):"")+(caE.level==="suspected"?" · 单源未证":""), caE.sup+" families for"+(caE.opp?(" · "+caE.opp+" against"):"")+(caE.level==="suspected"?" · single-source, unverified":"")))]
          :[L("判定依据","Evidence"),esc(t.conf)+" · "+esc(L(t.sup.length+" 个来源支持",t.sup.length+" source(s)"))],
       [L("原生性","Native"),esc(nat.txt)],

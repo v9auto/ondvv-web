@@ -1,5 +1,11 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.3
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.3.1
+   v3.3.1 热修（详见 v33/DESIGN-V33.md 第五节）：VPN 厂商官方中继名单
+   命中（listHits.vpnProvider）升为与 Tor 名单同级的名单事实特例 ——
+   厂商自证单独确认 vpn，hosting 竞争证据进 opposing 列明。修 v3.3
+   线上回归：proxycheck 降级收回其 vpn 家族票后，Mullvad 中继
+   45.134.140.130 被计票判 hosting/confirmed（名录家族的 vpn 候选被
+   同家族的机房段候选静默吞掉）。X4BNet vpnRange 单独命中不适用特例。
    v3.3 变更（探针抽查，详见 v33/DESIGN-V33.md）：地理无家族级分歧时，
    除仲裁外再加一道轻量 Globalping 抽查（本地探针 + 两个远端观察点，
    一次测量、预算 ≤6 秒、仅显式 ?ip= 查询）：数据库一致也可能是集体
@@ -19,7 +25,9 @@
       consensus.geo.arbitration，不覆盖投票值。?deep=1 可放宽触发门槛。
    L3 公开名录对质：Tor 官方出口名单 / X4BNet 机房与 VPN 段 / Mullvad 官方
       中继名单 —— 命中是「在不在名单里」的事实，不是模型评分，作为独立
-      家族（lists）进共识；Tor 名单命中单独即可确认 tor。名单 1 小时缓存。
+      家族（lists）进共识；Tor 名单命中单独即可确认 tor，VPN 厂商官方
+      中继名单命中单独即可确认 vpn（v3.3.1 起，同为名单事实特例）。
+      名单 1 小时缓存。
       firehol 已评估并弃用：level1 混有 bogon 段与滥用源，语义不是属性证据。
    L4 实测探针模式：独立模块 v32/probe.js（不接进本 handler，部署另议）。
    L5 标尺回归：v32/tests/calibration-runner.js，28 个已知真相 IP 常态化回归。
@@ -39,8 +47,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.3 (+https://ondvv.com)';
-const V = '3.3';
+const UA = 'ondvv-ipcheck/3.3.1 (+https://ondvv.com)';
+const V = '3.3.1';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -405,7 +413,7 @@ async function s_sfs(ip) {
 async function s_otx(ip) {
   const kind = isIPv4(ip) ? 'IPv4' : 'IPv6';
   const d = await getJSON('https://otx.alienvault.com/api/v1/indicators/' + kind + '/' + encodeURIComponent(ip) + '/general', 8000,
-    { 'user-agent': 'Mozilla/5.0 (compatible; ondvv-ipcheck/3.3; +https://ondvv.com)' });
+    { 'user-agent': 'Mozilla/5.0 (compatible; ondvv-ipcheck/3.3.1; +https://ondvv.com)' });
   if (!d || typeof d !== 'object') throw new Error('返回为空');
   const cnt = d.pulse_info && d.pulse_info.count != null ? Number(d.pulse_info.count) : null;
   if (cnt === null || isNaN(cnt)) throw new Error('返回里没有 pulse_info.count');
@@ -1497,6 +1505,35 @@ function buildConsensus(input) {
     else if (supFams.size === 1) level = 'suspected';
     if (level === 'confirmed' && supFams.size >= 2 && oppFams.size >= 1) level = 'contested'; /* 防御：与上一行互斥，不会触发，仅表意 */
   }
+  /* L3 特例（v3.3.1）：VPN 厂商官方中继名单命中（listHits.vpnProvider，
+     如 Mullvad 自己公布的中继清单）与 Tor 名单同级 —— 是厂商对自家服务器
+     地址的自证（名单事实），不是任何一家的情报推断：单独确认 vpn，不受
+     家族计票规则约束。中继必然托管在机房里，hosting 是它的背景事实而非
+     竞争缺席：重建 opposing 时把 hosting 竞争主张一并列明（hosting 与 vpn
+     在 INCOMPATIBLE 里不算互斥，但属性之争里它就是对侧候选，不许静默
+     吞掉 —— v3.3 线上回归 45.134.140.130 的教训：名录家族内部同时支持
+     vpn（厂商名单 + VPN 段）与 hosting（机房段），计票只报了 hosting
+     一侧，vpn 候选连 opposing 都没进，Mullvad 中继被判 hosting/confirmed）。
+     X4BNet vpnRange 单独命中（无厂商命中）不适用本特例：社区段表是第三
+     方维护、不是厂商自证，仍走家族计票。本特例排在 Tor 特例之前：两名
+     单同中时 Tor 更具体，由 Tor 特例最终定案。 */
+  const vpnProvider = (listHits && listHits.hits && listHits.hits.vpnProvider) || null;
+  if (vpnProvider) {
+    if (verdict !== 'vpn') {
+      verdict = 'vpn';
+      supporting = claims['vpn'] ? claims['vpn'].sources : [];
+    }
+    /* 无论 vpn 是特例翻案还是计票胜出，都重建 opposing：与 vpn 互斥的
+       主张 + hosting 竞争主张全部列明 —— 名录家族内部冲突时，两侧候选
+       必须同时出现在 supporting / opposing 里 */
+    opposing = [];
+    Object.keys(claims).forEach(c => {
+      if (c !== 'vpn' && (incompatible(c, 'vpn') || c === 'hosting')) {
+        opposing = opposing.concat(claims[c].sources.map(s => Object.assign({ claim: c }, s)));
+      }
+    });
+    level = 'confirmed';
+  }
   /* L3 特例（v3.2）：Tor 官方名单命中是 Tor Project 自己公布的出口清单，
      属于名单事实而非任何一家的情报推断 —— 单独即可确认 tor，不受
      「单源最高 suspected」的家族计票规则约束（该规则约束的是推断）。 */
@@ -1524,6 +1561,10 @@ function buildConsensus(input) {
           ? '≥2 个独立家族同向且无家族反对，属性结论成立。'
           : '没有任何来源给出可计票的属性证据。'
   };
+  if (vpnProvider) {
+    attribute.note = vpnProvider + ' 官方中继名单命中：该 IP 是 ' + vpnProvider + ' 官方公布的中继服务器地址（厂商自证，名单事实），单独确认 vpn，不适用单源定级规则。' +
+      (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出机房 / 托管等竞争证据，已在 opposing 列明 —— 中继必然托管在机房，hosting 是背景事实，不改变 vpn 定性。' : '');
+  }
   if (torListHit) {
     attribute.note = 'Tor 官方出口名单命中：该 IP 是 Tor Project 公布的当前出口节点（名单事实），单独确认 tor，不适用单源定级规则。' +
       (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出互斥属性证据，已在 opposing 列明。' : '');

@@ -1,5 +1,16 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.3.1
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.5
+   v3.5 变更（平台门禁，详见 v35/DESIGN-V35-BACKEND.md）：consensus 新增
+   第 10 节 gates —— 纯增量字段，只读共识层已算好的 attribute / purity /
+   risk.aggregate / blacklist / listHits / geo.country / confidence，
+   按「属性基底 → 风险 / 纯净度 / 黑名单 / 名录下限 → 地区名单（核对
+   2026-12-05，与前端 REGION 表逐字镜像）→ 争议 / 低置信 / 国家分歧
+   上限」合成 15 个平台（7 AI + 8 流媒体）的风控风险推断（low / mid /
+   high / unknown），每条结论带可核查的中文理由（注明输入值）。门禁是
+   先验推断、不是可用性承诺：没有任何实时流量测量输入，实测模式
+   （/api/probe）的结果在前端优先于本门禁展示。attribute / purity 与
+   其余全部字段逐字节不变（tests/byte-identical.js 回归证明）；
+   consensus.version 维持 '1.3'（沿 purity 先例，纯增量不升版）。
    v3.3.1 热修（详见 v33/DESIGN-V33.md 第五节）：VPN 厂商官方中继名单
    命中（listHits.vpnProvider）升为与 Tor 名单同级的名单事实特例 ——
    厂商自证单独确认 vpn，hosting 竞争证据进 opposing 列明。修 v3.3
@@ -47,8 +58,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.4 (+https://ondvv.com)';
-const V = '3.4';
+const UA = 'ondvv-ipcheck/3.5 (+https://ondvv.com)';
+const V = '3.5';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -1879,6 +1890,192 @@ function buildConsensus(input) {
     };
   }
 
+  /* ---------- 10) 平台门禁 gates（v3.5 新增，纯增量） ----------
+     只读上面已算好的共识结论（verdict / level / risk / blacklist /
+     blChecked / confidence / listSection / purity / geo.country），
+     不回头改任何一节的输出：attribute / purity 等既有字段逐字节不变。
+     门禁是「风控风险推断」不是「可用性承诺」：输入里没有任何实时
+     流量测量，平台真实可用性以实测模式（/api/probe）为准，前端在
+     两者冲突时优先展示实测结果，本节只给先验。
+     合成顺序：属性基底 → 下限（风险聚合 / 纯净度 / 黑名单 / 名录
+     冲突，只升不降）→ 地区名单（不在名单内直接 high）→ 上限
+     （属性 contested / 置信度 low / 共识国家 disputed 时 low 升
+     mid，不给低风险）。理由按 地区 → 属性 → 名录 → 风险/纯净度 →
+     黑名单 → 上限 的顺序排列，每条都写明依据的输入值，上限约 5 条。 */
+  let gates;
+  {
+    /* 地区名单：与前端 v35/index.html 的 REGION 表逐字镜像（官方支持
+       国家名单，核对日期 2026-12-05）。mode 'excl' = 除 excl 外可用；
+       mode 'only' = 仅 allow 内可用（max / hulu）。改名单必须前后端同步改。 */
+    const GATE_REGION = {
+      openai:     { mode: 'excl', excl: ['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU', 'VE'] },
+      anthropic:  { mode: 'excl', excl: ['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU'] },
+      google:     { mode: 'excl', excl: ['CN', 'IR', 'KP', 'SY', 'CU'] },
+      perplexity: { mode: 'excl', excl: ['CN', 'IR', 'KP', 'SY', 'CU', 'RU'] },
+      copilot:    { mode: 'excl', excl: ['CN', 'IR', 'KP', 'SY', 'CU'] },
+      grok:       { mode: 'excl', excl: ['CN', 'IR', 'KP', 'SY', 'CU', 'RU'] },
+      midjourney: { mode: 'excl', excl: ['CN', 'IR', 'AE', 'OM', 'EG', 'RU'] },
+      netflix:    { mode: 'excl', excl: ['CN', 'KP', 'RU', 'SY'] },
+      disneyplus: { mode: 'excl', excl: ['CN', 'KP', 'SY'] },
+      ytp:        { mode: 'excl', excl: ['CN', 'KP', 'SY', 'IR', 'CU', 'RU'] },
+      max:        { mode: 'only', allow: ['US', 'AS', 'GU', 'MP', 'PR', 'VI', 'AR', 'BZ', 'BO', 'BR', 'CL', 'CO', 'CR', 'EC', 'SV', 'GT', 'GY', 'HN', 'MX', 'NI', 'PA', 'PY', 'PE', 'SR', 'UY', 'VE', 'AI', 'AG', 'AW', 'BS', 'BB', 'VG', 'KY', 'CW', 'DM', 'DO', 'GD', 'HT', 'JM', 'MS', 'KN', 'LC', 'VC', 'TT', 'TC', 'HK', 'ID', 'MY', 'PH', 'SG', 'TW', 'TH', 'AU', 'NZ', 'VN', 'BD', 'BT', 'BN', 'KH', 'FJ', 'KI', 'LA', 'MO', 'MV', 'MH', 'FM', 'MN', 'MM', 'NR', 'NP', 'PK', 'PW', 'PG', 'WS', 'SB', 'LK', 'TL', 'TO', 'TV', 'VU', 'CK', 'TK', 'AL', 'AD', 'AM', 'AT', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'GE', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'KZ', 'KG', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD', 'ME', 'NL', 'MK', 'NO', 'PL', 'PT', 'RO', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'TJ', 'TR', 'UA', 'GB', 'IL'] },
+      primevideo: { mode: 'excl', excl: ['CN', 'KP', 'SY', 'IR', 'CU'] },
+      hulu:       { mode: 'only', allow: ['US', 'PR', 'VI', 'GU', 'AS', 'MP'] },
+      spotify:    { mode: 'excl', excl: ['CN', 'KP', 'SY', 'IR', 'RU'] },
+      tiktok:     { mode: 'excl', excl: ['CN', 'HK', 'IN', 'IR', 'KP', 'AF'] }
+    };
+    const GATE_REGION_ASOF = '2026-12-05';
+    function gateRegionOk(key, cc) {
+      const g = GATE_REGION[key];
+      if (!g || !cc) return null;
+      const c = String(cc).toUpperCase();
+      if (g.mode === 'only') return g.allow.indexOf(c) > -1;
+      return g.excl.indexOf(c) === -1;
+    }
+    /* 平台清单：key / name / group / class 必须与前端 AI_META / STREAM_META 的 key 完全一致 */
+    const GATE_PLATFORMS = [
+      { key: 'openai',     name: 'ChatGPT',        group: 'ai',        cls: 'ai-strict' },
+      { key: 'anthropic',  name: 'Claude',         group: 'ai',        cls: 'ai-strict' },
+      { key: 'google',     name: 'Gemini',         group: 'ai',        cls: 'ai-loose' },
+      { key: 'perplexity', name: 'Perplexity',     group: 'ai',        cls: 'ai-loose' },
+      { key: 'copilot',    name: 'Copilot',        group: 'ai',        cls: 'ai-loose' },
+      { key: 'grok',       name: 'Grok',           group: 'ai',        cls: 'ai-mid' },
+      { key: 'midjourney', name: 'Midjourney',     group: 'ai',        cls: 'ai-mid' },
+      { key: 'netflix',    name: 'Netflix',        group: 'streaming', cls: 'stream-strict' },
+      { key: 'ytp',        name: 'YouTube Premium', group: 'streaming', cls: 'stream-wide' },
+      { key: 'disneyplus', name: 'Disney+',        group: 'streaming', cls: 'stream-strict' },
+      { key: 'max',        name: 'Max',            group: 'streaming', cls: 'stream-strict' },
+      { key: 'primevideo', name: 'Prime Video',    group: 'streaming', cls: 'stream-wide' },
+      { key: 'hulu',       name: 'Hulu',           group: 'streaming', cls: 'stream-strict' },
+      { key: 'spotify',    name: 'Spotify',        group: 'streaming', cls: 'stream-wide' },
+      { key: 'tiktok',     name: 'TikTok',         group: 'streaming', cls: 'stream-strict' }
+    ];
+    const TIER_RANK = { low: 0, mid: 1, high: 2 };
+    const RANK_TIER = ['low', 'mid', 'high'];
+    const VERDICT_LABEL = {
+      residential: '住宅', mobile: '移动网络', hosting: '机房', business: '企业',
+      proxy: '代理', vpn: 'VPN 出口', tor: 'Tor 出口', 'residential-proxy': '住宅代理', unknown: '未知'
+    };
+    const ccRaw = geo && geo.country && geo.country.value != null ? String(geo.country.value).trim() : '';
+    const cc = ccRaw ? ccRaw.toUpperCase() : null;
+    const countryDisputed = !!(geo && geo.country && geo.country.disputed);
+    const aggG = (risk && risk.aggregate) || {};
+    const lhG = listSection || { tor: false, vpnProvider: null, vpnRange: false, datacenterRange: false };
+    const blHits = blacklist && blacklist.hits ? blacklist.hits : 0;
+
+    function gateFor(p) {
+      const rok = gateRegionOk(p.key, cc);
+      const reg = GATE_REGION[p.key];
+      /* 地区理由（排第一位） */
+      let regionReason = null;
+      if (rok === false) {
+        regionReason = reg.mode === 'only'
+          ? '地区 ' + cc + ' 不在该平台官方可用名单内（名单核对 ' + GATE_REGION_ASOF + '）'
+          : '地区 ' + cc + ' 在该平台官方不支持名单内（名单核对 ' + GATE_REGION_ASOF + '）';
+      } else if (rok === true) {
+        regionReason = reg.mode === 'only'
+          ? '地区 ' + cc + ' 在官方可用名单内（' + GATE_REGION_ASOF + '）'
+          : '地区 ' + cc + ' 不在已知不支持名单内（' + GATE_REGION_ASOF + '）';
+      } else {
+        regionReason = '未取到共识国家代码，地区支持未核对';
+      }
+
+      /* verdict=unknown 特例：证据不足不下判断；只有地区明确不支持
+         时才由地区规则单独定 high（地区理由排第一）。 */
+      if (verdict === 'unknown') {
+        if (rok === false) {
+          return { name: p.name, group: p.group, tier: 'high', reasons: [regionReason, '属性证据不足，无法判断该平台的风控风险'] };
+        }
+        const rs = ['属性证据不足，无法判断该平台的风控风险'];
+        if (rok === null) rs.push(regionReason);
+        return { name: p.name, group: p.group, tier: 'unknown', reasons: rs };
+      }
+
+      /* 1) 属性基底 */
+      let tier = null;
+      let attrReason = '属性共识：' + (VERDICT_LABEL[verdict] || verdict) + '（' + level + '）';
+      if (verdict === 'tor' || verdict === 'residential-proxy' || verdict === 'proxy' || verdict === 'vpn') {
+        tier = 'high';
+      } else if (verdict === 'hosting') {
+        if (p.cls === 'stream-strict') { tier = 'high'; attrReason += '——流媒体对机房出口普遍敏感'; }
+        else tier = 'mid';
+      } else if (verdict === 'business') {
+        tier = p.cls === 'ai-loose' ? 'low' : 'mid';
+      } else if (verdict === 'residential' || verdict === 'mobile') {
+        tier = 'low';
+      } else {
+        tier = 'mid'; /* 未列明 verdict 的防御性回退：不给低、也不夸大为高 */
+        attrReason = '属性共识：' + verdict + '（' + level + '），无现成基底规则，按中风险暂定';
+      }
+
+      /* 2) 下限（只升不降）；理由分桶，稍后按规定顺序拼接 */
+      const listReasons = [], riskReasons = [], blReasons = [];
+      const raiseTo = (floor, bucket, reason) => {
+        if (tier != null && TIER_RANK[floor] > TIER_RANK[tier]) { tier = floor; bucket.push(reason); }
+      };
+      /* 名录事实理由：Tor / 厂商中继命中已反映在 verdict 里，这里只陈述事实 */
+      if (lhG.tor) listReasons.push('命中 Tor 官方出口名单');
+      if (lhG.vpnProvider) listReasons.push('命中 ' + lhG.vpnProvider + ' 官方中继名单');
+      if (lhG.datacenterRange && (verdict === 'residential' || verdict === 'mobile')) {
+        raiseTo('mid', listReasons, '命中机房段名录，与住宅判定冲突');
+      }
+      if (lhG.vpnRange && !lhG.vpnProvider && (verdict === 'residential' || verdict === 'mobile')) {
+        raiseTo('mid', listReasons, '命中 VPN 段名录，与住宅判定冲突');
+      }
+      /* 风险聚合 / 纯净度下限 */
+      if (aggG.band === 'high') {
+        if (purity && purity.score != null && purity.score < 50) {
+          raiseTo('high', riskReasons, 'IP 级风险聚合为高（中位数 ' + aggG.median + '），且共识纯净度仅 ' + purity.score + '（<50）');
+        } else {
+          raiseTo('mid', riskReasons, 'IP 级风险聚合为高（中位数 ' + aggG.median + '）');
+        }
+      }
+      if (purity && purity.band === 'risky') {
+        raiseTo('mid', riskReasons, '共识纯净度仅 ' + purity.score + '（risky）');
+      } else if (purity && purity.band === 'severe') {
+        raiseTo('high', riskReasons, '共识纯净度仅 ' + purity.score + '（severe）');
+      }
+      /* 黑名单下限：一家未查（blChecked 为空）时 hits 无数据，不作依据 */
+      if (blChecked.length > 0) {
+        if (blHits >= 2) raiseTo('high', blReasons, '命中黑名单 ' + blHits + ' 家');
+        else if (blHits === 1) {
+          if (p.cls === 'stream-strict') raiseTo('high', blReasons, '命中黑名单 1 家——流媒体平台普遍订阅同类黑名单');
+          else raiseTo('mid', blReasons, '命中黑名单 1 家');
+        }
+      }
+
+      /* 3) 地区：不支持 → 直接 high（覆盖）；支持 → 只加事实理由；
+         未核对 → 不给低（low 升 mid，理由即地区未核对本身）。 */
+      const capReasons = [];
+      if (rok === false) tier = 'high';
+      if (rok === null && tier === 'low') tier = 'mid';
+
+      /* 4) 上限：证据有分歧 / 置信度低 / 国家有分歧时，low 一律升 mid；
+         每条上限只在它真正改变 tier 时才写进理由。 */
+      if (level === 'contested' && tier === 'low') { tier = 'mid'; capReasons.push('属性证据存在分歧（contested），不给低风险'); }
+      if (confidence && confidence.level === 'low' && tier === 'low') { tier = 'mid'; capReasons.push('本次查询置信度低，结论暂定，不给低风险'); }
+      if (countryDisputed && tier === 'low') { tier = 'mid'; capReasons.push('共识国家存在来源分歧，地区判断暂定'); }
+
+      const reasons = [];
+      if (regionReason) reasons.push(regionReason);
+      reasons.push(attrReason);
+      listReasons.forEach(r => reasons.push(r));
+      riskReasons.forEach(r => reasons.push(r));
+      blReasons.forEach(r => reasons.push(r));
+      capReasons.forEach(r => reasons.push(r));
+      return { name: p.name, group: p.group, tier, reasons: reasons.slice(0, 5) };
+    }
+
+    const platforms = {};
+    GATE_PLATFORMS.forEach(p => { platforms[p.key] = gateFor(p); });
+    gates = {
+      version: 1,
+      regionAsOf: GATE_REGION_ASOF,
+      note: '门禁是风控风险推断（低 / 中 / 高），不是可用性承诺：输入只有共识层的属性 / 纯净度 / 风险聚合 / 名录 / 地区名单，没有任何实时流量测量。实测模式（/api/probe）的结果在前端优先于本门禁展示。',
+      platforms
+    };
+  }
+
   /* L2 仲裁槽位：buildConsensus 是纯函数不发请求，槽位由主函数在
      共识建成后按触发条件填充（见 globalpingArbitrate）。 */
   geoOut.arbitration = null;
@@ -1886,7 +2083,7 @@ function buildConsensus(input) {
      globalpingSpotCheck）；与仲裁互斥，同一次查询最多跑一个。 */
   geoOut.probeCheck = null;
 
-  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection, purity };
+  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection, purity, gates };
 }
 
 /* ---------------- 主函数 ---------------- */
@@ -2212,6 +2409,7 @@ module.exports = async function (req, res) {
   notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
+  notes.push('v3.5：consensus 新增 gates 平台门禁（纯增量，其余字段不变）：只读共识层的属性 / 纯净度 / 风险聚合 / 黑名单 / 名录 / 地区名单（官方支持国家名单，核对 2026-12-05），给 15 个 AI / 流媒体平台一个风控风险推断（低 / 中 / 高）并逐条写明依据；门禁不是可用性承诺——没有任何实时流量测量输入，实测模式（/api/probe）的结果优先于门禁展示。');
 
   /* ---------- L2 物理仲裁（v3.2）+ L2b 探针抽查（v3.3） ----------
      v3.3 触发口径收紧：仲裁只处理「家族级分歧」（nonUnanimous：城市 /

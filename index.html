@@ -5249,15 +5249,26 @@ function isCleanNativeIsp(sig,nat){
 }
 /* v3.5.6：家宽认定标签改按「证据形状」定，不再只看分数带（用户抓到的
    错标：机房托管 IP 家宽分只有 15，旧映射按分数带给「伪家宽」——但机房
-   IP 从未冒充住宅，「伪」字不成立）。规则：
-   - 「伪家宽 / 疑似伪家宽」只在证据里真的存在「住宅宣称」时才可用
-     （任一来源标住宅、共识分歧且住宅是主张之一、或裁定为住宅代理）；
-   - 住宅宣称 + 强反证（裁定代理 / 住宅代理 / 机房多源确认）→ 伪家宽；
-     分歧未决 → 疑似伪家宽；
-   - 完全没有住宅宣称且裁定为机房 / 代理 / VPN / Tor → 非家宽；
-   - 企业裁定（无住宅宣称）→ 原生宽带 · 偏商宽；
-   - 其余（真家宽路径）维持原分数带映射，但有住宅宣称且无强反证时，
-     分数带不得单独判「伪」。无证据入参（旧调用）时行为与旧版一致。 */
+   IP 从未冒充住宅，「伪」字不成立）。
+   v3.5.7 修订（线上实测 23.236.71.20 仍误标：共识裁定 hosting/contested，
+   仅 ip-api 一条「无机房/代理标记 + ISP 名」的缺席推断支持住宅，v3.5.6
+   按「有住宅宣称 + 分歧」给了疑似伪家宽——但共识已经裁出非住宅结论，
+   一条被否决的弱推断不构成「冒充」；分歧本身由「存在分歧」徽章与属性
+   卡呈现，表盘药丸不许跟着喊伪）。新口径：共识裁定（verdict）决定
+   表盘家族，claims 只在住宅裁定内部调节：
+   - 裁定 residential-proxy → 伪家宽；
+   - 裁定 residential：confirmed + 反宣称（代理/机房）自身多源确认
+     → 伪家宽；confirmed + 消费级 PTR → 纯正家宽；contested 且存在
+     代理/住宅代理宣称 → 疑似伪家宽；suspected → 家宽待核（永不带伪）；
+     其余回落分数带，但分数带单独不得产出伪/疑似伪（v3.5.6 守卫保留）；
+   - 裁定 hosting / proxy / vpn / tor（任何 level，含 contested）
+     → 非家宽；
+   - 裁定 business → 原生宽带 · 偏商宽；
+   - 裁定 unknown / 无共识 → 维持原路径标签，但若原标签是伪/疑似伪
+     形式，改「无法认定」。
+   legacy 回退路径（无共识、resIdentity/typeWord）同口径：裁定由
+   t.kind 派生、level 为 null，住宅分支的 level 门不触发，走分数带 +
+   守卫；非住宅 kind 直接非家宽/偏商宽。无入参（旧调用）行为不变。 */
 function homeShape(sig,t){
   if(!t) return null;
   var cons=null;
@@ -5272,23 +5283,35 @@ function homeShape(sig,t){
     || !!(claims && claims.residential && (claims.residential.familyCount||0)>0)
     || verdict==="residential" || verdict==="residential-proxy";
   var level = cons? String(cons.level||"unknown") : null;
-  var strong = verdict==="proxy" || (verdict==="hosting" && level==="confirmed");
-  var contested = (level==="contested") || (verdict==="hosting" && resClaim && !cons);
-  return {verdict:verdict, resClaim:resClaim, level:level, strong:strong, contested:contested};
+  /* 代理向宣称（claims 优先，legacy 信号兜底）：只在住宅裁定内部用 */
+  var proxyClaim = !!((claims && (((claims.proxy||{}).familyCount||0)>0
+      || ((claims["residential-proxy"]||{}).familyCount||0)>0))
+    || (sig && ((sig.proxy&&sig.proxy.length)||(sig.residentialProxy&&sig.residentialProxy.length))));
+  /* 反宣称自身被多源确认（familyCount ≥ 2）：住宅裁定 + 此条件 → 伪 */
+  var counterConfirmed = !!((claims && (((claims.proxy||{}).familyCount||0)>=2
+      || ((claims.hosting||{}).familyCount||0)>=2)));
+  var consumerPtr=false;
+  try{ consumerPtr = (typeof rdnsClass==="function") && rdnsClass()==="consumer"; }catch(e){}
+  return {verdict:verdict, resClaim:resClaim, level:level,
+          proxyClaim:proxyClaim, counterConfirmed:counterConfirmed, consumerPtr:consumerPtr};
 }
 function homeTierKey(s,sig,nat,t){
   if(s==null) return null;
   var shp = t? homeShape(sig,t) : null;
   if(shp){
-    if(shp.verdict==="residential-proxy") return "fake";
-    if(!shp.resClaim){
-      if(shp.verdict==="hosting"||shp.verdict==="proxy"||shp.verdict==="vpn"||shp.verdict==="tor") return "nonhome";
-      if(shp.verdict==="business") return "biz";
-    } else {
-      if(shp.contested) return "sus";
-      if(shp.strong) return "fake";
-      if(shp.verdict==="hosting"||shp.verdict==="proxy"||shp.verdict==="vpn"||shp.verdict==="tor") return "sus";
+    var v=shp.verdict;
+    if(v==="residential-proxy") return "fake";
+    if(v==="hosting"||v==="proxy"||v==="vpn"||v==="tor") return "nonhome";
+    if(v==="business") return "biz";
+    if(v==="residential"){
+      if(shp.level==="confirmed" && shp.counterConfirmed) return "fake";
+      if(shp.level==="confirmed" && shp.consumerPtr) return "pure";
+      if(shp.level==="contested" && shp.proxyClaim) return "sus";
+      if(shp.level==="suspected") return "pending";
+      /* 其余住宅裁定回落分数带（下方），守卫保证分数带不单独判伪。 */
     }
+    /* verdict unknown / mobile 等未列裁定：回落分数带 + 守卫；
+       unknown 的伪形式在 return 前改判「无法认定」。 */
   }
   var k;
   if(s>=70) k="pure";
@@ -5298,18 +5321,24 @@ function homeTierKey(s,sig,nat,t){
     k = isCleanNativeIsp(sg,nt) ? "biz" : "sus";
   }
   else k="fake";
-  /* 有住宅宣称但无强反证时，分数再低也只到「疑似」——「伪」必须有反证；
-     毫无住宅宣称且裁定未明时同理不得判「伪」。 */
+  /* v3.5.6 守卫保留：有住宅宣称但无强反证时，分数再低也只到「疑似」——
+     「伪」必须有反证；毫无住宅宣称且裁定未明时同理不得判「伪」。 */
   if(shp && k==="fake" && !shp.resClaim && shp.verdict==="unknown") k="nonhome";
   if(shp && shp.resClaim && k==="fake") k="sus";
+  /* v3.5.7：裁定 unknown 时，分数带/守卫产出的伪形式一律改「无法认定」
+     ——伪只许由裁定级条件（住宅代理裁定、住宅裁定 + 反宣称多源确认）
+     产生，未列裁定同理不许由分数带单独判疑似伪（住宅裁定内部分支除外）。 */
+  if(shp && shp.verdict==="unknown" && (k==="fake"||k==="sus")) k="undetermined";
   return k;
 }
-function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":((k==="sus"||k==="biz")?"#FFC53D":"#FF7A5C"); }
+function homeTierColor(s){ var k=homeTierKey(s); return k==="pure"?"#34D399":((k==="sus"||k==="biz"||k==="pending"||k==="undetermined")?"#FFC53D":"#FF7A5C"); }
 function homeTierLabel(k){
   if(k==="biz") return {zh:"原生宽带 · 偏商宽", en:"Native ISP (Biz/Static)", ring:{zh:"原生偏商宽",en:"Native ISP (Biz)"}, tone:"warn", color:"#FFC53D"};
   if(k==="sus") return {zh:"疑似伪家宽", en:"Suspected Pseudo-Res", ring:{zh:"疑似伪家宽",en:"Suspected Pseudo-Res"}, tone:"warn", color:"#FFC53D"};
   if(k==="fake") return {zh:"伪家宽", en:"Pseudo-Residential", ring:{zh:"伪家宽",en:"Pseudo-Residential"}, tone:"bad", color:"#FF7A5C"};
   if(k==="nonhome") return {zh:"非家宽", en:"Not Residential", ring:{zh:"非家宽",en:"Not Residential"}, tone:"bad", color:"#FF7A5C"};
+  if(k==="pending") return {zh:"家宽待核", en:"Residential (Unverified)", ring:{zh:"家宽待核",en:"Residential (Unverified)"}, tone:"warn", color:"#FFC53D"};
+  if(k==="undetermined") return {zh:"无法认定", en:"Undetermined", ring:{zh:"无法认定",en:"Undetermined"}, tone:"warn", color:"#FFC53D"};
   return {zh:"家宽住宅", en:"Residential ISP", ring:{zh:"纯正家宽",en:"Residential ISP"}, tone:"ok", color:"#34D399"};
 }
 /* 住宅标记 ≠ 真家宽：把属性结论和家宽认定分绑在一起（右侧评分环与左侧徽章同源） */
@@ -8012,9 +8041,13 @@ var RP_BRANDS={
   function homeTierText(score,sig,t){
     /* v3.5.6：与 homeTierKey 同口径——标签按证据形状定（见 homeShape），
        无住宅宣称的机房 / 代理 / VPN / Tor 裁定显示「非家宽」，不再按
-       分数带误标「伪家宽」。 */
+       分数带误标「伪家宽」。
+       v3.5.7：裁定决定家族（见 homeShape 处修订注）——非住宅裁定一律
+       「非家宽」；住宅裁定 suspected 显示「家宽待核」；unknown 裁定的
+       伪形式改「无法认定」。新 key 必须在此显式映射，未映射会落到
+       末尾的「伪家宽」兜底——那正是要防的误标。 */
     var k=homeTierKey(score,sig,null,t);
-    return k==="pure"?L("纯正家宽","Residential"):(k==="biz"?L("原生偏商宽","Native Biz"):(k==="sus"?L("疑似伪家宽","Pseudo-res"):(k==="nonhome"?L("非家宽","Not residential"):L("伪家宽","Pseudo-residential"))));
+    return k==="pure"?L("纯正家宽","Residential"):(k==="biz"?L("原生偏商宽","Native Biz"):(k==="sus"?L("疑似伪家宽","Pseudo-res"):(k==="nonhome"?L("非家宽","Not residential"):(k==="pending"?L("家宽待核","Residential (unverified)"):(k==="undetermined"?L("无法认定","Undetermined"):L("伪家宽","Pseudo-residential"))))));
   }
   function levelOf(v){ return v==null?null:(v>=75?"bad":(v>=25?"warn":"ok")); }
 
@@ -8410,7 +8443,7 @@ var RP_BRANDS={
     var hk=homeTierKey(H.score,sig,null,t);
     var hp=$id("bzHomePill");
     if(hp){
-      hp.className="hw-tag "+(hk==="pure"?"ok":((hk==="sus"||hk==="biz")?"warn":"bad"));
+      hp.className="hw-tag "+(hk==="pure"?"ok":((hk==="sus"||hk==="biz"||hk==="pending"||hk==="undetermined")?"warn":"bad"));
       hp.textContent=esc(homeTierText(H.score,sig,t));
     }
     var nat=nativeJudge(t);

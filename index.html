@@ -8204,7 +8204,7 @@ var RP_BRANDS={
     if(h.vpnProvider) labels.push(h.vpnProvider+L(" 官方中继名单"," official relays"));
     if(h.vpnRange) labels.push(L("X4BNet VPN 段","X4BNet VPN ranges"));
     if(h.datacenterRange) labels.push(L("X4BNet 机房段","X4BNet datacenter ranges"));
-    return { any:labels.length>0, tor:!!h.tor, labels:labels, checkedN:(h.checked||[]).length };
+    return { any:labels.length>0, tor:!!h.tor, vpnProvider:h.vpnProvider||null, labels:labels, checkedN:(h.checked||[]).length };
   }
   function consArbitration(){
     var c=consOf(); if(!c||!c.geo||!c.geo.arbitration) return null;
@@ -8421,7 +8421,8 @@ var RP_BRANDS={
     var lhP=consListHits();
     if(vb) vb.innerHTML=
       '<span class="bz-tag '+(caP?caP.tone:(ri?ri.tone:t.tone))+'">'+L("属性","Type")+' · '+esc(tw)+(caP?(' · '+esc(caP.levelTxt)):'')
-      +((lhP&&lhP.tor&&caP&&caP.kind==="tor")?(' · '+L("Tor 官方名单","Tor official list")):'')+'</span>'
+      +((lhP&&lhP.tor&&caP&&caP.kind==="tor")?(' · '+L("Tor 官方名单","Tor official list")):'')
+      +((lhP&&lhP.vpnProvider&&caP&&caP.kind==="vpn")?(' · '+esc(lhP.vpnProvider)+L(" 官方名单"," official list")):'')+'</span>'
       +((lhP&&lhP.any)?'<span class="bz-tag bad">'+L("名录命中","List hit")+' · '+esc(lhP.labels.join(" · "))+'</span>':'')
       +(consConfLow()?'<span class="bz-tag warn">'+L("数据不全 · 结论待补","Partial data — verdict provisional")+'</span>':'')
       +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'

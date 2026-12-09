@@ -3156,13 +3156,12 @@ body.results #results #status{color:#8A8D93;font-size:12px}
   background:#141414;color:#fff;border-radius:999px;padding:6px 12px 5px;box-shadow:0 10px 18px -12px rgba(0,0,0,.8)}
 #results .hw-dialscore b{font:800 15px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #results .hw-dialscore span{font:600 8px/1 var(--mono);opacity:.62}
-/* 家宽认定满分皇冠：13px 小尺寸、琥珀金渐变 + 深金描边，只在 100/100 时出现 */
+/* 家宽认定满分桂冠：包裹表盘外圈的金属金月桂叶环，只在 100/100 时亮出 */
+#results .hw-dial{margin:8px auto 2px}
+#results .hw-wreath{opacity:1;filter:drop-shadow(0 2px 6px rgba(180,122,18,.28))}
+#results .hw-wreath[hidden]{display:none}
+#results .hw-home[data-perfect="1"] .hw-dialscore{box-shadow:0 0 0 1.5px rgba(235,186,74,.9),0 8px 18px -8px rgba(217,155,38,.55)}
 #results .hw-dialscore{white-space:nowrap}
-#results .hw-dialscore .hw-crown{display:inline-flex;flex:0 0 auto;align-items:center;align-self:center;
-  width:13px;height:13px;margin-left:4px;transform:translateY(.5px);opacity:1;
-  filter:drop-shadow(0 0 5px rgba(246,206,102,.7)) drop-shadow(0 1px 0 rgba(110,74,10,.28))}
-#results .hw-dialscore .hw-crown[hidden]{display:none}
-#results .hw-dialscore .hw-crown svg{width:13px;height:13px;display:block;overflow:visible}
 #results .hw-dialfoot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #results .hw-dialfoot span{font-size:10.5px;color:#9BA0A4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -3573,12 +3572,19 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
             <linearGradient id="dgLo" gradientUnits="userSpaceOnUse" x1="26" y1="190" x2="194" y2="30">
               <stop offset="0" stop-color="#DC2626"/><stop offset=".55" stop-color="#EF4444"/><stop offset="1" stop-color="#F87171"/>
             </linearGradient>
+            <linearGradient id="dgGold" gradientUnits="userSpaceOnUse" x1="20" y1="200" x2="200" y2="20">
+              <stop offset="0" stop-color="#8F5E14"/><stop offset=".3" stop-color="#DDA83C"/><stop offset=".55" stop-color="#FFF2B8"/><stop offset=".8" stop-color="#D4982A"/><stop offset="1" stop-color="#9A6716"/>
+            </linearGradient>
+            <linearGradient id="dgGoldB" gradientUnits="userSpaceOnUse" x1="200" y1="200" x2="20" y2="20">
+              <stop offset="0" stop-color="#8F5E14"/><stop offset=".35" stop-color="#E4B54A"/><stop offset=".6" stop-color="#FFF5C8"/><stop offset="1" stop-color="#A6721B"/>
+            </linearGradient>
           </defs>
+          <g id="bzDialWreath" class="hw-wreath" hidden></g>
           <g id="bzDialTicks"></g>
           <g id="bzDialLabels"></g>
         </svg>
         <div class="hw-knob"></div>
-        <div class="hw-dialscore"><b id="bzHomeNum">—</b><span>/100</span><span class="hw-crown" id="bzHomeCrown" hidden title="家宽认定满分 100 / 100" aria-label="家宽认定满分"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bzCrownG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#A9761F"/><stop offset=".42" stop-color="#F3CE6E"/><stop offset=".66" stop-color="#FFF6D2"/><stop offset="1" stop-color="#DDA83C"/></linearGradient></defs><path d="M3 8 7.3 10.9 12 4.3l4.7 6.6L21 8l-1.5 9.2H4.5L3 8z" fill="url(#bzCrownG)" stroke="#7C5614" stroke-width="1" stroke-linejoin="round"/><rect x="4.9" y="18.5" width="14.2" height="1.9" rx=".95" fill="url(#bzCrownG)" stroke="#7C5614" stroke-width=".8"/></svg></span></div>
+        <div class="hw-dialscore"><b id="bzHomeNum">—</b><span>/100</span></div>
       </div>
       <div class="hw-prows" id="homeRows"></div>
       <div class="hw-dialfoot">
@@ -7972,6 +7978,48 @@ var RP_BRANDS={
       }
       lg.innerHTML=labs.join("");
     }
+    var wr=$id("bzDialWreath");
+    if(wr){
+      var wOut=[], R=112, steps=11;
+      function starPts(sx,sy,ro,ri){
+        var p=[];
+        for(var j=0;j<10;j++){
+          var a=(-90+j*36)*Math.PI/180, rr=j%2===0?ro:ri;
+          p.push((sx+rr*Math.cos(a)).toFixed(1)+","+(sy+rr*Math.sin(a)).toFixed(1));
+        }
+        return p.join(" ");
+      }
+      function leafAt(deg,tanDeg,tilt,scale,grad){
+        var rad=deg*Math.PI/180, bx=cx+R*Math.cos(rad), by=cy+R*Math.sin(rad);
+        var L=(12.2*scale).toFixed(1), W=(4.3*scale).toFixed(1);
+        var ang=tanDeg+tilt;
+        return '<g transform="translate('+bx.toFixed(1)+','+by.toFixed(1)+') rotate('+ang.toFixed(1)+')">'
+          +'<path d="M0,0 C'+(L*0.32).toFixed(1)+',-'+W+' '+(L*0.78).toFixed(1)+',-'+(W*0.75).toFixed(1)+' '+L+',0 C'+(L*0.78).toFixed(1)+','+(W*0.75).toFixed(1)+' '+(L*0.32).toFixed(1)+','+W+' 0,0 Z" fill="url(#'+grad+')" stroke="#875810" stroke-width="0.45" stroke-linejoin="round"/>'
+          +'<path d="M1.2,0 L'+(L*0.78).toFixed(1)+',0" stroke="#FFF6D2" stroke-width="0.5" stroke-opacity="0.55" stroke-linecap="round"/>'
+          +'</g>';
+      }
+      function arcPath(a0,a1){
+        var r0=a0*Math.PI/180, r1=a1*Math.PI/180;
+        var x0=cx+R*Math.cos(r0), y0=cy+R*Math.sin(r0), x1=cx+R*Math.cos(r1), y1=cy+R*Math.sin(r1);
+        var sweep=a1>a0?1:0;
+        return '<path d="M'+x0.toFixed(1)+','+y0.toFixed(1)+' A'+R+','+R+' 0 0,'+sweep+' '+x1.toFixed(1)+','+y1.toFixed(1)+'" fill="none" stroke="url(#dgGold)" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>';
+      }
+      wOut.push(arcPath(122,250));
+      wOut.push(arcPath(58,-70));
+      for(var i=0;i<steps;i++){
+        var t=i/(steps-1), sc=0.72+0.32*Math.sin(t*Math.PI);
+        var dL=126+t*120, tanL=dL+90;
+        wOut.push(leafAt(dL,tanL,-25,sc,"dgGold"));
+        wOut.push(leafAt(dL+2.5,tanL,22,sc*0.86,"dgGoldB"));
+        var dR=54-t*120, tanR=dR-90;
+        wOut.push(leafAt(dR,tanR,25,sc,"dgGoldB"));
+        wOut.push(leafAt(dR-2.5,tanR,-22,sc*0.86,"dgGold"));
+      }
+      wOut.push('<polygon points="'+starPts(110,1,7.2,3.1)+'" fill="url(#dgGold)" stroke="#875810" stroke-width="0.55"/>');
+      wOut.push('<polygon points="'+starPts(97,4.5,4.2,1.8)+'" fill="url(#dgGoldB)" stroke="#875810" stroke-width="0.45"/>');
+      wOut.push('<polygon points="'+starPts(123,4.5,4.2,1.8)+'" fill="url(#dgGold)" stroke="#875810" stroke-width="0.45"/>');
+      wr.innerHTML=wOut.join("");
+    }
   }
 
   function buildVu(){
@@ -8102,7 +8150,9 @@ var RP_BRANDS={
     /* ---- 家宽：点阵旋钮 ---- */
     drawDial(hv);
     var hn=$id("bzHomeNum"); if(hn) hn.textContent=H.score;
-    var hcrown=$id("bzHomeCrown"); if(hcrown) hcrown.hidden=!(H.score!=null && H.score>=100);
+    var isPerf=(H.score!=null && H.score>=100);
+    var hwreath=$id("bzDialWreath"); if(hwreath) hwreath.hidden=!isPerf;
+    var hcard=$id("hw-home"); if(hcard) hcard.setAttribute("data-perfect",isPerf?"1":"0");
     var hk=homeTierKey(H.score);
     var hp=$id("bzHomePill");
     if(hp){

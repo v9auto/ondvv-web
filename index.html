@@ -8113,6 +8113,84 @@ var RP_BRANDS={
     }
   }
 
+  /* ================= consensus（后端 v3.1 多源共识层）展示助手 =================
+     只读 S.api.consensus 做展示层覆盖：属性措辞、等级、风险范围、地理票型、
+     PTR 状态、黑名单覆盖都优先用共识层；内部 t / r / SCORE（decideType /
+     decideRisk / scorePurity / scoreHome）一行不动，仍驱动仪表、AI 门禁与
+     风险档位。payload 无 consensus 时全部返回 null，渲染回退旧逻辑。 */
+  function consOf(){ var c=S.api&&S.api.consensus; return (c&&c.attribute&&c.geo&&c.risk)?c:null; }
+  var CONS_ATTR_ZH={residential:"住宅宽带","residential-proxy":"住宅代理",hosting:"机房托管",business:"企业专线",mobile:"移动网络",proxy:"代理",vpn:"VPN",tor:"Tor 出口",unknown:"证据不足"};
+  var CONS_ATTR_EN={residential:"Residential","residential-proxy":"Residential proxy",hosting:"Datacenter",business:"Business",mobile:"Mobile",proxy:"Proxy",vpn:"VPN",tor:"Tor exit",unknown:"Unknown"};
+  var CONS_LEVEL={confirmed:{zh:"多源确认",en:"multi-source",tone:"ok"},suspected:{zh:"单源待核",en:"single-source",tone:"warn"},contested:{zh:"来源分歧",en:"contested",tone:"warn"},unknown:{zh:"证据不足",en:"insufficient",tone:"info"}};
+  function consAttr(){
+    var c=consOf(); if(!c) return null;
+    var a=c.attribute, lv=CONS_LEVEL[a.level]||CONS_LEVEL.unknown;
+    return { kind:a.verdict,
+      word:L(CONS_ATTR_ZH[a.verdict]||"证据不足",CONS_ATTR_EN[a.verdict]||"Unknown"),
+      level:a.level, levelTxt:L(lv.zh,lv.en), tone:lv.tone,
+      sup:(a.familiesSupporting!=null?a.familiesSupporting:(a.supporting||[]).length),
+      opp:(a.familiesOpposing!=null?a.familiesOpposing:(a.opposing||[]).length) };
+  }
+  function consPtr(){
+    var c=consOf(); if(!c||!c.ptr) return null;
+    var p=c.ptr;
+    if(p.status==="present"){
+      var cls=p.classification==="hosting-like"?L("机房型","hosting-like"):(p.classification==="residential-like"?L("住宅型","residential-like"):L("中性","neutral"));
+      return { status:"present", clsTxt:cls, txt:(p.hostname||"PTR")+" · "+cls };
+    }
+    if(p.status==="absent") return { status:"absent", clsTxt:L("无 PTR","no PTR"), txt:L("无 PTR（弱信号：略偏非住宅，不单独定性）","no PTR (weak signal — leans non-residential, never decisive)") };
+    return { status:"unknown", clsTxt:L("未取得","n/a"), txt:L("未取得（查询失败，不作信号）","not retrieved (lookup failed — no signal)") };
+  }
+  function consRiskScope(){
+    var c=consOf(); if(!c||!c.risk) return null;
+    var ag=c.risk.aggregate||{}, bandZh={low:"低",medium:"中",high:"高",unknown:"未知"};
+    var ipTxt=null;
+    if(ag.count){
+      ipTxt=L("中位 "+ag.median+" · 范围 "+ag.min+"–"+ag.max+" · "+ag.count+" 个 IP 级来源 · "+(bandZh[ag.band]||"未知")+"档",
+              "median "+ag.median+" · range "+ag.min+"–"+ag.max+" · "+ag.count+" IP-level sources · band "+(ag.band||"unknown"))
+        +(ag.provisional?L(" · 暂定（来源不足）"," · provisional"):"");
+    } else if(ag.basis){
+      ipTxt=L("暂无 IP 级风险分 · 聚合暂定（来源不足，结论待补）","no IP-level risk scores · aggregate provisional (insufficient sources)");
+    }
+    function fmt(list){ return (list||[]).map(function(x){ return (x.source||"")+" "+(x.score==null?"—":x.score); }).join(" · ")||null; }
+    return { ip:ipTxt, asn:fmt(c.risk.asnLevel), crowd:fmt(c.risk.crowdsourced) };
+  }
+  function consProxyClaim(){
+    var c=consOf(); if(!c||!c.attribute||!c.attribute.claims) return null;
+    var cl=c.attribute.claims, keys=["proxy","vpn","tor","residential-proxy"], max=0, srcs=[];
+    keys.forEach(function(k){
+      var x=cl[k]; if(!x||!x.familyCount) return;
+      if(x.familyCount>max) max=x.familyCount;
+      (x.sources||[]).forEach(function(s){ if(srcs.indexOf(s)<0) srcs.push(s); });
+    });
+    if(!max) return null;
+    return { single:max<=1, families:max, sources:srcs };
+  }
+  var CONS_GEO_LBL={country:["国家","Country"],region:["省 / 州","Region"],city:["城市","City"],timezone:["时区","Timezone"]};
+  function consGeoDisputes(){
+    var c=consOf(); if(!c||!c.geo||!c.geo.fields) return [];
+    var out=[];
+    ["country","region","city","timezone"].forEach(function(k){
+      var f=c.geo.fields[k]; if(!f||!f.disputed||!f.votes) return;
+      var es=Object.keys(f.votes).map(function(v){ return { v:v, n:f.votes[v].count||0 }; }).sort(function(a,b){ return b.n-a.n; });
+      if(es.length<2) return;
+      var lb=CONS_GEO_LBL[k]||[k,k];
+      out.push({ k:k, label:L(lb[0]+"分歧",lb[1]+" split"),
+        txt:es.slice(0,3).map(function(e){ return e.v+"（"+e.n+L(" 票"," votes")+"）"; }).join(" · ") });
+    });
+    return out;
+  }
+  function consAnycast(){
+    if(S.api&&S.api.facts&&S.api.facts.anycast) return true;
+    var ip=S.ipr&&S.ipr.connection;
+    return !!(ip&&ip.is_anycast);
+  }
+  function consBlacklist(){
+    var c=consOf(); if(!c||!c.blacklist) return null;
+    return { hits:c.blacklist.hits, checked:(c.blacklist.checked||[]).length, notChecked:(c.blacklist.notChecked||[]) };
+  }
+  function consConfLow(){ var c=consOf(); return !!(c&&c.confidence&&c.confidence.level==="low"); }
+
   /* ================= 两个评分：圆盘 + 旋钮 + VU 指针表 ================= */
   function renderScores(sig,t,r){
     SCORE.purity=scorePurity(sig,t,r);
@@ -8166,11 +8244,13 @@ var RP_BRANDS={
     var hrows=$id("homeRows");
     if(hrows){
       var rc2=rdnsClass();
+      var ca=consAttr();
       var hr=[
         [L("rDNS 分类","rDNS class"), rc2==="consumer"?L("消费级家用","consumer"):(rc2==="host"?L("机房 / 静态","host/static"):L("看不出倾向","neutral")),
          rc2==="consumer"?"ok":(rc2==="host"?"warn":"muted")],
-        [L("网络属性","Network type"), typeWord(t), t.kind==="residential"||t.kind==="mobile"?"ok":"warn"],
-        [L("判定来源","Sources"), L(t.sup.length+" 个来源一致",t.sup.length+" agree"), t.sup.length>=2?"ok":"muted"]
+        [L("网络属性","Network type"), ca?ca.word:typeWord(t), ca?(ca.level==="confirmed"?"ok":"warn"):(t.kind==="residential"||t.kind==="mobile"?"ok":"warn")],
+        ca?[L("判定来源","Sources"), L(ca.sup+" 个来源家族支持"+(ca.opp?(" · "+ca.opp+" 个反对"):"")+" · "+ca.levelTxt, ca.sup+" families for"+(ca.opp?(" · "+ca.opp+" against"):"")+" · "+ca.levelTxt), ca.opp?"warn":(ca.sup>=2?"ok":"muted")]
+          :[L("判定来源","Sources"), L(t.sup.length+" 个来源一致",t.sup.length+" agree"), t.sup.length>=2?"ok":"muted"]
       ];
       hrows.innerHTML=hr.map(function(o){
         return '<div class="hw-prow"><span>'+esc(o[0])+'</span><b class="'+(o[2]||"")+'">'+esc(o[1])+'</b></div>';
@@ -8182,15 +8262,22 @@ var RP_BRANDS={
     var unit=$id("bzBlUnit"); if(unit) unit.textContent=bl==null?L("无数据","NO DATA"):(bl>0?L("命中","HITS"):L("命中","HITS"));
     var rsub=$id("bzRiskSub");
     if(rsub){
-      var lists=(sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0;
-      rsub.textContent=L("已查 "+lists+" 个黑名单来源",lists+" blacklist sources checked");
+      var cb=consBlacklist();
+      if(cb) rsub.textContent=L("已查 "+cb.checked+" 个黑名单来源"+(cb.notChecked.length?(" · "+cb.notChecked.length+" 个未查（未查 ≠ 干净）"):""),
+        cb.checked+" blacklist sources checked"+(cb.notChecked.length?(" · "+cb.notChecked.length+" not checked (unchecked ≠ clean)"):""));
+      else {
+        var lists=(sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0;
+        rsub.textContent=L("已查 "+lists+" 个黑名单来源",lists+" blacklist sources checked");
+      }
     }
     var facts=$id("bzRiskFacts");
     if(facts){
       var otxP=(S.otx&&S.otx.pulses!=null)?S.otx.pulses:null;
       var sfsHit=!!(S.sfs&&S.sfs.appears);
+      var pcF=consProxyClaim();
+      var pcNote=(pcF&&pcF.single&&flagged)?L("（单源）"," (single source)"):"";
       facts.innerHTML=
-        '<span><u>'+L("代理 / VPN","PROXY")+'</u>'+esc(flagged?L(flagged+" 源标记",flagged+" src"):L("未检测到","none"))+'</span>'
+        '<span><u>'+L("代理 / VPN","PROXY")+'</u>'+esc(flagged?L(flagged+" 源标记",flagged+" src")+pcNote:L("未检测到","none"))+'</span>'
         +'<span><u>'+L("最高风险","RISK")+'</u>'+esc(rmax.score==null?L("无数据","n/a"):rmax.score+"/100")+'</span>'
         +'<span><u>OTX</u>'+esc(otxP==null?L("无数据","n/a"):L(otxP+" 条脉冲",otxP+" pulses"))+'</span>'
         +'<span><u>SFS</u>'+esc(sfsHit?L("有记录","listed"):L("0 次","0"))+'</span>';
@@ -8206,7 +8293,7 @@ var RP_BRANDS={
     /* ---- 纯净度细项 ---- */
     var rows=[
       {k:L("风险评分","Risk score"), v:(rmax.score==null?L("无数据","No data"):rmax.score+" / 100"), c:rmax.score==null?"muted":levelOf(rmax.score)},
-      {k:L("代理 / VPN","Proxy / VPN"), v:flagged?L(flagged+" 个来源标记",flagged+" source(s)"):L("未检测到","None"), c:flagged?"bad":"ok"},
+      {k:L("代理 / VPN","Proxy / VPN"), v:flagged?L(flagged+" 个来源标记",flagged+" source(s)")+((pcF&&pcF.single)?L("（单源）"," (single source)"):""):L("未检测到","None"), c:flagged?"bad":"ok"},
       {k:L("黑名单","Blacklists"), v:(bl==null?L("无数据","No data"):(bl===0?L("0 命中","0 hits"):L(bl+" 命中",bl+" hit(s)"))), c:bl==null?"muted":(bl>0?"bad":"ok")},
       {k:L("原生性","Native"), v:nat.short, c:nat.ok===true?"ok":(nat.ok===false?"warn":"muted")}
     ];
@@ -8270,7 +8357,8 @@ var RP_BRANDS={
     var stNo=stItems.filter(function(v){return v.cls==="no";}).length;
     var anyMediaOk=(aiYes>0||stYes>0);
     var allMediaOk=(aiYes===AI_META.length&&stYes===STREAM_META.length);
-    var head,tone,tw=typeWord(t),ri=resIdentity(t);
+    var caP=consAttr();
+    var head,tone,tw=caP?caP.word:typeWord(t),ri=resIdentity(t);
     if(t.kind==="none"){ head=L("证据不足，暂不下结论","Not enough evidence yet"); tone="info"; }
     else if(ri&&ri.key==="fake"){ head=tw+L(" · 需核实"," · needs verification"); tone="bad"; }
     else if(r.level==="高"){ head=tw+(anyMediaOk?L(" · 高风险，AI 与流媒体谨慎使用"," · high risk — use AI & streaming with caution"):L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming")); tone="bad"; }
@@ -8293,7 +8381,8 @@ var RP_BRANDS={
     var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
     var vb=$id("v-badges");
     if(vb) vb.innerHTML=
-      '<span class="bz-tag '+(ri?ri.tone:t.tone)+'">'+L("属性","Type")+' · '+esc(tw)+'</span>'
+      '<span class="bz-tag '+(caP?caP.tone:(ri?ri.tone:t.tone))+'">'+L("属性","Type")+' · '+esc(tw)+(caP?(' · '+esc(caP.levelTxt)):'')+'</span>'
+      +(consConfLow()?'<span class="bz-tag warn">'+L("数据不全 · 结论待补","Partial data — verdict provisional")+'</span>':'')
       +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'
       +(cc?'<span class="bz-tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
       +'<span class="bz-tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
@@ -8350,8 +8439,8 @@ var RP_BRANDS={
     if(pill){
       var tv=aiYes+stYes, tt=items.ai.length+items.st.length;
       pill.className="hw-tag "+(all?"ok":((tv)?"warn":"bad"));
-      pill.textContent=all?L(tv+"/"+tt+" 全部可用",tv+"/"+tt+" all live")
-        :L(tv+"/"+tt+" 部分可用",tv+"/"+tt+" partial");
+      pill.textContent=(all?L(tv+"/"+tt+" 全部可用",tv+"/"+tt+" all available")
+        :L(tv+"/"+tt+" 部分可用",tv+"/"+tt+" partial"))+L(" · 数据库推断"," · inferred");
     }
     var live=$id("bzBoardLive");
     if(live) live.textContent="AI "+aiYes+"/"+items.ai.length+" · ST "+stYes+"/"+items.st.length;
@@ -8364,10 +8453,11 @@ var RP_BRANDS={
       rt.textContent=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+" "+pad(d0.getHours())+":"+pad(d0.getMinutes())+" · #"+String(S.ip||"").split(".").slice(-2).join("");
     }
     var tot=$id("bzRcptTotal");
-    if(tot) tot.innerHTML=(aiYes+stYes)+" / "+(items.ai.length+items.st.length)+' <span style="font-weight:700;color:#8A8D93;letter-spacing:.08em">LIVE</span>';
+    if(tot) tot.innerHTML=(aiYes+stYes)+" / "+(items.ai.length+items.st.length)+' <span style="font-weight:700;color:#8A8D93;letter-spacing:.08em">'+L("数据库推断","INFERRED")+'</span>';
     var sub=$id("bzMediaSub");
     if(sub) sub.textContent=L("可用 "+aiYes+" · 基本可用 "+aiMid+" · 不可用 "+aiNo+"（AI） / 可用 "+stYes+" · 基本可用 "+stMid+" · 不可用 "+stNo+"（流媒体）",
-      aiYes+" available · "+aiMid+" limited · "+aiNo+" blocked (AI) / "+stYes+" · "+stMid+" · "+stNo+" (streaming)");
+      aiYes+" available · "+aiMid+" limited · "+aiNo+" blocked (AI) / "+stYes+" · "+stMid+" · "+stNo+" (streaming)")
+      +" · "+L("按 IP 属性与地区数据库推断，非实时连通测试","Inferred from IP attribute & region data — not a live connectivity test");
   }
 
   /* ================= 2×2 指标卡 ================= */
@@ -8435,7 +8525,8 @@ var RP_BRANDS={
     } else if(S.ripe&&S.ripe.prefix) cidr=S.ripe.prefix;
     else if(S.api&&S.api.facts&&S.api.facts.bgpPrefix) cidr=S.api.facts.bgpPrefix;
     var rpki=(S.rpki&&S.rpki.status)||(S.api&&S.api.facts&&S.api.facts.rpki)||"—";
-    var rdns=S.ptr||(S.ptrErr?L("未取得","n/a"):L("无 PTR","no PTR"));
+    var cpG=consPtr();
+    var rdns=cpG?cpG.txt:(S.ptr||(S.ptrErr?L("未取得","n/a"):L("无 PTR","no PTR")));
     var browserTz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:"—";
     var nat=nativeJudge(decideType(collectSignals()));
     var rows=[
@@ -8577,6 +8668,8 @@ var RP_BRANDS={
     if(S.ripeas) bgpRows.push([L("ASN 持有人","ASN holder"),esc(S.ripeas.holder||"—")]);
     if(S.rpki) bgpRows.push([L("RPKI 状态","RPKI"),esc(S.rpki.status||"—")]);
     if(S.ptr) bgpRows.push(["PTR",esc(S.ptr),1]);
+    var cpE=consPtr();
+    if(cpE) bgpRows.push([L("PTR 核查","PTR check"),esc(cpE.txt),1]);
     if(S.ipapis&&S.ipapis.hostname) bgpRows.push([L("主机名","Hostname"),esc(S.ipapis.hostname),1]);
     if(!bgpRows.length) bgpRows.push([L("结果","Result"),L("没有取到路由数据","no routing data")]);
 
@@ -8604,17 +8697,23 @@ var RP_BRANDS={
     glist.forEach(function(g){ if(!g.cc) return; srcs.push(g.src); set[g.cc]=(set[g.cc]||0)+1; });
     var vals=Object.keys(set);
     if(srcs.length) geoRows.push([L("一致性","Consistency"),esc((vals.length<=1?L("全部一致","all agree"):L("存在分歧 ","conflict "))+"("+vals.join(" / ")+")")]);
+    var geoDisp=consGeoDisputes();
+    geoDisp.forEach(function(d){ geoRows.push([d.label,esc(d.txt)]); });
+    if(consAnycast()) geoRows.push([L("网络类型","Network"),esc(L("Anycast 任播 — 地理为任播节点位置，仅供参考","Anycast — location is the anycast node, indicative only"))]);
     if(S.pdb) geoRows.push(["PeeringDB",esc((S.pdb.name||"—")+" · "+(S.pdb.info_type||"—")+" · "+L("IPv4 前缀 ","prefixes ")+(S.pdb.info_prefixes4!=null?S.pdb.info_prefixes4:"—"))]);
 
     var nat=nativeJudge(t);
+    var caE=consAttr(), pcE=consProxyClaim();
+    var proxyN=sig.proxy.length+sig.vpn.length+sig.tor.length+sig.residentialProxy.length;
     var typeRows=kv([
-      [L("属性判定","Type"),esc(typeWord(t))],
-      [L("判定依据","Evidence"),esc(t.conf)+" · "+esc(L(t.sup.length+" 个来源支持",t.sup.length+" source(s)"))],
+      [L("属性判定","Type"),esc(caE?caE.word:typeWord(t))],
+      caE?[L("判定依据","Evidence"),esc(caE.levelTxt)+" · "+esc(L(caE.sup+" 个来源家族支持"+(caE.opp?(" · "+caE.opp+" 个家族反对"):"")+(caE.level==="suspected"?" · 单源未证":""), caE.sup+" families for"+(caE.opp?(" · "+caE.opp+" against"):"")+(caE.level==="suspected"?" · single-source, unverified":"")))]
+         :[L("判定依据","Evidence"),esc(t.conf)+" · "+esc(L(t.sup.length+" 个来源支持",t.sup.length+" source(s)"))],
       [L("原生性","Native"),esc(nat.txt)],
       [L("住宅信号","Residential"),esc(sig.residential.length+" 条")],
       [L("机房信号","Datacenter"),esc(sig.hosting.length+" 条")],
-      [L("代理信号","Proxy"),esc((sig.proxy.length+sig.vpn.length+sig.tor.length+sig.residentialProxy.length)+" 条")],
-      [L("反解分类","rDNS class"),esc(rdnsClass())],
+      [L("代理信号","Proxy"),esc(proxyN+" 条"+((pcE&&pcE.single&&proxyN)?L(" · 单源（"+pcE.sources.slice(0,2).join(", ")+"）"," · single source ("+pcE.sources.slice(0,2).join(", ")+")"):""))],
+      [L("反解分类","rDNS class"),esc(cpE?cpE.clsTxt:rdnsClass())],
       [L("支持来源","Sources"),esc(srcJoinX(t.sup)||"—")]
     ]);
 
@@ -8630,6 +8729,16 @@ var RP_BRANDS={
     if(bl.length) riskBody+='<div class="bz-bl">'+bl.map(function(l){
       return '<span class="'+(l.hit?"hit":"")+'">'+esc(l.name)+' · '+(l.hit?L("命中","hit"):L("未命中","clean"))+'</span>';
     }).join("")+'</div>';
+    var rsE=consRiskScope();
+    if(rsE&&(rsE.ip||rsE.asn||rsE.crowd)){
+      var scopeRows=[];
+      if(rsE.ip) scopeRows.push([L("IP 级聚合","IP-level aggregate"),esc(rsE.ip)]);
+      if(rsE.asn) scopeRows.push([L("ASN 级（背景，不计入 IP 分）","ASN-level (context only)"),esc(rsE.asn)]);
+      if(rsE.crowd) scopeRows.push([L("众包分","Crowdsourced"),esc(rsE.crowd)]);
+      if(scopeRows.length) riskBody=kv(scopeRows)+riskBody;
+    }
+    var cbE=consBlacklist();
+    if(cbE&&cbE.notChecked.length) riskBody+='<div class="bz-kvrow"><span>'+L("未查名单","Not checked")+'</span><b>'+esc(cbE.notChecked.join(", "))+'</b></div>';
 
     var tz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:null;
     var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;
@@ -8642,15 +8751,19 @@ var RP_BRANDS={
       ["WebRTC","<span id=\"bzWrtcBox\">"+esc(WRTXT)+"</span>"]
     ]);
 
+    var effK=caE?caE.kind:t.kind;
+    var effPill=effK==="residential"?[L("住宅","RESIDENTIAL"),"ok"]:(effK==="mobile"?[L("移动","MOBILE"),"ok"]:
+      (effK==="hosting"?[L("机房","DATACENTER"),"bad"]:(effK==="business"?[L("企业","BUSINESS"),"warn"]:
+      (effK==="residential-proxy"?[L("住宅代理","RES PROXY"),"warn"]:
+      ((effK==="proxy"||effK==="vpn"||effK==="tor")?[L("代理","PROXY"),"bad"]:[L("未定","UNKNOWN"),"warn"])))));
+
     box.innerHTML=block(L("注册与路由 · RDAP / RIPEstat","Registry & routing · RDAP / RIPEstat"),regBlock,
         rd?["RDAP OK","ok"]:[L("查询失败","FAILED"),"bad"])
       +block(L("BGP / RPKI / rDNS","BGP / RPKI / rDNS"),kv(bgpRows),
         (S.rpki&&S.rpki.status==="valid")?["RPKI VALID","ok"]:(S.ripe?["BGP",""]:[L("无数据","NO DATA"),"warn"]))
       +block(L("地理与归属 · 主源 + 多源核对","Location · primary + cross-check"),kv(geoRows),
-        (srcs.length&&vals.length<=1)?[L("全部一致","ALL AGREE"),"ok"]:(srcs.length?[L("存在分歧","CONFLICT"),"warn"]:[L("无数据","NO DATA"),"warn"]))
-      +block(L("网络属性与原生度","Network type & native"),typeRows,
-        t.kind==="residential"?[L("住宅","RESIDENTIAL"),"ok"]:(t.kind==="mobile"?[L("移动","MOBILE"),"ok"]:
-          (t.kind==="hosting"?[L("机房","DATACENTER"),"bad"]:(t.kind==="business"?[L("企业","BUSINESS"),"warn"]:[L("未定","UNKNOWN"),"warn"]))))
+        (srcs.length&&vals.length<=1&&!geoDisp.length)?[L("全部一致","ALL AGREE"),"ok"]:((srcs.length||geoDisp.length)?[L("存在分歧","CONFLICT"),"warn"]:[L("无数据","NO DATA"),"warn"]))
+      +block(L("网络属性与原生度","Network type & native"),typeRows,effPill)
       +block(L("风险分与黑名单","Risk scores & blacklists"),riskBody,
         (r&&r.blHits>0)?[r.blHits+L(" 命中"," HIT"),"bad"]:((r&&r.blHits===0)?[L("未命中","CLEAN"),"ok"]:[L("无数据","NO DATA"),"warn"]))
       +block(L("本机自检 · 仅作辅助","Self-check · supporting only"),selfBody,["LOCAL",""]);

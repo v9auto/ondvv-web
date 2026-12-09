@@ -3157,9 +3157,9 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .hw-dialscore b{font:800 15px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #results .hw-dialscore span{font:600 8px/1 var(--mono);opacity:.62}
 /* 家宽认定满分桂冠：包裹表盘外圈的金属金月桂叶环，只在 100/100 时亮出 */
-#results .hw-dial{margin:8px auto 2px}
+#results .hw-dial{margin:10px auto 2px}
 #results .hw-wreath{opacity:1;filter:drop-shadow(0 2px 6px rgba(180,122,18,.28))}
-#results .hw-wreath[hidden]{display:none}
+#results .hw-home:not([data-perfect="1"]) .hw-wreath{display:none}
 #results .hw-home[data-perfect="1"] .hw-dialscore{box-shadow:0 0 0 1.5px rgba(235,186,74,.9),0 8px 18px -8px rgba(217,155,38,.55)}
 #results .hw-dialscore{white-space:nowrap}
 #results .hw-dialfoot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
@@ -3579,7 +3579,7 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
               <stop offset="0" stop-color="#8F5E14"/><stop offset=".35" stop-color="#E4B54A"/><stop offset=".6" stop-color="#FFF5C8"/><stop offset="1" stop-color="#A6721B"/>
             </linearGradient>
           </defs>
-          <g id="bzDialWreath" class="hw-wreath" hidden></g>
+          <g id="bzDialWreath" class="hw-wreath"></g>
           <g id="bzDialTicks"></g>
           <g id="bzDialLabels"></g>
         </svg>
@@ -8151,7 +8151,6 @@ var RP_BRANDS={
     drawDial(hv);
     var hn=$id("bzHomeNum"); if(hn) hn.textContent=H.score;
     var isPerf=(H.score!=null && H.score>=100);
-    var hwreath=$id("bzDialWreath"); if(hwreath) hwreath.hidden=!isPerf;
     var hcard=$id("hw-home"); if(hcard) hcard.setAttribute("data-perfect",isPerf?"1":"0");
     var hk=homeTierKey(H.score);
     var hp=$id("bzHomePill");

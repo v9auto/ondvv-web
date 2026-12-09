@@ -8218,6 +8218,16 @@ var RP_BRANDS={
     }
     return { winner:a.winner||null, reason:a.reason||null, anycast:!!a.anycastSuspected, winnerMin:winnerMin, note:a.note||"" };
   }
+  /* v3.3 L2b：探针抽查（geo.probeCheck）——只在无仲裁时由后端产出，
+     字段缺失（旧 payload / 中间带沉默）一律返回 null，不渲染任何行。 */
+  function consProbeCheck(){
+    var c=consOf(); if(!c||!c.geo||!c.geo.probeCheck) return null;
+    var p=c.geo.probeCheck;
+    if(!p.checked||!p.verdict) return null;
+    return { verdict:p.verdict, consensusCity:p.consensusCity||null,
+      nearestVantage:p.nearestVantage||null,
+      minRttMs:(p.minRttMs!=null?p.minRttMs:null) };
+  }
 
   /* ================= 两个评分：圆盘 + 旋钮 + VU 指针表 ================= */
   function renderScores(sig,t,r){
@@ -8698,7 +8708,7 @@ var RP_BRANDS={
        原文说明，info 弱化。flags 只提示矛盾、不改判，缺失时不渲染任何行。 */
     var ffE=consFactsFlags();
     if(ffE.length){
-      var FLAG_LBL={"reg-geo-country-mismatch":L("登记国 ≠ 定位国","Registry country ≠ geo country"),"rpki-invalid":L("RPKI 校验异常","RPKI validation failed"),"rpki-notfound":L("RPKI 未登记","RPKI not found")};
+      var FLAG_LBL={"reg-geo-country-mismatch":L("登记国 ≠ 定位国","Registry country ≠ geo country"),"rpki-invalid":L("RPKI 校验异常","RPKI validation failed"),"rpki-notfound":L("RPKI 未登记","RPKI not found"),"probe-geo-inconsistent":L("探针与地理共识不一致","Probe check disagrees with geo consensus")};
       regBlock+=kv(ffE.map(function(f){
         var v=esc(f.txt);
         if(f.severity==="warning") v='<span style="color:#F2603C;font-weight:600">'+v+'</span>';
@@ -8751,6 +8761,18 @@ var RP_BRANDS={
       if(arbE.anycast) geoRows.push([L("物理测量","Measured"),esc(L("疑似 Anycast，城市定位无意义","Suspected anycast — city-level location is meaningless"))]);
       else if(arbE.winner) geoRows.push([L("物理测量","Measured"),esc(L("物理测量：","Measured: ")+arbE.winner+L("（本地探针 "," (local probe ")+(arbE.winnerMin!=null?(Math.round(arbE.winnerMin*100)/100):"—")+"ms）")]);
       else geoRows.push([L("物理测量","Measured"),esc(L("物理仲裁未定案","Latency arbitration inconclusive")+(arbE.reason?(" · "+(ARB_REASON[arbE.reason]||arbE.reason)):""))]);
+    }
+    /* v3.3 L2b：无仲裁时展示探针抽查一行（与投票并列，同样不替换投票值）；
+       consistent 弱化色、inconsistent 警告色（与 warning 旗标同一色板）。 */
+    var prbE=consProbeCheck();
+    if(!arbE&&prbE){
+      var rtt2=function(v){ return v!=null?(Math.round(v*100)/100):"—"; };
+      if(prbE.verdict==="consistent")
+        geoRows.push([L("探针抽查","Probe check"),'<span style="color:#8A9199">'+esc(L("探针抽查：一致（","Probe check: consistent (")+prbE.nearestVantage+L(" 探针 "," probe ")+rtt2(prbE.minRttMs)+"ms）")+'</span>',1]);
+      else if(prbE.verdict==="anycast")
+        geoRows.push([L("探针抽查","Probe check"),esc(L("探针抽查：疑似 Anycast，城市仅供参考","Probe check: suspected anycast — city is indicative only")),1]);
+      else if(prbE.verdict==="inconsistent")
+        geoRows.push([L("探针抽查","Probe check"),'<span style="color:#F2603C;font-weight:600">'+esc(L("探针抽查：与数据库共识不一致 — ","Probe check: disagrees with database consensus — ")+prbE.consensusCity+L(" 探针 "," probe ")+rtt2(prbE.minRttMs)+"ms"+L("，最近探针在 ","; nearest probe in ")+prbE.nearestVantage)+'</span>',1]);
     }
     if(S.pdb) geoRows.push(["PeeringDB",esc((S.pdb.name||"—")+" · "+(S.pdb.info_type||"—")+" · "+L("IPv4 前缀 ","prefixes ")+(S.pdb.info_prefixes4!=null?S.pdb.info_prefixes4:"—"))]);
 

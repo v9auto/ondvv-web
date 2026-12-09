@@ -3460,6 +3460,30 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
   #results .hw-bcblock{grid-template-columns:repeat(5,2.6px);grid-auto-rows:2.6px}
   #results .hw-bcblock i{width:2.6px;height:2.6px}
 }
+/* ===== v3.4：共识纯净度依据行 + L4 实测面板 ===== */
+#results .hw-pbasis{display:none;margin-top:7px;padding-top:7px;border-top:1px dashed var(--hline);font:600 10.5px/1.55 var(--mono);color:#6E7276;letter-spacing:.01em}
+#results .hw-probe .pb-note{margin:2px 0 12px;font-size:12.5px;line-height:1.65;color:#5A5E62;max-width:96ch}
+#results .hw-probe .pb-note b{color:#141414}
+#results .pb-form{display:flex;gap:9px;flex-wrap:wrap}
+#results .pb-form input{flex:1 1 340px;min-width:0;background:#F4F4F2;border:1.5px solid #D9D9D4;border-radius:12px;padding:11px 14px;font:600 13px/1.2 var(--mono);color:#141414;transition:.16s}
+#results .pb-form input:focus{outline:none;border-color:#141414;background:#fff}
+#results .pb-form button{flex:0 0 auto;background:#141414;color:#fff;border:1px solid #141414;border-radius:12px;padding:11px 20px;font:700 13px/1.2 var(--sans);cursor:pointer;transition:.16s}
+#results .pb-form button:hover{background:#2A2A2A}
+#results .pb-form button:disabled{opacity:.45;cursor:wait}
+#results .pb-result{margin-top:13px}
+#results .pb-result:empty{margin-top:0}
+#results .pb-msg{font:600 11.5px/1.6 var(--mono);color:#6E7276;padding:10px 12px;border:1px dashed #D9D9D4;border-radius:12px}
+#results .pb-msg.warn{color:#B45309;border-color:rgba(217,119,6,.4);background:#FDF5E7}
+#results .pb-msg.bad{color:#DC2626;border-color:rgba(239,68,68,.35);background:#FCEFEE}
+#results .pb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#results .pb-col{border:1px solid var(--hline);border-radius:14px;padding:11px 13px 9px;background:#FBFBF9;min-width:0}
+#results .pb-col.meas{border-color:rgba(22,163,74,.45);background:#F4FBF6}
+#results .pb-colhead{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--mono);letter-spacing:.14em;color:#141414;margin-bottom:5px}
+#results .pb-colhead em{font:600 8px/1 var(--mono);letter-spacing:.2em;color:#B0B3B7;font-style:normal}
+#results .pb-col.meas .pb-colhead{color:#15803D}
+#results .pb-col .hw-prow b{white-space:normal;text-align:right;word-break:break-all}
+#results .pb-dns{margin-top:7px;padding-top:7px;border-top:1px dashed var(--hline);font:600 10.5px/1.6 var(--mono);color:#6E7276}
+@media (max-width:760px){ #results .pb-cols{grid-template-columns:minmax(0,1fr)} }
 </style>
 
 </head>
@@ -3553,6 +3577,7 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
         <div class="hw-discbadge" id="bzDiscBadge"><i></i>A</div>
       </div>
       <div class="hw-prows" id="purityPills"></div>
+      <div class="hw-pbasis" id="bzPurityBasis"></div>
     </section>
 
     <section class="hw-card hw-home" id="hw-home">
@@ -3718,6 +3743,20 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
 
   </div>
 
+  <!-- ===== L4 实测模式：代理真测（v3.4） ===== -->
+  <section class="hw-card hw-probe" id="hw-probe">
+    <div class="hw-ch">
+      <h2><i class="hw-dotmark"></i><span class="t-zh">实测模式 · 代理真测</span><span class="t-en">Live probe · proxy test</span><em>LIVE PROBE</em></h2>
+      <span class="hw-tag plain">L4</span>
+    </div>
+    <p class="pb-note"><span class="t-zh">上面的结论是数据库<b>推断</b>；实测模式用你提供的代理<b>真实发一遍请求</b>，测它的真实出口 IP、DNS 解析器和各平台的真实响应 —— 商业住宅代理这类数据库测不出的情况，只能靠实测。<b>隐私：</b>代理凭据只用于本次测试、经服务器中转一次，<b>不保存、不记录</b>；提交后输入框会立即清空。仅支持 http / socks5，目标站点固定（出口回显、DNS、ChatGPT / Claude / TikTok / Google / Netflix），本站不会拿它访问任意地址。</span><span class="t-en">Everything above is database <b>inference</b>. Live probe sends <b>real requests</b> through a proxy you provide and measures its true exit IP, DNS resolver and per-platform responses — the only way to catch commercial residential proxies that databases cannot see. <b>Privacy:</b> credentials are used once, relayed through the server a single time, <b>never stored or logged</b>; the input is cleared on submit. http / socks5 only, fixed target set (exit echo, DNS, ChatGPT / Claude / TikTok / Google / Netflix) — never an open relay.</span></p>
+    <div class="pb-form">
+      <input type="password" id="bzProbeInput" placeholder="socks5://user:pass@host:port" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Proxy URL">
+      <button type="button" id="bzProbeBtn"><span class="t-zh">开始实测</span><span class="t-en">Run probe</span></button>
+    </div>
+    <div class="pb-result" id="bzProbeResult"></div>
+  </section>
+
 <details class="rb-method" id="sec-method">
   <summary><span class="rb-mico"></span><b><span class="t-zh">评分口径 · 证据等级 · 已知局限</span><span class="t-en">Scoring · Evidence grades · Limits</span></b><span class="rb-msum"><span class="t-zh">纯净度与家宽评分的加减分规则、AI 与流媒体的分平台门槛、A–D 证据分级、误报与局限</span><span class="t-en">How purity and home scores are built, per-platform AI/streaming thresholds, A–D evidence grades, and known limits</span></span><i class="rb-chev">›</i></summary>
   <div class="rb-mbody">
@@ -3726,6 +3765,7 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
         <div>
           <div class="dotlab" style="margin-bottom:4px">纯净度风险评分怎么算</div>
           <ul class="tight">
+            <li><b>v3.4 起，表盘展示的纯净度以后端「共识纯净度」为准</b>：由属性共识（住宅 88 / 移动 85 / 企业 68 / 机房 55 / 代理 30 / VPN 28 / 住宅代理 18 / Tor 5，单源与分歧级相应下调）起算，叠加 IP 级风险分中位数（权重 0.45、上限 −40 —— 标尺实测各家风险分带大幅重叠，单个分数不得主导）、黑名单命中（每条 −12、上限 −36，只计实际查过的名单）、PTR 弱信号（±3 以内），再按不确定性向 50 收缩（确认 ×1.0、待核 ×0.85、分歧 ×0.75、无据 ×0.6 —— 越没把握越不给极端分）。权重由本站 28 个已知真相 IP 的标尺集校准；proxycheck 已降级不参与（实测其代理标签精确率约 30%）。下方旧口径仅在后端无共识数据时回退使用。</li>
             <li>基础分 64，按证据加减：加分项（未被黑名单命中 +6、无滥用举报 +4、各来源风险分为 0 +4、RPKI 有效 +3、多源一致确认住宅 +5、rDNS 指向消费级线路 +3、数据源取到率 ≥80% +3、注册归属与 ASN 一致 +2、原生 IP（注册国与落地国一致）+4），扣分项（Tor −55、住宅代理 −45、多源代理 −30 / 单源 −15、多源 VPN −25 / 单源 −12、黑名单每条 −15（上限 −45）、滥用置信度 −30/−18/−8、风险分 −30/−15/−6、GreyNoise 恶意 −15、机房属性 −10、代理判定分歧 −8、广播 / 跨区地址 −8）。</li>
             <li>再加一道结构性上限：Tor 最高 12、住宅代理 25、多源代理 30、VPN 35、机房 / 托管 76、企业 78、属性未知 82、移动 95、家宽不限；只有 1 个来源标代理、其余 ≥2 个风控源未标且无黑名单 / 高危分时，上限放宽到 62。上限生效时会在评分环旁标「触顶」。</li>
             <li>分档：≥85 极度纯净（A）、70–84 纯净（B）、50–69 一般（C）、25–49 高风险（D）、&lt;25 极高风险（F）。</li>
@@ -8190,6 +8230,16 @@ var RP_BRANDS={
     return { hits:c.blacklist.hits, checked:(c.blacklist.checked||[]).length, notChecked:(c.blacklist.notChecked||[]) };
   }
   function consConfLow(){ var c=consOf(); return !!(c&&c.confidence&&c.confidence.level==="low"); }
+  /* ---- v3.4 共识纯净度（后端 consensus.purity，标尺数据驱动）----
+     表盘 / 数字 / 分档一律读它；缺失（旧 payload）返回 null，渲染回退
+     内部 scorePurity —— 但 SCORE.purity 本身不被改写，AI / 流媒体门禁
+     仍按旧口径走，本次不 silently 改门禁行为。 */
+  function consPurity(){
+    var c=consOf(); if(!c||!c.purity||c.purity.score==null) return null;
+    var p=c.purity, sh=(p.components&&p.components.shrink)||null;
+    return { score:p.score, grade:p.grade||"", level:p.level||"", band:p.band||"",
+      basis:p.basis||"", shrinkFactor:(sh&&sh.factor!=null)?sh.factor:null };
+  }
   /* ---- v3.2 五层新增字段（facts.flags / listHits / geo.arbitration）----
      与 v3.1 助手同一纪律：只读 consensus、只做展示；字段缺失（旧 payload）
      一律返回 null / []，渲染与 v3.1 线上版逐字一致。 */
@@ -8234,13 +8284,17 @@ var RP_BRANDS={
     SCORE.purity=scorePurity(sig,t,r);
     SCORE.home=scoreHome(sig,t);
     var P=SCORE.purity, H=SCORE.home;
-    var pv=pct(P.score), hv=pct(H.score);
+    /* v3.4：表盘展示分以后端 consensus.purity 为准；SCORE.purity（旧
+       口径）原样保留，只继续驱动 AI / 流媒体门禁，不再上表盘。 */
+    var CP=consPurity();
+    var DP=CP?{score:CP.score,level:CP.level,grade:CP.grade}:P;
+    var pv=pct(DP.score), hv=pct(H.score);
 
     /* 分档渐变：>=75 高 / 45-74 中 / <45 低 */
     var pCard=$id("hw-purity"), hCard=$id("hw-home");
     if(pCard){
-      if(P.score==null) pCard.removeAttribute("data-tier");
-      else pCard.setAttribute("data-tier", P.score>=75?"hi":(P.score>=45?"md":"lo"));
+      if(DP.score==null) pCard.removeAttribute("data-tier");
+      else pCard.setAttribute("data-tier", DP.score>=75?"hi":(DP.score>=45?"md":"lo"));
     }
     if(hCard){
       if(H.score==null) hCard.removeAttribute("data-tier");
@@ -8251,16 +8305,24 @@ var RP_BRANDS={
 
     /* ---- 纯净度：点阵黑胶 ---- */
     drawDisc(pv);
-    var num=$id("bzPurityNum"); if(num) num.textContent=P.score;
+    var num=$id("bzPurityNum"); if(num) num.textContent=DP.score;
     var pp=$id("bzPurityPill");
     if(pp){
-      pp.className="hw-tag "+(P.score>=70?"ok":(P.score>=50?"warn":"bad"));
-      pp.textContent=L(P.level+" · "+P.grade, purityWordOf(P)+" · "+P.grade);
+      pp.className="hw-tag "+(DP.score>=70?"ok":(DP.score>=50?"warn":"bad"));
+      pp.textContent=L(DP.level+" · "+DP.grade, purityWordOf(DP)+" · "+DP.grade);
     }
     var db=$id("bzDiscBadge");
     if(db){
       var lvTxt=r.level==="高"?L("高风险","HIGH"):(r.level==="中"?L("中风险","MED"):(r.level==="低"?L("低风险","LOW"):L("未知","N/A")));
-      db.innerHTML='<i></i>'+esc(P.grade)+' · '+esc(L(lvTxt,riskWord(r.level).toUpperCase()));
+      db.innerHTML='<i></i>'+esc(DP.grade)+' · '+esc(L(lvTxt,riskWord(r.level).toUpperCase()));
+    }
+    var pb2=$id("bzPurityBasis");
+    if(pb2){
+      if(CP&&(CP.basis||CP.shrinkFactor!=null)){
+        pb2.style.display="block";
+        pb2.textContent=L("共识口径","Consensus")+(CP.basis?(" · "+CP.basis):"")
+          +((CP.shrinkFactor!=null&&CP.shrinkFactor<1)?L(" · 不确定性收缩 ×"+CP.shrinkFactor," · uncertainty shrink ×"+CP.shrinkFactor):"");
+      } else pb2.style.display="none";
     }
 
     /* ---- 家宽：点阵旋钮 ---- */
@@ -8425,7 +8487,7 @@ var RP_BRANDS={
       +((lhP&&lhP.vpnProvider&&caP&&caP.kind==="vpn")?(' · '+esc(lhP.vpnProvider)+L(" 官方名单"," official list")):'')+'</span>'
       +((lhP&&lhP.any)?'<span class="bz-tag bad">'+L("名录命中","List hit")+' · '+esc(lhP.labels.join(" · "))+'</span>':'')
       +(consConfLow()?'<span class="bz-tag warn">'+L("数据不全 · 结论待补","Partial data — verdict provisional")+'</span>':'')
-      +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(SCORE.purity))+'</span>'
+      +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(consPurity()||SCORE.purity))+'</span>'
       +(cc?'<span class="bz-tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
       +'<span class="bz-tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
       +'<span class="bz-tag '+stTone+'">'+L("流媒体可用 "+stYes+"/"+STREAM_META.length,"Streaming "+stYes+"/"+STREAM_META.length+" available")+'</span>'
@@ -8896,6 +8958,96 @@ var RP_BRANDS={
       setTimeout(finish,4500);
     }catch(err){ set(L("浏览器未开放","unavailable")); }
   }
+
+  /* ================= L4 实测模式（v3.4） =================
+     上面的全部结论是数据库推断；实测用用户提供的代理真实发请求。
+     凭据纪律：只从输入框读一次、提交后立刻清空输入框，不写 storage、
+     不进日志、不回显。结果区左右两列严格分开：左「数据库推断」
+     （/api/ip 对实测出口 IP 的共识判定）vs 右「实测结果」（经代理
+     真实测得的出口 / DNS / 平台响应），冲突时以实测为准。 */
+  var PB={busy:false};
+  var PB_VERDICTS={
+    "ok":["可达","OK","ok"],
+    "region-blocked":["地区受限","REGION BLOCKED","bad"],
+    "captcha-challenged":["触发验证码","CAPTCHA","warn"],
+    "unreachable":["不可达","UNREACHABLE","bad"],
+    "inconclusive":["无法定论","INCONCLUSIVE","warn"]
+  };
+  function pbRender(pb,ipj){
+    var box=$id("bzProbeResult"); if(!box) return;
+    var plats=pb.platforms||{};
+    var pRows=Object.keys(plats).map(function(name){
+      var p=plats[name]||{}, v=PB_VERDICTS[p.verdict]||PB_VERDICTS.inconclusive;
+      return '<div class="hw-prow"><span>'+esc(name)+'</span><b class="'+v[2]+'">'+L(v[0],v[1])+(p.httpStatus?(" · "+p.httpStatus):"")+'</b></div>';
+    }).join("");
+    var dns=pb.dns||{};
+    var meas='<div class="pb-col meas"><div class="pb-colhead">'+L("实测结果","MEASURED")+'<em>LIVE PROBE</em></div>'
+      +'<div class="hw-prow"><span>'+L("出口 IP","Exit IP")+'</span><b class="mono">'+esc(pb.exitIp||"—")+'</b></div>'
+      +'<div class="hw-prow"><span>'+L("出口一致性","Exit consistency")+'</span><b>'+(pb.consistency==="single-exit"?L("单出口","single exit"):pb.consistency==="multi-exit"?L("多出口 · 池轮换","multi-exit · pool"):"—")+'</b></div>'
+      +'<div class="hw-prow"><span>DNS '+L("解析器","resolver")+'</span><b class="mono">'+esc(dns.resolverIp||"—")+'</b></div>'
+      +(dns.ecs?'<div class="hw-prow"><span>ECS</span><b class="mono">'+esc(dns.ecs)+'</b></div>':"")
+      +(dns.signal?'<div class="pb-dns">'+esc(dns.signal)+'</div>':"")
+      +pRows+'</div>';
+    var inf;
+    if(!ipj){
+      inf='<div class="pb-col inf"><div class="pb-colhead">'+L("数据库推断","INFERRED")+'<em>/API/IP</em></div>'
+        +'<div class="pb-msg">'+L("正在拉取该出口 IP 的数据库判定…","Loading the database verdict for this exit IP…")+'</div></div>';
+    } else {
+      var c=ipj.consensus||{}, a=c.attribute||{}, pu=c.purity||{};
+      var gf=(c.geo&&c.geo.fields)||{};
+      var ctry=(gf.countryName&&gf.countryName.value)||(gf.country&&gf.country.value)||null;
+      var city=(gf.city&&gf.city.value)||null;
+      var lv=CONS_LEVEL[a.level]||CONS_LEVEL.unknown;
+      inf='<div class="pb-col inf"><div class="pb-colhead">'+L("数据库推断","INFERRED")+'<em>/API/IP</em></div>'
+        +'<div class="hw-prow"><span>'+L("属性","Type")+'</span><b>'+esc(L(CONS_ATTR_ZH[a.verdict]||"证据不足",CONS_ATTR_EN[a.verdict]||"Unknown"))+' · '+esc(L(lv.zh,lv.en))+'</b></div>'
+        +(pu.score!=null?'<div class="hw-prow"><span>'+L("共识纯净度","Consensus purity")+'</span><b>'+pu.score+' · '+esc(pu.grade||"")+'</b></div>':"")
+        +'<div class="hw-prow"><span>'+L("地理","Geo")+'</span><b>'+esc([ctry,city].filter(Boolean).join(" · ")||"—")+'</b></div>'
+        +'<div class="pb-dns">'+L("左列是数据库对该 IP 的推断，右列是经代理实测的事实；两者冲突时以实测为准。","Left: database inference for this IP. Right: measured through the proxy. When they disagree, the measurement wins.")+'</div></div>';
+    }
+    box.innerHTML='<div class="pb-cols">'+inf+meas+'</div>';
+  }
+  function bzProbeRun(){
+    var inp=$id("bzProbeInput"), btn=$id("bzProbeBtn"), box=$id("bzProbeResult");
+    if(!inp||!box||PB.busy) return;
+    var proxy=(inp.value||"").trim();
+    if(!proxy){
+      box.innerHTML='<div class="pb-msg warn">'+L("先粘贴一个代理地址（http:// 或 socks5:// 开头）","Paste a proxy URL first (starting http:// or socks5://)")+'</div>';
+      return;
+    }
+    inp.value=""; /* 凭据不留在 DOM 里 */
+    PB.busy=true; if(btn) btn.disabled=true;
+    function done(){ PB.busy=false; if(btn) btn.disabled=false; }
+    box.innerHTML='<div class="pb-msg">'+L("实测中…正在经该代理发送请求（最长约 25 秒）","Probing… sending requests through the proxy (up to ~25s)")+'</div>';
+    fetch("/api/probe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proxy:proxy})})
+      .then(function(r){ return r.json().then(function(j){ return {status:r.status,body:j||{}}; },function(){ return {status:r.status,body:{}}; }); })
+      .then(function(x){
+        if(x.status===429){
+          box.innerHTML='<div class="pb-msg warn">'+L("太频繁：同一来源 20 秒内只能实测一次，或当前并发已满，稍后再试。","Rate limited: one probe per source per 20s, or the probe pool is busy — retry shortly.")+'</div>';
+          done(); return;
+        }
+        var pb=x.body;
+        if(x.status!==200||(!pb.ok&&!pb.exitIp)){
+          box.innerHTML='<div class="pb-msg bad">'+L("实测失败：","Probe failed: ")+esc((pb.errors&&pb.errors[0])||pb.error||L("代理不可达或格式不对","proxy unreachable or malformed"))+'</div>';
+          done(); return;
+        }
+        pbRender(pb,null);
+        if(pb.exitIp){
+          fetch("/api/ip?ip="+encodeURIComponent(pb.exitIp))
+            .then(function(r){ return r.json(); })
+            .then(function(j){ pbRender(pb,j); done(); },function(){ done(); });
+        } else done();
+      })
+      .catch(function(){
+        box.innerHTML='<div class="pb-msg bad">'+L("实测请求失败（网络或服务异常）","Probe request failed (network or service error)")+'</div>';
+        done();
+      });
+  }
+  (function(){
+    var b=$id("bzProbeBtn"), inp=$id("bzProbeInput");
+    if(b) b.addEventListener("click",bzProbeRun);
+    if(inp) inp.addEventListener("keydown",function(e){ if(e.key==="Enter") bzProbeRun(); });
+  })();
+  window.bzProbeRun=bzProbeRun;
 
   /* ================= 总渲染 ================= */
   function render(){

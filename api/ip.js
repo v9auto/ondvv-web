@@ -1,5 +1,18 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.1
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.2
+   v3.2 变更（五层准确性升级，详见 v32/DESIGN-5LAYER.md）：
+   L1 一手事实进共识：RPKI 校验状态、RDAP 登记国、PeeringDB 类型、BGP 起源 AS
+      组成 registration/routing 家族参与计票；登记国 vs 定位国不一致、
+      RPKI invalid 等以 flags 形式进 consensus.facts，不再只是躺在 sources 里。
+   L2 物理测量仲裁：地理城市 / 国家出现分歧时，用 Globalping 全球探针做
+      ping 延迟仲裁（光速上限是物理事实，数据库嘴仗到此为止）；结果进
+      consensus.geo.arbitration，不覆盖投票值。?deep=1 可放宽触发门槛。
+   L3 公开名录对质：Tor 官方出口名单 / X4BNet 机房与 VPN 段 / Mullvad 官方
+      中继名单 —— 命中是「在不在名单里」的事实，不是模型评分，作为独立
+      家族（lists）进共识；Tor 名单命中单独即可确认 tor。名单 1 小时缓存。
+      firehol 已评估并弃用：level1 混有 bogon 段与滥用源，语义不是属性证据。
+   L4 实测探针模式：独立模块 v32/probe.js（不接进本 handler，部署另议）。
+   L5 标尺回归：v32/tests/calibration-runner.js，28 个已知真相 IP 常态化回归。
    v3.1 变更（详见同目录 CHANGES.md）：新增后端共识层 consensus ——
    属性按独立来源家族计票（单源最高 suspected，杜绝单源翻案）、
    地理逐字段投票（不再先到先得）、风险按 IP 级 / ASN 级 / 众包分组聚合、
@@ -16,8 +29,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.1 (+https://ondvv.com)';
-const V = '3.1';
+const UA = 'ondvv-ipcheck/3.2 (+https://ondvv.com)';
+const V = '3.2';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -499,6 +512,300 @@ async function s_ptr(ip) {
   throw (last || new Error('DoH 不可达'));
 }
 
+/* ============================================================
+   L3 公开名录对质（v3.2 新增）—— 命中与否是事实，不是评分
+   ------------------------------------------------------------
+   名录来源（全部已于 2026-12-09 实测可用，见 DESIGN-5LAYER.md）：
+   - Tor 官方出口名单：check.torproject.org/torbulkexitlist（纯 IPv4 列表）
+   - X4BNet 机房段 / VPN 段：github.com/X4BNet/lists_vpn（CIDR，v4+v6）
+   - Mullvad 官方中继名单：api.mullvad.net/www/relays/all/（JSON，精确 IP）
+   弃用 firehol：level1 混有 bogon 保留段（如 0.0.0.0/8）与滥用源清单，
+   语义是「攻击 / 保留段」而非网络属性，拿来做属性证据会系统性误伤。
+   名录在热实例内存里缓存 1 小时；拉取失败时用上次成功结果（并标注
+   fetchedAt），从未成功则整层降级为「未查」，绝不拿空名单冒充「未命中」。
+   只有「命中」产生证据；「未命中」什么都不证明（名单永远不全），
+   因此未命中不进 evidence、不进计票，只在 consensus.listHits 里记 checked。
+   ============================================================ */
+async function getText(url, ms = 15000, maxBytes = 8 * 1024 * 1024) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': UA } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text();
+    if (txt.length > maxBytes) throw new Error('响应过大（' + txt.length + ' 字节）');
+    return txt;
+  } finally { clearTimeout(t); }
+}
+function ipv4ToInt(s) {
+  const p = String(s || '').split('.');
+  if (p.length !== 4) return null;
+  let n = 0;
+  for (const x of p) {
+    if (!/^\d{1,3}$/.test(x)) return null;
+    const v = Number(x);
+    if (v > 255) return null;
+    n = n * 256 + v;
+  }
+  return n >>> 0;
+}
+function parseCidr4(text) {
+  const ranges = [];
+  for (const raw of String(text).split('\n')) {
+    const s = raw.trim();
+    if (!s || s[0] === '#') continue;
+    const m = /^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/.exec(s);
+    if (m) {
+      const base = ipv4ToInt(m[1]);
+      const bits = Number(m[2]);
+      if (base == null || bits > 32) continue;
+      const size = Math.pow(2, 32 - bits);
+      const start = Math.floor(base / size) * size;
+      ranges.push([start, start + size - 1]);
+    } else {
+      const v = ipv4ToInt(s);
+      if (v != null) ranges.push([v, v]);
+    }
+  }
+  ranges.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+  return ranges;
+}
+function inRanges4(v, ranges) {
+  let lo = 0, hi = ranges.length - 1, cand = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (ranges[mid][0] <= v) { cand = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return cand >= 0 && v <= ranges[cand][1];
+}
+function ipv6ToBig(s) {
+  const parts = String(s || '').toLowerCase().split('::');
+  if (parts.length > 2) return null;
+  const head = parts[0] ? parts[0].split(':') : [];
+  const tail = parts[1] ? parts[1].split(':') : [];
+  const fill = 8 - head.length - tail.length;
+  if (fill < 0) return null;
+  const full = head.concat(Array(fill).fill('0'), tail);
+  if (full.length !== 8) return null;
+  let hex = '';
+  for (const h of full) {
+    if (!/^[0-9a-f]{1,4}$/.test(h)) return null;
+    hex += h.padStart(4, '0');
+  }
+  try { return BigInt('0x' + hex); } catch (e) { return null; }
+}
+function parseCidr6(text) {
+  const ranges = [];
+  for (const raw of String(text).split('\n')) {
+    const s = raw.trim();
+    if (!s || s[0] === '#') continue;
+    const m = /^([0-9a-fA-F:]+)\/(\d{1,3})$/.exec(s);
+    if (m) {
+      const base = ipv6ToBig(m[1]);
+      const bits = BigInt(m[2]);
+      if (base == null || bits > 128n) continue;
+      const size = 1n << (128n - bits);
+      const start = (base / size) * size;
+      ranges.push([start, start + size - 1n]);
+    } else {
+      const v = ipv6ToBig(s);
+      if (v != null) ranges.push([v, v]);
+    }
+  }
+  ranges.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)));
+  return ranges;
+}
+function inRanges6(v, ranges) {
+  let lo = 0, hi = ranges.length - 1, cand = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (ranges[mid][0] <= v) { cand = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return cand >= 0 && v <= ranges[cand][1];
+}
+const LIST_TTL = 60 * 60 * 1000;
+const LIST_STATE = { at: 0, data: null, inflight: null };
+async function fetchLists() {
+  const one = async fn => { try { return await fn(); } catch (e) { return null; } };
+  const [torTxt, dc4Txt, dc6Txt, vpn4Txt, vpn6Txt, mvJson] = await Promise.all([
+    one(() => getText('https://check.torproject.org/torbulkexitlist')),
+    one(() => getText('https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt')),
+    one(() => getText('https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv6.txt')),
+    one(() => getText('https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt')),
+    one(() => getText('https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv6.txt')),
+    one(() => getJSON('https://api.mullvad.net/www/relays/all/', 15000))
+  ]);
+  const data = { fetchedAt: new Date().toISOString(), ok: {}, tor4: null, dc4: null, dc6: null, vpn4: null, vpn6: null, mv4: null, mv6: null };
+  if (torTxt) {
+    data.tor4 = new Set();
+    torTxt.split('\n').forEach(l => { const v = ipv4ToInt(l.trim()); if (v != null) data.tor4.add(v); });
+    data.ok.tor = data.tor4.size > 0;
+  }
+  if (dc4Txt) { data.dc4 = parseCidr4(dc4Txt); data.ok.x4bDatacenter = data.dc4.length > 0; }
+  if (dc6Txt) { data.dc6 = parseCidr6(dc6Txt); }
+  if (vpn4Txt) { data.vpn4 = parseCidr4(vpn4Txt); data.ok.x4bVpn = data.vpn4.length > 0; }
+  if (vpn6Txt) { data.vpn6 = parseCidr6(vpn6Txt); }
+  if (Array.isArray(mvJson)) {
+    data.mv4 = new Set(); data.mv6 = new Set();
+    mvJson.forEach(r => {
+      if (!r) return;
+      const v4 = ipv4ToInt(r.ipv4_addr_in); if (v4 != null) data.mv4.add(v4);
+      if (r.ipv6_addr_in) { const b = ipv6ToBig(r.ipv6_addr_in); if (b != null) data.mv6.add(b.toString(16)); }
+    });
+    data.ok.mullvad = data.mv4.size > 0;
+  }
+  return data;
+}
+async function getLists() {
+  if (LIST_STATE.data && Date.now() - LIST_STATE.at < LIST_TTL) return LIST_STATE.data;
+  if (LIST_STATE.inflight) return LIST_STATE.inflight;
+  LIST_STATE.inflight = fetchLists()
+    .then(d => {
+      LIST_STATE.inflight = null;
+      if (d && (d.ok.tor || d.ok.x4bDatacenter || d.ok.x4bVpn || d.ok.mullvad)) {
+        LIST_STATE.data = d; LIST_STATE.at = Date.now();
+        return d;
+      }
+      return LIST_STATE.data; /* 全部拉取失败：有旧缓存用旧的，没有就 null（整层降级） */
+    })
+    .catch(() => { LIST_STATE.inflight = null; return LIST_STATE.data; });
+  return LIST_STATE.inflight;
+}
+/* 名录命中查询：返回 hits + 本次真正查过的名单（checked）。
+   查不到的名单不出现在 checked 里 —— 前端据此区分「查了没命中」与「没查」。 */
+function listMembership(ip, lists) {
+  if (!lists) return null;
+  const hits = { tor: false, vpnProvider: null, vpnRange: false, datacenterRange: false };
+  const checked = [];
+  if (isIPv4(ip)) {
+    const v = ipv4ToInt(ip);
+    if (lists.tor4) { checked.push('Tor 官方出口名单'); hits.tor = lists.tor4.has(v); }
+    if (lists.dc4) { checked.push('X4BNet 机房段'); hits.datacenterRange = inRanges4(v, lists.dc4); }
+    if (lists.vpn4) { checked.push('X4BNet VPN 段'); hits.vpnRange = inRanges4(v, lists.vpn4); }
+    if (lists.mv4) { checked.push('Mullvad 官方中继名单'); if (lists.mv4.has(v)) hits.vpnProvider = 'Mullvad'; }
+  } else {
+    const b = ipv6ToBig(ip);
+    if (b != null) {
+      if (lists.dc6) { checked.push('X4BNet 机房段（IPv6）'); hits.datacenterRange = inRanges6(b, lists.dc6); }
+      if (lists.vpn6) { checked.push('X4BNet VPN 段（IPv6）'); hits.vpnRange = inRanges6(b, lists.vpn6); }
+      if (lists.mv6) { checked.push('Mullvad 官方中继名单'); if (lists.mv6.has(b.toString(16))) hits.vpnProvider = 'Mullvad'; }
+      /* Tor 官方 bulk 名单只有 IPv4：IPv6 目标不算查过 Tor 名单 */
+    }
+  }
+  return { hits, checked, fetchedAt: lists.fetchedAt };
+}
+
+/* ============================================================
+   L2 物理测量仲裁（v3.2 新增）—— Globalping 延迟仲裁
+   ------------------------------------------------------------
+   原理：光在光纤里约 200 km/ms，往返时延给出探针↔目标距离的物理上限。
+   数据库说西雅图、另一半说纽约时，从两地各发一次 ping：真位置一侧的
+   本地探针 min-RTT 必然是个位数毫秒，错误一侧必然是跨大陆的几十毫秒，
+   这不是任何数据库的「意见」，是测出来的。
+   规则：只在地理有分歧时触发（?deep=1 放宽到「非全票一致」）；
+   总预算 ≤12 秒，API 失败 / 超时 / 目标不响应 ICMP 一律静默降级为
+   无仲裁（arbitration=null 或 winner=null），绝不编造赢家。
+   仲裁结果只进 consensus.geo.arbitration，不覆盖投票产生的 geo 值：
+   「多数票说 X、物理测量说 Y」两个事实都摆出来，由前端并列展示。
+   ============================================================ */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function globalpingArbitrate(ip, candidates, opts) {
+  const budgetMs = (opts && opts.budgetMs) || 12000;
+  const startedAt = Date.now();
+  const locs = [];
+  const seenCity = new Set();
+  (candidates || []).forEach(c => {
+    if (!c || !c.city) return;
+    const key = String(c.city).toLowerCase();
+    if (seenCity.has(key)) return;
+    seenCity.add(key);
+    const loc = { city: c.city };
+    if (c.country && /^[A-Za-z]{2}$/.test(c.country)) loc.country = c.country.toUpperCase();
+    locs.push({ loc, candidate: c.city });
+  });
+  /* 固定观察点：与候选城市重合的跳过；它们既作 Anycast 判据（多地都低延迟
+     = 目标在多地都有落点），也作候选城市无本地探针时的距离旁证。 */
+  [['Los Angeles', 'US'], ['Frankfurt', 'DE'], ['Singapore', 'SG']].forEach(([city, cc]) => {
+    if (seenCity.has(city.toLowerCase())) return;
+    seenCity.add(city.toLowerCase());
+    locs.push({ loc: { city, country: cc }, candidate: null });
+  });
+  if (!locs.length) return null;
+  let mid = null;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://api.globalping.io/v1/measurements', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'user-agent': UA, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'ping', target: ip, locations: locs.map(x => x.loc), limit: locs.length, measurementOptions: { packets: 3 } })
+    });
+    clearTimeout(t);
+    if (!r.ok) return null; /* 限流 / 参数问题：静默降级 */
+    const created = await r.json();
+    mid = created && created.id;
+    if (!mid) return null;
+  } catch (e) { return null; }
+  let result = null;
+  while (Date.now() - startedAt < budgetMs) {
+    await sleep(1500);
+    try {
+      const d = await getJSON('https://api.globalping.io/v1/measurements/' + encodeURIComponent(mid), 6000);
+      if (d && (d.status === 'finished' || d.status === 'offline')) { result = d; break; }
+    } catch (e) { /* 单次轮询失败不放弃，等下一轮 */ }
+  }
+  if (!result) return { method: 'latency', winner: null, reason: 'measurement-timeout', evidence: [], anycastSuspected: false, note: 'Globalping 测量在预算时间内未完成，本次不做物理仲裁。' };
+  const evidence = [];
+  (result.results || []).forEach(rr => {
+    const p = rr.probe || {};
+    const st = (rr.result && rr.result.stats) || {};
+    evidence.push({
+      vantage: (p.city || '?') + (p.country ? ', ' + p.country : ''),
+      probeCity: p.city || null, probeCountry: p.country || null,
+      probeAsn: p.asn || null, minRttMs: st.min != null ? Number(st.min) : null,
+      avgRttMs: st.avg != null ? Number(st.avg) : null, loss: st.loss != null ? Number(st.loss) : null
+    });
+  });
+  const responsive = evidence.filter(e => e.minRttMs != null);
+  if (!responsive.length) {
+    return { method: 'latency', winner: null, reason: 'target-no-response', evidence, anycastSuspected: false, note: '目标对所有探针的 ICMP ping 均无响应（可能屏蔽 ping），物理仲裁无数据，不下结论。' };
+  }
+  /* Anycast 判据：≥3 个互不相同城市的探针 min-RTT 都 <25ms，
+     说明目标在多地同时有落点，单点城市之争本身无意义。 */
+  const lowCities = new Set(responsive.filter(e => e.minRttMs < 25).map(e => String(e.probeCity || '').toLowerCase()));
+  const anycastSuspected = lowCities.size >= 3;
+  /* 候选城市本地延迟：探针实际所在城市与候选城市同名才算数
+     （Globalping 可能就近分配探针，实际城市以返回的 probe.city 为准） */
+  const candScores = (candidates || []).filter(c => c && c.city).map(c => {
+    const local = responsive.filter(e => String(e.probeCity || '').toLowerCase() === String(c.city).toLowerCase());
+    return { city: c.city, localMin: local.length ? Math.min.apply(null, local.map(e => e.minRttMs)) : null };
+  });
+  let winner = null, reason = null;
+  if (anycastSuspected) {
+    reason = 'anycast-suspected';
+  } else {
+    const withLocal = candScores.filter(c => c.localMin != null).sort((a, b) => a.localMin - b.localMin);
+    if (!withLocal.length) reason = 'no-local-probe';
+    else if (withLocal.length === 1) {
+      if (withLocal[0].localMin <= 20) winner = withLocal[0].city;
+      else reason = 'local-rtt-too-high';
+    } else if (withLocal[0].localMin <= 20 && withLocal[1].localMin - withLocal[0].localMin >= 15) {
+      winner = withLocal[0].city;
+    } else reason = 'margin-too-small';
+  }
+  return {
+    method: 'latency', winner, reason,
+    candidates: candScores,
+    evidence, anycastSuspected,
+    elapsedMs: Date.now() - startedAt,
+    note: anycastSuspected
+      ? '多个相距遥远的城市探针都测到 <25ms 低延迟：目标疑似 Anycast（多地落点），单点城市定位无意义。'
+      : winner
+        ? '物理仲裁支持「' + winner + '」：该市本地探针 min-RTT 显著低于其它候选城市（光速上限约束，伪造不了）。仲裁不覆盖地理投票值，两者并列展示。'
+        : '物理仲裁未能定案（' + (reason || '证据不足') + '）：探针数据已列明，地理结论维持投票结果并保留分歧标记。'
+  };
+}
+
 /* ---------------- 需密钥来源（未配置则跳过） ---------------- */
 /* ipregistry：带密钥时在服务端取（浏览器端 key=tryout 会被 429，服务端带 key 稳定，
    且整份响应进 /api/ip 的 5 分钟缓存，重复查询不浪费额度）。
@@ -801,7 +1108,11 @@ const SOURCE_FAMILIES = {
   ipregistry: 'ipregistry', ipinfo: 'ipinfo', ipqs: 'ipqs', ip2location: 'ip2location',
   scamalytics: 'scamalytics',
   abuseipdb: 'crowd-threat', sfs: 'crowd-threat', otx: 'crowd-threat', greynoise: 'crowd-threat',
-  ptr: 'registry'
+  ptr: 'registry',
+  /* L3 名录家族（v3.2）：Tor 官方名单 / X4BNet / Mullvad 官方名单同属
+     「公开名录」这一个独立家族 —— 它们都是可核查的名单事实，但口径同类，
+     合计只算一个家族，不许三个名单命中就冒充三家独立情报。 */
+  lists: 'lists', torlist: 'lists', x4bnet: 'lists', mullvad: 'lists'
 };
 /* evidence 里只带来源显示名，反查回 source id 再取家族 */
 const EVIDENCE_SRC_TO_ID = {
@@ -811,7 +1122,9 @@ const EVIDENCE_SRC_TO_ID = {
   'PeeringDB': 'pdb', 'StopForumSpam': 'sfs', 'AlienVault OTX': 'otx',
   'ipregistry': 'ipregistry', 'IPinfo': 'ipinfo', 'AbuseIPDB': 'abuseipdb',
   'IPQualityScore': 'ipqs', 'IP2Location.io / IP2Proxy': 'ip2location',
-  'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise'
+  'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise',
+  'Tor 官方出口名单': 'torlist', 'X4BNet 名录': 'x4bnet', 'Mullvad 官方中继名单': 'mullvad',
+  '公开名录对质': 'lists'
 };
 function familyOf(id) { return SOURCE_FAMILIES[id] || ('src:' + (id || 'unknown')); }
 
@@ -918,6 +1231,39 @@ function buildConsensus(input) {
     claims[claim].families.add(fam);
     claims[claim].sources.push({ source: e.src, family: fam, txt: e.txt });
   });
+  /* ---------- 1b) L3 名录家族注入（v3.2）：命中是名单事实，按一个家族计票 ---------- */
+  const listHits = input.listHits || null;
+  function addClaim(claim, fam, sourceName, txt) {
+    if (!claims[claim]) claims[claim] = { families: new Set(), sources: [] };
+    claims[claim].families.add(fam);
+    if (!claims[claim].sources.some(s => s.source === sourceName && s.txt === txt)) {
+      claims[claim].sources.push({ source: sourceName, family: fam, txt });
+    }
+  }
+  if (listHits && listHits.hits) {
+    const h = listHits.hits;
+    if (h.tor) addClaim('tor', 'lists', 'Tor 官方出口名单', '该 IP 在 Tor Project 官方 bulk 出口名单中（名单事实，非模型推断）');
+    if (h.vpnProvider) addClaim('vpn', 'lists', h.vpnProvider + ' 官方中继名单', '该 IP 是 ' + h.vpnProvider + ' 官方公布的中继服务器地址（厂商自证）');
+    if (h.vpnRange) addClaim('vpn', 'lists', 'X4BNet 名录', '该 IP 落在 X4BNet 维护的已知 VPN 地址段内');
+    if (h.datacenterRange) addClaim('hosting', 'lists', 'X4BNet 名录', '该 IP 落在 X4BNet 维护的已知机房 / 托管地址段内');
+  }
+  /* ---------- 1c) L1 登记 / 路由家族显性计票（v3.2） ----------
+     PeeringDB 自报类型与 BGP 起源 AS 绑定成一票：类型是运营方对「起源 AS
+     是什么网络」的登记自报，与 s_pdb 的 ev 是同一事实，这里在共识层再确认
+     一次（Set 去重，不会双计）；RDAP 地址块名自带托管命名的同理。 */
+  const regFacts = input.regFacts || null;
+  if (regFacts) {
+    if (regFacts.pdbType) {
+      const it = String(regFacts.pdbType);
+      const asnLbl = regFacts.bgpAsns && regFacts.bgpAsns.length ? 'AS' + regFacts.bgpAsns[0] : '该 ASN';
+      if (/^isp$/i.test(it) || /cable|dsl/i.test(it)) addClaim('residential', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
+      else if (/content/i.test(it)) addClaim('hosting', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
+      else if (/enterprise/i.test(it)) addClaim('business', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
+    }
+    if (regFacts.rdapName && /cloud|hosting|datacenter|data[- ]?center|\bvps\b/i.test(regFacts.rdapName)) {
+      addClaim('hosting', 'registry', 'RDAP 注册库', 'RDAP 地址块名「' + regFacts.rdapName + '」自带托管 / 云命名（登记家族票）');
+    }
+  }
   const claimSummary = {};
   Object.keys(claims).forEach(c => {
     claimSummary[c] = {
@@ -947,6 +1293,19 @@ function buildConsensus(input) {
     else if (supFams.size === 1) level = 'suspected';
     if (level === 'confirmed' && supFams.size >= 2 && oppFams.size >= 1) level = 'contested'; /* 防御：与上一行互斥，不会触发，仅表意 */
   }
+  /* L3 特例（v3.2）：Tor 官方名单命中是 Tor Project 自己公布的出口清单，
+     属于名单事实而非任何一家的情报推断 —— 单独即可确认 tor，不受
+     「单源最高 suspected」的家族计票规则约束（该规则约束的是推断）。 */
+  const torListHit = !!(listHits && listHits.hits && listHits.hits.tor);
+  if (torListHit && verdict !== 'tor') {
+    verdict = 'tor';
+    supporting = claims['tor'] ? claims['tor'].sources : [];
+    opposing = [];
+    Object.keys(claims).forEach(c => {
+      if (c !== 'tor' && incompatible(c, 'tor')) opposing = opposing.concat(claims[c].sources.map(s => Object.assign({ claim: c }, s)));
+    });
+  }
+  if (torListHit) level = 'confirmed';
   const attribute = {
     verdict, level,
     familiesSupporting: verdict === 'unknown' ? 0 : claims[verdict].families.size,
@@ -961,6 +1320,10 @@ function buildConsensus(input) {
           ? '≥2 个独立家族同向且无家族反对，属性结论成立。'
           : '没有任何来源给出可计票的属性证据。'
   };
+  if (torListHit) {
+    attribute.note = 'Tor 官方出口名单命中：该 IP 是 Tor Project 公布的当前出口节点（名单事实），单独确认 tor，不适用单源定级规则。' +
+      (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出互斥属性证据，已在 opposing 列明。' : '');
+  }
 
   /* ---------- 2) 地理共识：逐字段投票（家族加权优先，票数次之） ---------- */
   const GEO_FIELDS = ['country', 'countryName', 'region', 'city', 'timezone', 'asn', 'org'];
@@ -1055,7 +1418,7 @@ function buildConsensus(input) {
   const famPresent = new Set(okSourceIds.map(id => familyOf(id)));
   /* 期望家族：无密钥侧 6 个（registry / ip-api / ipapi.is / proxycheck /
      ipwho-ipsb / crowd-threat）+ 已配置密钥源各自的家族 */
-  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'proxycheck', 'ipwho-ipsb', 'crowd-threat']);
+  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'proxycheck', 'ipwho-ipsb', 'crowd-threat', 'lists']);
   okSourceIds.forEach(id => expectedFams.add(familyOf(id)));
   (input.keyedSourceIds || []).forEach(id => expectedFams.add(familyOf(id)));
   const srcRatio = coverage.total ? coverage.ok / coverage.total : 0;
@@ -1100,7 +1463,61 @@ function buildConsensus(input) {
   attribute.signals = signals;
   if (signals.length) attribute.note += ' 另有 PTR 弱旁证 ' + signals.length + ' 条，见 attribute.signals（不改变定级）。';
 
-  return { version: '1.1', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection };
+  /* ---------- 7) L1 一手事实（v3.2）：登记 / 路由事实与矛盾旗标 ---------- */
+  let factsSection = null;
+  if (regFacts) {
+    const flags = [];
+    const geoCountry = geo.country && geo.country.value ? String(geo.country.value).toUpperCase() : null;
+    if (regFacts.rdapCountry && geoCountry && regFacts.rdapCountry !== geoCountry) {
+      flags.push({
+        type: 'reg-geo-country-mismatch', severity: 'notice',
+        txt: 'RDAP 登记国 ' + regFacts.rdapCountry + ' 与地理投票国 ' + geoCountry + ' 不一致。登记国是地址块持有者的登记地、不是使用地：跨国运营商登记国与落点国不同是常态，本旗标只作旁证；但当结论依赖 geofeed 类地理数据时，它是「地理可能被人为改写」的排查线索。'
+      });
+    }
+    if (regFacts.rpkiStatus && /^invalid/i.test(regFacts.rpkiStatus)) {
+      flags.push({
+        type: 'rpki-invalid', severity: 'warning',
+        txt: 'RPKI 校验为 ' + regFacts.rpkiStatus + '：该前缀的 BGP 宣告与 ROA 登记不一致（起源 AS 或前缀长度对不上），是路由层硬异常，与地址块的登记事实矛盾。'
+      });
+    } else if (regFacts.rpkiStatus && /notfound/i.test(regFacts.rpkiStatus)) {
+      flags.push({
+        type: 'rpki-notfound', severity: 'info',
+        txt: '该前缀没有 ROA 登记（RPKI notfound）：大量正常网络未做 ROA，仅作背景，不作负面证据。'
+      });
+    }
+    factsSection = {
+      rpki: regFacts.rpkiStatus ? {
+        status: regFacts.rpkiStatus, roas: regFacts.rpkiRoas != null ? regFacts.rpkiRoas : null,
+        originAsn: regFacts.bgpAsns && regFacts.bgpAsns.length ? 'AS' + regFacts.bgpAsns[0] : null,
+        prefix: regFacts.bgpPrefix || null
+      } : null,
+      registration: {
+        country: regFacts.rdapCountry || null, countrySource: regFacts.rdapCountrySource || null,
+        holder: regFacts.rdapHolder || null, blockName: regFacts.rdapName || null,
+        registered: regFacts.registered || null
+      },
+      routing: {
+        prefix: regFacts.bgpPrefix || null, originAsns: regFacts.bgpAsns || [],
+        asHolder: regFacts.asHolder || null, peeringdbType: regFacts.pdbType || null
+      },
+      flags,
+      note: '本节是一手登记 / 路由事实（RIR 注册库 + BGP 宣告 + RPKI 校验 + 运营方自报），不是任何商业库的推断。flags 只提示矛盾点、不自动改判：登记国≠使用国本身常见，RPKI invalid 才是路由层硬异常。'
+    };
+  }
+
+  /* ---------- 8) L3 名录对质结果（v3.2） ---------- */
+  const listSection = listHits ? {
+    tor: !!listHits.hits.tor, vpnProvider: listHits.hits.vpnProvider || null,
+    vpnRange: !!listHits.hits.vpnRange, datacenterRange: !!listHits.hits.datacenterRange,
+    checked: listHits.checked || [], fetchedAt: listHits.fetchedAt || null,
+    note: '名录命中是「在不在公开名单里」的事实（Tor 官方名单 / 厂商自证名单 / 社区维护段表），作为独立家族 lists 计票；未命中不证明任何事（名单永远不全），checked 列明本次真正查过的名单。'
+  } : null;
+
+  /* L2 仲裁槽位：buildConsensus 是纯函数不发请求，槽位由主函数在
+     共识建成后按触发条件填充（见 globalpingArbitrate）。 */
+  geoOut.arbitration = null;
+
+  return { version: '1.2', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection };
 }
 
 /* ---------------- 主函数 ---------------- */
@@ -1110,6 +1527,8 @@ module.exports = async function (req, res) {
   const xff = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim();
   const ip = String(q || xff).trim().replace(/^\[|\]$/, '');
   const explicit = !!String(q || '').trim();          /* 显式 ?ip= 才允许被缓存 */
+  const deep = String((req.query && req.query.deep) || '') === '1';  /* ?deep=1：放宽 L2 仲裁触发门槛 */
+  const cacheKey = ip + (deep ? ':deep' : '');
 
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', explicit
@@ -1123,7 +1542,7 @@ module.exports = async function (req, res) {
   }
 
   if (explicit) {
-    const hit = cacheGet(ip);
+    const hit = cacheGet(cacheKey);
     if (hit) {
       res.setHeader('x-ondvv-cache', 'HIT');
       res.statusCode = 200;
@@ -1153,6 +1572,8 @@ module.exports = async function (req, res) {
   const pPtr = s_ptr(ip).catch(e => ({ __err: 'rDNS: ' + e.message }));
   const pSfs = s_sfs(ip).catch(e => ({ __err: 'StopForumSpam: ' + e.message }));
   const pOtx = s_otx(ip).catch(e => ({ __err: 'AlienVault OTX: ' + e.message }));
+  /* L3 名录与所有来源并行预热（命中内存缓存时近乎零成本） */
+  const pLists = getLists().catch(() => null);
 
   function asnFrom(r) {
     if (!r || r.__err) return null;
@@ -1265,6 +1686,31 @@ module.exports = async function (req, res) {
     out.basic.hostname = ptr.ptr || null;
   }
 
+  /* ---------- L3 名录对质登记（v3.2） ---------- */
+  const listsData = await pLists;
+  const membership = listsData ? listMembership(ip, listsData) : null;
+  if (membership) {
+    const h = membership.hits;
+    const hitTxt = [];
+    if (h.tor) hitTxt.push('Tor 官方名单命中');
+    if (h.vpnProvider) hitTxt.push(h.vpnProvider + ' 官方中继名单命中');
+    if (h.vpnRange) hitTxt.push('X4BNet VPN 段命中');
+    if (h.datacenterRange) hitTxt.push('X4BNet 机房段命中');
+    out.sources.push({
+      id: 'lists', name: '公开名录对质', group: 'lists', ok: true, keyless: true,
+      say: '查过 ' + membership.checked.length + ' 张名单（' + membership.checked.join('、') + '）；' +
+        (hitTxt.length ? '命中：' + hitTxt.join('；') : '均未命中（未命中不证明干净，名单永远不全）'),
+      fields: { tor: h.tor, vpnProvider: h.vpnProvider, vpnRange: h.vpnRange, datacenterRange: h.datacenterRange, checked: membership.checked, fetchedAt: membership.fetchedAt }
+    });
+    /* 只有命中进 evidence（未命中什么都不证明）；家族归属见 SOURCE_FAMILIES 的 lists */
+    if (h.tor) out.evidence.push({ k: 'tor', src: 'Tor 官方出口名单', grade: 'A', txt: '该 IP 在 Tor Project 官方 bulk 出口名单中（名单事实，非模型推断）' });
+    if (h.vpnProvider) out.evidence.push({ k: 'vpn', src: 'Mullvad 官方中继名单', grade: 'A', txt: '该 IP 是 Mullvad 官方公布的中继服务器地址（厂商自证）' });
+    if (h.vpnRange) out.evidence.push({ k: 'vpn', src: 'X4BNet 名录', grade: 'B', txt: '该 IP 落在 X4BNet 维护的已知 VPN 地址段内' });
+    if (h.datacenterRange) out.evidence.push({ k: 'hosting', src: 'X4BNet 名录', grade: 'B', txt: '该 IP 落在 X4BNet 维护的已知机房 / 托管地址段内' });
+  } else {
+    out.sources.push({ id: 'lists', name: '公开名录对质', group: 'lists', ok: false, keyless: true, say: '名录拉取失败且无缓存，本次未查（整层降级，不影响其它结论）' });
+  }
+
   all.concat([ptr]).forEach(absorb);
 
   /* ---------- 兼容字段 ---------- */
@@ -1355,6 +1801,20 @@ module.exports = async function (req, res) {
   });
   const blChecked = out.blacklist && out.blacklist.lists ? out.blacklist.lists.map(l => l.name) : [];
   const blCandidates = ['StopForumSpam', 'ipapi.is · is_abuser', 'Scamalytics · 外部黑名单', 'AbuseIPDB · 滥用置信度 ≥25', 'ipregistry · 滥用 / 威胁标记', 'Spamhaus 等 DNSBL（本站不查）'];
+  /* L1 一手事实组装（v3.2）：只搬运已取到的登记 / 路由字段，不新发请求 */
+  const regFacts = {
+    rpkiStatus: (rpki && !rpki.__err && rpki.fields) ? rpki.fields.status : null,
+    rpkiRoas: (rpki && !rpki.__err && rpki.fields) ? rpki.fields.roas : null,
+    rdapCountry: (rd && !rd.__err && rd.facts) ? rd.facts.rdapCountry : null,
+    rdapCountrySource: (rd && !rd.__err && rd.fields) ? rd.fields.countrySource : null,
+    rdapName: (rd && !rd.__err && rd.facts) ? rd.facts.rdapName : null,
+    rdapHolder: (rd && !rd.__err && rd.facts) ? rd.facts.rdapHolder : null,
+    registered: (rd && !rd.__err && rd.facts) ? rd.facts.registered : null,
+    bgpPrefix: (net && !net.__err && net.facts) ? net.facts.bgpPrefix : null,
+    bgpAsns: (net && !net.__err && net.facts) ? (net.facts.bgpAsns || []).map(String) : [],
+    asHolder: (asOv && !asOv.__err && asOv.facts) ? asOv.facts.asHolder : null,
+    pdbType: (pdb && !pdb.__err && pdb.facts) ? pdb.facts.pdbType : null
+  };
   out.consensus = buildConsensus({
     evidence: out.evidence,
     geoBySource: all.filter(r => r && !r.__err && r.geo).map(r => ({ id: r.id, name: r.name, geo: r.geo })),
@@ -1367,7 +1827,9 @@ module.exports = async function (req, res) {
     keyedExpected: tasks.length,
     keyedOk: opt.filter(o => o && !o.__err).length,
     keyedSourceIds: opt.filter(o => o && !o.__err).map(o => o.id),
-    ptr: ptrInfo
+    ptr: ptrInfo,
+    listHits: membership,
+    regFacts
   });
   /* 地理改用共识投票值覆盖 v3.0 的「先到先得」（out.geo 字段形状不变，
      分歧明细在 consensus.geo.fields 里逐项列明） */
@@ -1376,12 +1838,34 @@ module.exports = async function (req, res) {
     if (f && f.value != null) out.geo[k] = f.value;
   });
   notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
+  notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
+
+  /* ---------- L2 物理仲裁（v3.2）：共识建成后、地理有分歧才触发 ---------- */
+  {
+    const cf = (out.consensus.geo && out.consensus.geo.fields) || {};
+    const cityF = cf.city || {}, countryF = cf.country || {};
+    const disputed = !!(cityF.disputed || countryF.disputed);
+    const nonUnanimous = (cityF.agreement != null && cityF.agreement < 1) || (countryF.agreement != null && countryF.agreement < 1);
+    if (disputed || (deep && nonUnanimous)) {
+      const candCities = Object.keys(cityF.votes || {}).slice(0, 2).map(v => {
+        const gs = all.filter(r => r && !r.__err && r.geo && r.geo.city === v)[0];
+        return { city: v, country: (gs && gs.geo && gs.geo.country) || countryF.value || null };
+      }).filter(c => c.city)
+        /* 「New York」与「New York City」是同一城市的字符串变体，不是分歧：
+           两者同时入围时去掉带 City 后缀的那个，不浪费探针名额 */
+        .filter((c, i, arr) => !arr.some((o, j) => j !== i && c.city.toLowerCase() === (o.city + ' city').toLowerCase()));
+      if (candCities.length) {
+        const arb = await globalpingArbitrate(ip, candCities).catch(() => null);
+        if (arb) out.consensus.geo.arbitration = arb;
+      }
+    }
+  }
 
   const body = JSON.stringify(out);
   /* 只留「查干净」的响应：后端整体成功且来源够（未 degraded）。
      失败的查询缓存下来，5 分钟内每个人都会看到残缺结论。 */
   if (explicit && out.ok && !out.degraded) {
-    cacheSet(ip, body);
+    cacheSet(cacheKey, body);
     res.setHeader('x-ondvv-cache', 'MISS');
   }
 
@@ -1394,3 +1878,9 @@ module.exports.ptrName = ptrName;
 module.exports.classifyPtr = classifyPtr;
 module.exports.buildConsensus = buildConsensus;
 module.exports.SOURCE_FAMILIES = SOURCE_FAMILIES;
+module.exports.parseCidr4 = parseCidr4;
+module.exports.inRanges4 = inRanges4;
+module.exports.parseCidr6 = parseCidr6;
+module.exports.inRanges6 = inRanges6;
+module.exports.listMembership = listMembership;
+module.exports.globalpingArbitrate = globalpingArbitrate;

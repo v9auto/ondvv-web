@@ -8230,6 +8230,13 @@ var RP_BRANDS={
     var c=consOf(); if(!c||!c.geo||!c.geo.fields||!c.geo.fields[k]) return null;
     var v=c.geo.fields[k].value; return (v==null||v==="")?null:String(v);
   }
+  /* v3.5.5：ISO alpha-2 国家码 → 国旗 emoji（regional indicator 两码点
+     程序组合，无图片资源、无外部请求）；非两位字母码返回 "" 不渲染。 */
+  function flagEmoji(code){
+    var s=String(code==null?"":code).trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(s)) return "";
+    return String.fromCodePoint(0x1F1E6+s.charCodeAt(0)-65, 0x1F1E6+s.charCodeAt(1)-65);
+  }
   function consAnycast(){
     if(S.api&&S.api.facts&&S.api.facts.anycast) return true;
     var ip=S.ipr&&S.ipr.connection;
@@ -8555,7 +8562,15 @@ var RP_BRANDS={
     if(fl){ fl.textContent=cc||"IP"; fl.style.display=cc?"":"none"; }
     var pg=primaryGeo();
     var geo=$id("v-geo");
-    if(geo) geo.textContent=(pg.city? (pg.city+" · ") : "")+(cc? String(cc).toUpperCase() : (pg.country||L("地区未知","region unknown")));
+    if(geo){
+      /* v3.5.5：IP 摘要国家码前加国旗 emoji（只此一处，不铺满各卡）。
+         旗码取共识国家码优先（consGeoWinner("country")），无共识回退
+         legacy cc；摘要未显示国家（地区未知）或无有效码时不加旗、
+         不留占位。旗本身不上色，分歧处理与既有文本一致。 */
+      var ccTxt=cc? String(cc).toUpperCase() : (pg.country||L("地区未知","region unknown"));
+      var flag=(cc||pg.country)? flagEmoji(consGeoWinner("country")||cc) : "";
+      geo.textContent=(pg.city? (pg.city+" · ") : "")+(flag? (flag+" ") : "")+ccTxt;
+    }
     var isp=$id("v-isp");
     if(isp) isp.textContent=pg.isp||pg.org||L("运营商未知","ISP unknown");
   }

@@ -1,5 +1,15 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.2
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.3
+   v3.3 变更（探针抽查，详见 v33/DESIGN-V33.md）：地理无家族级分歧时，
+   除仲裁外再加一道轻量 Globalping 抽查（本地探针 + 两个远端观察点，
+   一次测量、预算 ≤6 秒、仅显式 ?ip= 查询）：数据库一致也可能是集体
+   过时，探针用物理延迟抽查共识城市的大方向；结果进
+   consensus.geo.probeCheck（consistent / inconsistent / anycast），
+   不一致时另在 consensus.facts.flags 追加 warning 旗标。抽查与仲裁
+   互斥（同一次查询最多一次 Globalping 测量），且永不改写地理投票值。
+   仲裁触发口径随之收紧为「家族级分歧」（agreement < 1）：同家族内部的
+   字符串异写（如 New York / New York City、ip.sb 与 ipwho.is 同家族
+   异写）不是家族间分歧，归抽查处理；?deep=1 仍可放宽到原始分歧。
    v3.2 变更（五层准确性升级，详见 v32/DESIGN-5LAYER.md）：
    L1 一手事实进共识：RPKI 校验状态、RDAP 登记国、PeeringDB 类型、BGP 起源 AS
       组成 registration/routing 家族参与计票；登记国 vs 定位国不一致、
@@ -29,8 +39,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.2 (+https://ondvv.com)';
-const V = '3.2';
+const UA = 'ondvv-ipcheck/3.3 (+https://ondvv.com)';
+const V = '3.3';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -395,7 +405,7 @@ async function s_sfs(ip) {
 async function s_otx(ip) {
   const kind = isIPv4(ip) ? 'IPv4' : 'IPv6';
   const d = await getJSON('https://otx.alienvault.com/api/v1/indicators/' + kind + '/' + encodeURIComponent(ip) + '/general', 8000,
-    { 'user-agent': 'Mozilla/5.0 (compatible; onvv-ipcheck/3.0; +https://ondvv.com)' });
+    { 'user-agent': 'Mozilla/5.0 (compatible; ondvv-ipcheck/3.3; +https://ondvv.com)' });
   if (!d || typeof d !== 'object') throw new Error('返回为空');
   const cnt = d.pulse_info && d.pulse_info.count != null ? Number(d.pulse_info.count) : null;
   if (cnt === null || isNaN(cnt)) throw new Error('返回里没有 pulse_info.count');
@@ -806,6 +816,191 @@ async function globalpingArbitrate(ip, candidates, opts) {
   };
 }
 
+/* ============================================================
+   L2b 探针抽查（v3.3 新增）—— 无分歧时的轻量 Globalping 抽查
+   ------------------------------------------------------------
+   仲裁解决「数据库互相打架」；抽查防的是「数据库一致地错」：各家
+   共用上游或集体过时时，投票可以全票一致地把 IP 放错城市。抽查
+   只花一次测量（共识城市本地探针 + 两个远端观察点，预算 ≤6 秒），
+   用物理延迟验共识城市的大方向。
+   判定（保守，只抓大错）：
+   - 全部观察点 min-RTT <25ms → anycast（多地落点，城市仅供参考）；
+   - 本地探针被另一观察点快出 ≥30ms 且本地 ≥80ms → inconsistent
+     （物理上目标不可能在共识城市），主函数另追加警告旗标；
+   - 本地探针最快且 ≤ 物理合理上限（1.5 × 大圆下限 + 25ms，下限
+     40ms 吸收末端链路噪声）→ consistent；
+   - 其余中间带（近邻城市之争、本地探针略慢、延迟偏高但不到铁证）
+     → 返回 null，沉默：抽查只在证据清楚时说话。
+   本地探针按「离共识坐标最近」认领（Globalping 按请求城市就近
+   分配探针，小城市本地没有探针时就近落在邻近城市，按返回的探针
+   经纬度认领，不按城市名硬对），但认领有半径门：自报距离
+   ≤500km 才算本地；且志愿者探针自报位置可能失实——自报距离
+   ≥1000km 却测出低于物理下限 70% 的 RTT 的探针，位置不可信
+   （locationSuspect），剔出一切位置推理。没有合格本地探针时
+   抽查沉默。结果永不改写地理投票值。
+   ============================================================ */
+const VANTAGE_CITIES = [
+  { city: 'Los Angeles', country: 'US', lat: 34.0522, lon: -118.2437, continent: 'NA' },
+  { city: 'New York', country: 'US', lat: 40.7128, lon: -74.0060, continent: 'NA' },
+  { city: 'Chicago', country: 'US', lat: 41.8781, lon: -87.6298, continent: 'NA' },
+  { city: 'Toronto', country: 'CA', lat: 43.6532, lon: -79.3832, continent: 'NA' },
+  { city: 'Frankfurt', country: 'DE', lat: 50.1109, lon: 8.6821, continent: 'EU' },
+  { city: 'London', country: 'GB', lat: 51.5074, lon: -0.1278, continent: 'EU' },
+  { city: 'Singapore', country: 'SG', lat: 1.3521, lon: 103.8198, continent: 'AS' },
+  { city: 'Tokyo', country: 'JP', lat: 35.6762, lon: 139.6503, continent: 'AS' },
+  { city: 'Mumbai', country: 'IN', lat: 19.0760, lon: 72.8777, continent: 'AS' },
+  { city: 'Sydney', country: 'AU', lat: -33.8688, lon: 151.2093, continent: 'OC' },
+  { city: 'Sao Paulo', country: 'BR', lat: -23.5505, lon: -46.6333, continent: 'SA' },
+  { city: 'Johannesburg', country: 'ZA', lat: -26.2041, lon: 28.0473, continent: 'AF' }
+];
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+async function globalpingSpotCheck(ip, target, opts) {
+  const budgetMs = (opts && opts.budgetMs) || 6000;
+  const startedAt = Date.now();
+  if (!target || !target.city) return null;
+  const hasCoords = target.lat != null && target.lon != null && isFinite(target.lat) && isFinite(target.lon);
+  /* 观察点：A 共识城市本地；B 异大陆最远固定点；C 同大陆 ≥1200km
+     的区域远点（同大陆无合适点时退到异大陆次远点）。固定点离共识
+     坐标 <400km 的一律剔除（与本地探针重复、没有抽查价值）。
+     无坐标时退化为仲裁同款固定观察点（去掉与共识城市同名的）。 */
+  const locs = [];
+  const localLoc = { city: target.city };
+  if (target.country && /^[A-Za-z]{2}$/.test(target.country)) localLoc.country = String(target.country).toUpperCase();
+  locs.push(localLoc);
+  if (hasCoords) {
+    const withDist = VANTAGE_CITIES
+      .map(v => Object.assign({}, v, { distKm: haversineKm(target.lat, target.lon, v.lat, v.lon) }))
+      .filter(v => v.distKm >= 400);
+    let homeContinent = null, homeDist = Infinity;
+    VANTAGE_CITIES.forEach(v => {
+      const d = haversineKm(target.lat, target.lon, v.lat, v.lon);
+      if (d < homeDist) { homeDist = d; homeContinent = v.continent; }
+    });
+    const otherCont = withDist.filter(v => v.continent !== homeContinent).sort((a, b) => b.distKm - a.distKm);
+    const regional = withDist.filter(v => v.continent === homeContinent && v.distKm >= 1200).sort((a, b) => b.distKm - a.distKm);
+    const picks = [];
+    if (otherCont.length) picks.push(otherCont[0]);
+    if (regional.length) picks.push(regional[0]);
+    else if (otherCont.length > 1) picks.push(otherCont[1]);
+    picks.forEach(v => locs.push({ city: v.city, country: v.country }));
+  } else {
+    [['Los Angeles', 'US'], ['Frankfurt', 'DE'], ['Singapore', 'SG']]
+      .filter(([city]) => city.toLowerCase() !== String(target.city).toLowerCase())
+      .slice(0, 2)
+      .forEach(([city, cc]) => locs.push({ city, country: cc }));
+  }
+  let mid = null;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch('https://api.globalping.io/v1/measurements', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'user-agent': UA, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'ping', target: ip, locations: locs, limit: locs.length, measurementOptions: { packets: 3 } })
+    });
+    clearTimeout(t);
+    if (!r.ok) return null; /* 限流 / 参数问题：静默降级 */
+    const created = await r.json();
+    mid = created && created.id;
+    if (!mid) return null;
+  } catch (e) { return null; }
+  let result = null;
+  while (Date.now() - startedAt < budgetMs) {
+    await sleep(1000);
+    try {
+      const d = await getJSON('https://api.globalping.io/v1/measurements/' + encodeURIComponent(mid), 3000);
+      if (d && (d.status === 'finished' || d.status === 'offline')) { result = d; break; }
+    } catch (e) { /* 单次轮询失败不放弃，等下一轮 */ }
+  }
+  if (!result) return null; /* 预算内没测完：不产出抽查（沉默，不是失败结论） */
+  const evidence = [];
+  (result.results || []).forEach(rr => {
+    const p = rr.probe || {};
+    const st = (rr.result && rr.result.stats) || {};
+    evidence.push({
+      vantage: (p.city || '?') + (p.country ? ', ' + p.country : ''),
+      probeCity: p.city || null, probeCountry: p.country || null,
+      probeAsn: p.asn || null,
+      probeLat: p.latitude != null ? Number(p.latitude) : null,
+      probeLon: p.longitude != null ? Number(p.longitude) : null,
+      minRttMs: st.min != null ? Number(st.min) : null,
+      avgRttMs: st.avg != null ? Number(st.avg) : null, loss: st.loss != null ? Number(st.loss) : null,
+      distKm: null, locationSuspect: false
+    });
+  });
+  const responsive = evidence.filter(e => e.minRttMs != null);
+  if (!responsive.length) return null; /* 目标对 ICMP 无响应：抽查无数据 */
+  /* 给每条证据标注「探针自报位置离共识坐标多远」与「位置是否可疑」：
+     志愿者探针的自报城市可能失实（实测：自报洛杉矶的探针对宾州目标
+     测出 9.8ms，低于其自报距离的光速下限 35ms —— 探针实际不在洛杉矶）。
+     自报距离 ≥1000km 且实测 RTT 低于物理下限 70% 的，位置不可信，
+     标记 locationSuspect 并剔出一切位置推理（它的速度不能归给它
+     自报的城市）；RTT 本身仍留在 evidence 里给人看。 */
+  responsive.forEach(e => {
+    let d = null;
+    if (hasCoords && e.probeLat != null && e.probeLon != null) d = haversineKm(target.lat, target.lon, e.probeLat, e.probeLon);
+    else if (e.probeCity && String(e.probeCity).toLowerCase() === String(target.city).toLowerCase()) d = 0;
+    e.distKm = d != null ? Math.round(d) : null;
+    e.locationSuspect = !!(e.distKm != null && e.distKm >= 1000 && e.minRttMs < (e.distKm / 100) * 0.7);
+  });
+  const fastestAll = responsive.reduce((a, b) => (b.minRttMs < a.minRttMs ? b : a));
+  /* 本地条目认领：位置可信、且自报距离 ≤500km（大都会 / 近区域尺度）
+     里最近的那个。3500km 外的探针测得再快也不是「本地探针」——
+     没有合格本地探针时抽查不表态（anycast 判定除外，它不需要本地）。 */
+  const local = responsive
+    .filter(e => !e.locationSuspect && e.distKm != null && e.distKm <= 500)
+    .reduce((a, b) => (!a || b.distKm < a.distKm ? b : a), null);
+  /* Anycast 判据与仲裁一致：所有观察点（含异大陆）都 <25ms，
+     说明目标多地有落点 —— 这不是不一致，是城市本身无意义。 */
+  if (responsive.every(e => e.minRttMs < 25)) {
+    return {
+      checked: true, verdict: 'anycast', consensusCity: target.city,
+      nearestVantage: fastestAll.vantage,
+      minRttMs: local ? local.minRttMs : fastestAll.minRttMs,
+      localVantage: local ? local.vantage : null, localDistKm: local ? local.distKm : null,
+      evidence, elapsedMs: Date.now() - startedAt,
+      note: '所有观察点（含异大陆远端）min-RTT 都 <25ms：目标疑似 Anycast（多地落点），城市定位仅供参考，抽查不判对错。'
+    };
+  }
+  if (!local) return null; /* 无合格本地探针：抽查无从表态，沉默 */
+  const trustworthy = responsive.filter(e => !e.locationSuspect);
+  const fastest = trustworthy.reduce((a, b) => (b.minRttMs < a.minRttMs ? b : a));
+  const cityRtt = local.minRttMs;
+  /* 物理合理上限：光纤往返下限 ≈ 距离(km)/100 ms；本地探针离共识
+     坐标越远下限越高。1.5 倍 + 25ms 裕量，下限 40ms 吸收末端噪声。 */
+  const lbMs = local.distKm != null ? local.distKm / 100 : 0;
+  const ceiling = Math.max(1.5 * lbMs + 25, 40);
+  const fastestOther = trustworthy.filter(e => e !== local)
+    .reduce((a, b) => (!a || b.minRttMs < a.minRttMs ? b : a), null);
+  let verdict = null;
+  if (fastestOther && cityRtt - fastestOther.minRttMs >= 30 && cityRtt >= 80) verdict = 'inconsistent';
+  else if (cityRtt <= fastest.minRttMs && cityRtt <= ceiling) verdict = 'consistent';
+  if (!verdict) return null; /* 中间带：证据不足以表态，沉默 */
+  return {
+    checked: true, verdict, consensusCity: target.city,
+    nearestVantage: fastest.vantage, minRttMs: cityRtt,
+    localVantage: local.vantage, localDistKm: local.distKm,
+    evidence, elapsedMs: Date.now() - startedAt,
+    note: verdict === 'inconsistent'
+      ? '探针抽查与数据库共识不一致：共识城市本地探针（' + local.vantage + '）min-RTT ' + cityRtt + 'ms，而最快探针在 ' + fastest.vantage + '（' + fastest.minRttMs + 'ms）—— 物理上目标更接近后者，数据库的城市共识可能过时或错误。已追加警告旗标；地理投票值未改。'
+      : '探针抽查与数据库共识一致：共识城市本地探针（' + local.vantage + '）min-RTT ' + cityRtt + 'ms 为各观察点最低，且在物理合理上限（约 ' + Math.round(ceiling) + 'ms）内。'
+  };
+}
+/* 抽查 inconsistent → facts.flags 警告旗标（主函数调用）。
+   字段双写：severity/txt 是 v3.2 前端 flags 渲染的既有口径，
+   level/text 是本旗标的规格字段 —— 两套都给，哪套渲染都成立。 */
+function probeGeoFlag(pc) {
+  if (!pc || pc.verdict !== 'inconsistent') return null;
+  const txt = '探针抽查与数据库地理共识不一致：共识城市 ' + pc.consensusCity + ' 的本地探针（' + (pc.localVantage || '—') + '）min-RTT 为 ' + pc.minRttMs + 'ms，最快探针在 ' + pc.nearestVantage + ' —— 物理测量与数据库共识矛盾，数据库的城市定位可能过时或错误。本旗标只提示矛盾、不改判：地理投票值维持原样，该城市结论按「待核」读。';
+  return { type: 'probe-geo-inconsistent', severity: 'warning', level: 'warning', txt, text: txt };
+}
+
 /* ---------------- 需密钥来源（未配置则跳过） ---------------- */
 /* ipregistry：带密钥时在服务端取（浏览器端 key=tryout 会被 429，服务端带 key 稳定，
    且整份响应进 /api/ip 的 5 分钟缓存，重复查询不浪费额度）。
@@ -1096,6 +1291,8 @@ function mapUsage(u) {
    - ipwho-ipsb：ipwho.is 与 ip.sb 都是免费地理聚合，业内普遍共用
      MaxMind 系上游，城市级定位经常同对同错，合并为一个家族。
    - ip-api / ipapi.is / proxycheck：三家各自维护数据库，互为独立家族。
+     （v3.3：proxycheck 仅保留家族标识用于识别与剔除 —— 它已降为参考源，
+     属性主张不进计票、风险分不进聚合、失败不降置信，见 DESIGN-V33.md。）
    - 商业情报（ipregistry / IPinfo / IPQS / IP2Location / Scamalytics）：
      各家有独立的探测网络与建模，互为独立家族。
    - 众包威胁（AbuseIPDB / StopForumSpam / AlienVault OTX / GreyNoise）：
@@ -1227,6 +1424,13 @@ function buildConsensus(input) {
        口径是举报而非网络测量，不进属性计票，只留在 evidence 里给人看 */
     const fam = id ? familyOf(id) : 'unknown';
     if (fam === 'crowd-threat') return;
+    /* v3.3 proxycheck 降级（参考源）：标尺实测其代理标签精确率约 30%
+       （TP3 / FP7）、召回 50%，而它的真阳性（Tor / Mullvad）已被 L3
+       名录层以名单事实更权威地覆盖。它的一切属性主张（proxy / vpn /
+       tor / residential / hosting / business / mobile）不再进家族计票，
+       也不再产生单源标注；原始 evidence 仍留在 out.evidence 里展示，
+       标尺继续计量它的精确率。复权条件见 v33/DESIGN-V33.md。 */
+    if (fam === 'proxycheck') return;
     if (!claims[claim]) claims[claim] = { families: new Set(), sources: [] };
     claims[claim].families.add(fam);
     claims[claim].sources.push({ source: e.src, family: fam, txt: e.txt });
@@ -1370,7 +1574,7 @@ function buildConsensus(input) {
   const groups = { ip: [], asn: [], crowd: [] };
   riskEntries.forEach(e => {
     if (e.score == null || isNaN(Number(e.score))) return;
-    const item = { source: e.source, score: Number(e.score), scale: e.scale || 100, score100: to100(e), scope: e.scope || '' };
+    const item = { source: e.source, score: Number(e.score), scale: e.scale || 100, score100: to100(e), scope: e.scope || '', referenceOnly: !!e.referenceOnly };
     (groups[e.group] || groups.ip).push(item);
   });
   function aggOf(list) {
@@ -1379,8 +1583,11 @@ function buildConsensus(input) {
     const mid = s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2);
     return { median: mid, min: s[0], max: s[s.length - 1], count: s.length, spread: s[s.length - 1] - s[0] };
   }
-  const ipAgg = aggOf(groups.ip);
-  const crowdAgg = aggOf(groups.crowd);
+  /* 参考源分数（referenceOnly，如降级后的 proxycheck）只进展示分组，
+     不进任何聚合 —— 众包回退口径同样剔除它：它一个分不能定 band。 */
+  const ipAgg = aggOf(groups.ip.filter(x => !x.referenceOnly));
+  const crowdAgg = aggOf(groups.crowd.filter(x => !x.referenceOnly));
+  const refOnlyCount = groups.ip.concat(groups.crowd).filter(x => x.referenceOnly).length;
   /* 聚合口径：有 IP 级商业分时只用它；没有时退到众包中位数并明确标注 basis，
      两种情况都不把 ASN 级分揉进来。band 只由聚合中位数决定，且当 IP 级样本
      不足 2 个时 band 标 provisional（暂定），防止单分定生死。 */
@@ -1396,7 +1603,8 @@ function buildConsensus(input) {
       band,
       provisional: useIp ? ipAgg.count < 2 : true,
       note: '聚合 = ' + (useIp ? 'IP 级商业风险分' : '众包风险分（无 IP 级商业分时的回退）') +
-        '的中位数，min/max/count 同时给出，离散度大时中位数不代表共识。ASN 级分（整段网络的滥用倾向）单独成组，只作背景：它再高也只能提示复核，不能单独把这个 IP 判为高风险。'
+        '的中位数，min/max/count 同时给出，离散度大时中位数不代表共识。ASN 级分（整段网络的滥用倾向）单独成组，只作背景：它再高也只能提示复核，不能单独把这个 IP 判为高风险。' +
+        (refOnlyCount ? '另有 ' + refOnlyCount + ' 个参考源分数（如 proxycheck，v3.3 起降级）只展示、不进聚合。' : '')
     }
   };
 
@@ -1416,9 +1624,11 @@ function buildConsensus(input) {
 
   /* ---------- 5) 置信度：缺源降置信，不动分数 ---------- */
   const famPresent = new Set(okSourceIds.map(id => familyOf(id)));
-  /* 期望家族：无密钥侧 6 个（registry / ip-api / ipapi.is / proxycheck /
-     ipwho-ipsb / crowd-threat）+ 已配置密钥源各自的家族 */
-  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'proxycheck', 'ipwho-ipsb', 'crowd-threat', 'lists']);
+  /* 期望家族：无密钥侧（registry / ip-api / ipapi.is / ipwho-ipsb /
+     crowd-threat / lists）+ 已配置密钥源各自的家族。
+     v3.3 起不含 proxycheck：它已降为参考源，失败不算家族缺席；
+     它成功时其家族会经 okSourceIds 顺带进 expected（分子分母同增，中性）。 */
+  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'ipwho-ipsb', 'crowd-threat', 'lists']);
   okSourceIds.forEach(id => expectedFams.add(familyOf(id)));
   (input.keyedSourceIds || []).forEach(id => expectedFams.add(familyOf(id)));
   const srcRatio = coverage.total ? coverage.ok / coverage.total : 0;
@@ -1516,8 +1726,11 @@ function buildConsensus(input) {
   /* L2 仲裁槽位：buildConsensus 是纯函数不发请求，槽位由主函数在
      共识建成后按触发条件填充（见 globalpingArbitrate）。 */
   geoOut.arbitration = null;
+  /* v3.3 探针抽查槽位：同样由主函数在共识建成后填充（见
+     globalpingSpotCheck）；与仲裁互斥，同一次查询最多跑一个。 */
+  geoOut.probeCheck = null;
 
-  return { version: '1.2', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection };
+  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection };
 }
 
 /* ---------------- 主函数 ---------------- */
@@ -1787,7 +2000,7 @@ module.exports = async function (req, res) {
   /* ---------- 共识层（v3.1 新增 out.consensus；旧字段一律不变） ---------- */
   const riskEntries = [];
   if (pc && !pc.__err && pc.risk && pc.risk.score != null) {
-    riskEntries.push({ source: 'proxycheck.io', score: pc.risk.score, scale: 100, group: 'crowd', scope: 'IP 级 · 众包 + 自有情报' });
+    riskEntries.push({ source: 'proxycheck.io', score: pc.risk.score, scale: 100, group: 'crowd', referenceOnly: true, scope: '众包 + 自有情报（v3.3 起参考源：只展示，不进共识聚合）' });
   }
   if (iis && !iis.__err) {
     (iis.risks || []).forEach(r => riskEntries.push({ source: r.name, score: r.score, scale: 100, group: 'asn', scope: 'ASN 级 · 整段网络的滥用倾向，不是这个 IP 的分' }));
@@ -1822,7 +2035,10 @@ module.exports = async function (req, res) {
     blacklist: out.blacklist,
     blacklistChecked: blChecked,
     blacklistNotChecked: blCandidates.filter(n => !blChecked.includes(n)),
-    coverage: out.coverage,
+    /* 共识内部覆盖度剔除 proxycheck（v3.3 参考源：它失败不降置信度）。
+       out.coverage 本身不变 —— 那是给前端看的全部来源口径；
+       proxycheck 在 out.sources 里恒有一条，故 total 恒减 1。 */
+    coverage: { ok: out.coverage.ok - (pc && !pc.__err ? 1 : 0), total: out.coverage.total - 1 },
     okSourceIds: out.sources.filter(s => s.ok && s.id).map(s => s.id),
     keyedExpected: tasks.length,
     keyedOk: opt.filter(o => o && !o.__err).length,
@@ -1839,14 +2055,23 @@ module.exports = async function (req, res) {
   });
   notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
+  notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
 
-  /* ---------- L2 物理仲裁（v3.2）：共识建成后、地理有分歧才触发 ---------- */
+  /* ---------- L2 物理仲裁（v3.2）+ L2b 探针抽查（v3.3） ----------
+     v3.3 触发口径收紧：仲裁只处理「家族级分歧」（nonUnanimous：城市 /
+     国家的家族一致率 < 1）；原始 disputed 里同家族内部的字符串异写
+     （如 New York / New York City、ip.sb 与 ipwho.is 同家族异写）不是
+     家族间分歧，不再触发 12 秒仲裁，改归抽查；?deep=1 仍放宽到原始
+     disputed（v3.2 里 deep 子句被 disputed 包含、实际无作用，v3.3 起
+     它才真正改变触发面）。仲裁机制本身（候选 / 赢家规则 / 预算 /
+     输出形状）与 v3.2 一致，未动。 */
   {
     const cf = (out.consensus.geo && out.consensus.geo.fields) || {};
     const cityF = cf.city || {}, countryF = cf.country || {};
     const disputed = !!(cityF.disputed || countryF.disputed);
     const nonUnanimous = (cityF.agreement != null && cityF.agreement < 1) || (countryF.agreement != null && countryF.agreement < 1);
-    if (disputed || (deep && nonUnanimous)) {
+    let arbRan = false;
+    if (nonUnanimous || (deep && disputed)) {
       const candCities = Object.keys(cityF.votes || {}).slice(0, 2).map(v => {
         const gs = all.filter(r => r && !r.__err && r.geo && r.geo.city === v)[0];
         return { city: v, country: (gs && gs.geo && gs.geo.country) || countryF.value || null };
@@ -1855,8 +2080,29 @@ module.exports = async function (req, res) {
            两者同时入围时去掉带 City 后缀的那个，不浪费探针名额 */
         .filter((c, i, arr) => !arr.some((o, j) => j !== i && c.city.toLowerCase() === (o.city + ' city').toLowerCase()));
       if (candCities.length) {
+        arbRan = true;
         const arb = await globalpingArbitrate(ip, candCities).catch(() => null);
         if (arb) out.consensus.geo.arbitration = arb;
+      }
+    }
+    /* ---------- L2b 探针抽查（v3.3）：无家族级分歧时的轻量抽查 ----------
+       门槛：本次没跑仲裁 + 显式 ?ip= 查询（自查不跑，不为每个访客
+       烧 Globalping 配额）+ 有共识城市。结果随 body 进既有 5 分钟
+       缓存（cacheKey 不变），重复查询不重复花配额。 */
+    if (!arbRan && explicit && !nonUnanimous && cityF.value) {
+      const pc = await globalpingSpotCheck(ip, {
+        city: cityF.value, country: countryF.value || null,
+        lat: out.geo.lat != null && isFinite(Number(out.geo.lat)) ? Number(out.geo.lat) : null,
+        lon: out.geo.lon != null && isFinite(Number(out.geo.lon)) ? Number(out.geo.lon) : null
+      }).catch(() => null);
+      if (pc) {
+        out.consensus.geo.probeCheck = pc;
+        const flag = probeGeoFlag(pc);
+        if (flag) {
+          if (!out.consensus.facts) out.consensus.facts = { rpki: null, registration: {}, routing: {}, flags: [], note: '' };
+          if (!Array.isArray(out.consensus.facts.flags)) out.consensus.facts.flags = [];
+          out.consensus.facts.flags.push(flag);
+        }
       }
     }
   }
@@ -1884,3 +2130,6 @@ module.exports.parseCidr6 = parseCidr6;
 module.exports.inRanges6 = inRanges6;
 module.exports.listMembership = listMembership;
 module.exports.globalpingArbitrate = globalpingArbitrate;
+module.exports.globalpingSpotCheck = globalpingSpotCheck;
+module.exports.probeGeoFlag = probeGeoFlag;
+module.exports.haversineKm = haversineKm;

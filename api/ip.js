@@ -47,8 +47,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.3.1 (+https://ondvv.com)';
-const V = '3.3.1';
+const UA = 'ondvv-ipcheck/3.4 (+https://ondvv.com)';
+const V = '3.4';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -1764,6 +1764,121 @@ function buildConsensus(input) {
     note: '名录命中是「在不在公开名单里」的事实（Tor 官方名单 / 厂商自证名单 / 社区维护段表），作为独立家族 lists 计票；未命中不证明任何事（名单永远不全），checked 列明本次真正查过的名单。'
   } : null;
 
+  /* ---------- 9) 纯净度 purity（v3.4 Item A，校准驱动，后端计算） ----------
+     公式与权重全部来自校准实测，不是拍脑袋：
+     - Scamalytics 等商业风险分的类别分布重叠严重（实测 hosting 中位数 0 /
+       最高 55，residential 中位数 17.5），单一风险中位数若权重过大就会把
+       机房判得比住宅还干净、或把住宅误伤 —— 因此风险调整封顶约 40 分，
+       且永远不主导属性基底（attributeBase），只做修正。
+     - proxycheck 已在 v3.3 降级（代理标签精确率约 30%），其分数是
+       referenceOnly、不进 risk.aggregate，因此也不进 purity —— 本节只读
+       risk.aggregate，天然排除 proxycheck。
+     - 不确定性必须向中间（50）压缩：contested / unknown 的结论证据不足，
+       绝不允许产出极端分数；置信度越低、争议越大，压缩越强（见 shrink）。
+     - 名录 cap 是兜底缰绳：verdict 已反映 tor/vpn 定性时 cap 不改变结果，
+       但在混合/争议情形（如 verdict=residential 却命中机房段）能把分数
+       拉回与名单事实相符的区间。
+     - 已知局限：ISP 地址段上的商业代理出口（盲区）在数据库眼里就是住宅，
+       本公式仍会给高分 —— 那是数据源盲区，不是公式能修的，需 L4 探针实测。 */
+  let purity;
+  {
+    /* (a) 属性基底：verdict + level -> base */
+    const BASE_TABLE = {
+      residential: { confirmed: 88, suspected: 78, contested: 70 },
+      mobile: { confirmed: 85, suspected: 76, contested: 70 },
+      business: { confirmed: 68, suspected: 60, contested: 60 },
+      hosting: { confirmed: 55, suspected: 50, contested: 48 },
+    };
+    let attributeBaseValue;
+    if (verdict === 'proxy') attributeBaseValue = 30;
+    else if (verdict === 'vpn') attributeBaseValue = 28;
+    else if (verdict === 'residential-proxy') attributeBaseValue = 18;
+    else if (verdict === 'tor') attributeBaseValue = 5;
+    else if (verdict === 'unknown') attributeBaseValue = 50;
+    else if (BASE_TABLE[verdict]) attributeBaseValue = BASE_TABLE[verdict][level] != null ? BASE_TABLE[verdict][level] : 50;
+    else attributeBaseValue = 50; /* 未列明 verdict 的防御性回退 */
+
+    /* (b) 风险调整：权重按聚合口径可信度分档，封顶 -40 */
+    const aggP = risk.aggregate || {};
+    let riskAdj = 0;
+    if (aggP.median != null) {
+      const w = aggP.basis === 'ip-commercial' ? 0.45 : aggP.basis === 'crowdsourced-fallback' ? 0.25 : 0;
+      riskAdj = -Math.min(40, Math.round(w * aggP.median));
+    }
+    /* spread > 50 时不加大风险惩罚：来源分歧大说明这个中位数本身不可靠，
+       加罚等于拿噪声当证据；分歧改由 (f) 的 shrink 加强来处理。 */
+
+    /* (c) 名录 cap：命中即给分数设上限，多项取最小 */
+    const lh = listSection || { tor: false, vpnProvider: null, vpnRange: false, datacenterRange: false };
+    let capApplied = null;
+    if (lh.tor) capApplied = capApplied == null ? 8 : Math.min(capApplied, 8);
+    if (lh.vpnProvider) capApplied = capApplied == null ? 35 : Math.min(capApplied, 35);
+    else if (lh.vpnRange) capApplied = capApplied == null ? 45 : Math.min(capApplied, 45);
+    if (lh.datacenterRange) capApplied = capApplied == null ? 70 : Math.min(capApplied, 70);
+
+    /* (d) 黑名单调整：只认 blacklist.hits（它本身只统计 checked 的源）；
+       一家未查时无数据，不扣分 */
+    const blAdj = blChecked.length === 0 ? 0 : Math.max(-36, -12 * (blacklist.hits || 0));
+
+    /* (e) PTR 调整：弱旁证，只做小幅修正，与其「永不单独定性」定位一致 */
+    let ptrAdj = 0;
+    if (ptrSection.status === 'absent') ptrAdj = -3;
+    else if (ptrSection.status === 'present' && ptrSection.classification === 'hosting-like') ptrAdj = -2;
+    else if (ptrSection.status === 'present' && ptrSection.classification === 'residential-like') ptrAdj = 2;
+
+    /* (f) 不确定性 shrink：向 50 压缩 */
+    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj;
+    const raw = Math.max(0, Math.min(100, rawUnclamped));
+    const rawCapped = capApplied != null ? Math.min(raw, capApplied) : raw;
+    let factor;
+    let factorReason;
+    if (level === 'confirmed') {
+      if (confidence.level === 'high') { factor = 1.0; factorReason = 'confirmed + 置信度 high，不压缩'; }
+      else if (confidence.level === 'medium') { factor = 0.92; factorReason = 'confirmed + 置信度 medium，轻度压缩'; }
+      else { factor = 0.85; factorReason = 'confirmed + 置信度 low，压缩'; }
+    } else if (level === 'suspected') { factor = 0.85; factorReason = 'suspected（单家族支持），向中间压缩'; }
+    else if (level === 'contested') { factor = 0.75; factorReason = 'contested（家族互斥），较强压缩'; }
+    else { factor = 0.6; factorReason = 'unknown（无可计票证据），强压缩'; }
+    if (aggP.spread != null && aggP.spread > 50 && factor === 1.0) {
+      factor = 0.9;
+      factorReason += '；风险分 spread=' + aggP.spread + ' > 50，来源分歧大，额外 shrink 至 0.9';
+    }
+    if (confidence.level === 'low' && level !== 'confirmed') {
+      factor = Math.round(factor * 0.9 * 1000) / 1000;
+      factorReason += '；置信度 low 且非 confirmed，再乘 0.9';
+    }
+    const shrinkReason = factorReason + '（factor=' + factor + '，preShrink=' + rawCapped + '）';
+    const purityScore = Math.round(50 + (rawCapped - 50) * factor);
+    const score = Math.max(0, Math.min(100, purityScore));
+
+    const grade = score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 25 ? 'D' : 'F';
+    const purityLevel = score >= 85 ? '极度纯净' : score >= 70 ? '纯净' : score >= 50 ? '一般' : score >= 25 ? '高风险' : '极高风险';
+    const bandP = grade === 'A' ? 'pristine' : grade === 'B' ? 'clean' : grade === 'C' ? 'fair' : grade === 'D' ? 'risky' : 'severe';
+
+    /* basis：一句人话主因摘要 */
+    const drivers = [];
+    drivers.push('属性 ' + verdict + '/' + level + ' 基底 ' + attributeBaseValue);
+    if (riskAdj) drivers.push('风险中位数 ' + aggP.median + ' 调整 ' + riskAdj);
+    if (capApplied != null) drivers.push('名录命中上限 ' + capApplied);
+    if (blAdj) drivers.push('黑名单命中 ' + (blacklist.hits || 0) + ' 调整 ' + blAdj);
+    if (ptrAdj) drivers.push('PTR 调整 ' + (ptrAdj > 0 ? '+' : '') + ptrAdj);
+    if (factor < 1) drivers.push('不确定性压缩 ×' + factor);
+    const basis = drivers.join('；') + '。';
+
+    purity = {
+      score, grade, level: purityLevel, band: bandP, basis,
+      components: {
+        attributeBase: { verdict, level, value: attributeBaseValue },
+        risk: { median: aggP.median != null ? aggP.median : null, spread: aggP.spread != null ? aggP.spread : null, count: aggP.count != null ? aggP.count : 0, basis: aggP.basis || 'none', adj: riskAdj },
+        lists: { tor: !!lh.tor, vpnProvider: lh.vpnProvider || null, vpnRange: !!lh.vpnRange, datacenterRange: !!lh.datacenterRange, capApplied, adj: 0 },
+        blacklist: { hits: blacklist.hits || 0, checkedCount: blChecked.length, adj: blAdj },
+        ptr: { status: ptrSection.status, classification: ptrSection.classification != null ? ptrSection.classification : null, adj: ptrAdj },
+        shrink: { factor, preShrink: rawCapped, reason: shrinkReason }
+      },
+      note: 'shrink 规则：不确定性向 50 压缩 —— confirmed/high 不压缩，置信越低、定级越弱（suspected 0.85 / contested 0.75 / unknown 0.6）压缩越强，contested/unknown 因此永不产出极端分数；风险分 spread>50 时额外加强 shrink 而非加罚。已知局限：ISP 地址段上的商业代理盲区出口在数据库眼里与真住宅无异，本分仍会偏高，需 L4 探针实测才能揭穿，公式层面无法修复。'
+    };
+  }
+
   /* L2 仲裁槽位：buildConsensus 是纯函数不发请求，槽位由主函数在
      共识建成后按触发条件填充（见 globalpingArbitrate）。 */
   geoOut.arbitration = null;
@@ -1771,7 +1886,7 @@ function buildConsensus(input) {
      globalpingSpotCheck）；与仲裁互斥，同一次查询最多跑一个。 */
   geoOut.probeCheck = null;
 
-  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection };
+  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection, purity };
 }
 
 /* ---------------- 主函数 ---------------- */

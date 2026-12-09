@@ -3248,7 +3248,6 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .bz-vd{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.4;color:#15803D;letter-spacing:-.005em}
 #results .bz-vd.warn{color:#B45309} #results .bz-vd.bad{color:#DC2626}
 #results .bz-vd.info{color:#2547A8} #results .bz-vd.ok{color:#15803D}
-#results .hw-vsum{font-size:11px;line-height:1.5;color:#8A8D93;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #results .hw-meta{margin-top:2px;font:600 9.5px/1.4 var(--mono);letter-spacing:.02em;color:#A6A9AD;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #results .hw-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--hline);min-width:0}
@@ -3486,7 +3485,6 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
   #results .hw-bcblock i{width:2.6px;height:2.6px}
 }
 /* ===== v3.4：共识纯净度依据行 + L4 实测面板 ===== */
-#results .hw-pbasis{display:none;margin-top:7px;padding-top:7px;border-top:1px dashed var(--hline);font:600 10.5px/1.55 var(--mono);color:#6E7276;letter-spacing:.01em}
 #results .hw-probe .pb-note{margin:2px 0 12px;font-size:12.5px;line-height:1.65;color:#5A5E62;max-width:96ch}
 #results .hw-probe .pb-note b{color:#141414}
 #results .pb-form{display:flex;gap:9px;flex-wrap:wrap}
@@ -3602,7 +3600,6 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
         <div class="hw-discbadge" id="bzDiscBadge"><i></i>A</div>
       </div>
       <div class="hw-prows" id="purityPills"></div>
-      <div class="hw-pbasis" id="bzPurityBasis"></div>
     </section>
 
     <section class="hw-card hw-home" id="hw-home">
@@ -3663,7 +3660,6 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
       </div>
       <div class="hw-verd">
         <span class="bz-vd info" id="v-head">—</span>
-        <span class="hw-vsum" id="v-sum"></span>
         <span class="hw-meta" id="bzBoardMeta"></span>
       </div>
       <div class="hw-tags" id="v-badges"></div>
@@ -8197,7 +8193,10 @@ var RP_BRANDS={
       var cls=p.classification==="hosting-like"?L("机房型","hosting-like"):(p.classification==="residential-like"?L("住宅型","residential-like"):L("中性","neutral"));
       return { status:"present", clsTxt:cls, txt:(p.hostname||"PTR")+" · "+cls };
     }
-    if(p.status==="absent") return { status:"absent", clsTxt:L("无 PTR","no PTR"), txt:L("无 PTR（弱信号：略偏非住宅，不单独定性）","no PTR (weak signal — leans non-residential, never decisive)") };
+    /* v3.5.3：「（弱信号：略偏非住宅，不单独定性）」括号说明已按用户
+       紧凑化指令移除——txt 只报状态本身（无 PTR），地理 pills 的 rDNS
+       行与证据块 PTR 核查行共用这一处文案，两处同时生效。 */
+    if(p.status==="absent") return { status:"absent", clsTxt:L("无 PTR","no PTR"), txt:L("无 PTR","no PTR") };
     return { status:"unknown", clsTxt:L("未取得","n/a"), txt:L("未取得（查询失败，不作信号）","not retrieved (lookup failed — no signal)") };
   }
   function consRiskScope(){
@@ -8365,19 +8364,9 @@ var RP_BRANDS={
       var lvTxt=r.level==="高"?L("高风险","HIGH"):(r.level==="中"?L("中风险","MED"):(r.level==="低"?L("低风险","LOW"):L("未知","N/A")));
       db.innerHTML='<i></i>'+esc(DP.grade)+' · '+esc(L(lvTxt,riskWord(r.level).toUpperCase()));
     }
-    var pb2=$id("bzPurityBasis");
-    if(pb2){
-      if(CP&&(CP.basis||CP.shrinkFactor!=null)){
-        pb2.style.display="block";
-        /* v3.5.1：后端 basis 文案本身已含「不确定性压缩 ×f」时，前端不再
-           重复追加同义的「不确定性收缩 ×f」—— 收缩因子只陈述一次；
-           basis 未提及时才由前端补上这一句。 */
-        var shrinkInBasis=!!(CP.basis&&CP.shrinkFactor!=null
-          &&(CP.basis.indexOf("×"+CP.shrinkFactor)>=0||/不确定性(压缩|收缩)/.test(CP.basis)));
-        pb2.textContent=L("共识口径","Consensus")+(CP.basis?(" · "+CP.basis):"")
-          +((CP.shrinkFactor!=null&&CP.shrinkFactor<1&&!shrinkInBasis)?L(" · 不确定性收缩 ×"+CP.shrinkFactor," · uncertainty shrink ×"+CP.shrinkFactor):"");
-      } else pb2.style.display="none";
-    }
+    /* v3.5.3：纯净度卡下的「共识口径 · basis 公式拆解」整行已按用户
+       紧凑化指令移除（分数与分档照常展示；basis 数据仍在 API JSON 里，
+       只是不再渲染到页面上）。 */
 
     /* ---- 家宽：点阵旋钮 ---- */
     drawDial(hv);
@@ -8561,11 +8550,9 @@ var RP_BRANDS={
     else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone=ri?ri.tone:"info"; }
 
     var vh=$id("v-head"); if(vh){ vh.className="bz-vd "+tone; vh.textContent=head; }
-    var vs=$id("v-sum");
-    if(vs){
-      var trigTxt=r.trig.length?(L("触发 ","Triggers: ")+trigTextX(r,3)):(noteX(r.note));
-      vs.textContent=L("属性 ","Type ")+tw+L(" · "," · ")+(cc?(L("地区 ","Region ")+countryName()+" ("+cc+")"):L("地区未知","region unknown"))+(trigTxt?(" · "+trigTxt):"");
-    }
+    /* v3.5.3：判定词下方的整句说明（「属性 … · 地区 … · <decideRisk 长
+       note>」）已按用户紧凑化指令移除——判定词在标题与徽标里、等级在
+       徽标里、支持 / 反对数在认定行与证据块里，都还在；长句不上页面。 */
     var aiTone=gatesP?(aiLow>=5?"ok":(aiHigh>=5?"bad":"warn")):(aiYes>=5?"ok":(aiNo>=5?"bad":"warn"));
     var stTone=gatesP?(stLow>=5?"ok":(stHigh>=5?"bad":"warn")):(stYes>=5?"ok":(stNo>=5?"bad":"warn"));
     var vb=$id("v-badges");
@@ -8954,23 +8941,30 @@ var RP_BRANDS={
       [L("权威注册局","Registry"),esc(rd.port43||rd.rir||"—")],
       [L("状态","Status"),esc((rd.status||[]).join(", ")||"—")]
     ]):kv([[L("结果","Result"),esc(L("查询失败：","failed: ")+(S.errs.rdap||"—"))]]);
-    /* v3.2 L1：consensus.facts.flags 逐条进「注册与路由」块（一手事实区）——
-       warning（rpki-invalid）醒目色，notice（登记国≠定位国）中性色 + 后端
-       原文说明，info 弱化。flags 只提示矛盾、不改判，缺失时不渲染任何行。 */
+    /* v3.2 L1：consensus.facts.flags 逐条进「注册与路由」块（一手事实区）。
+       v3.5.3：按用户紧凑化指令，值列只渲染短标题——后端 txt 的整段解释
+       （登记国旁证长尾、RPKI 原理说明等）不再上页面，数据仍在 API JSON。
+       mismatch 的短标题保留相左的两个值本身（RDAP 登记国 ≠ 定位国，
+       套 .bz-dispute，承 v3.5.2 口径）；warning 维持 #F2603C、info 弱化。
+       flags 只提示矛盾、不改判，缺失时不渲染任何行。 */
     var ffE=consFactsFlags();
     if(ffE.length){
       var FLAG_LBL={"reg-geo-country-mismatch":L("登记国 ≠ 定位国","Registry country ≠ geo country"),"rpki-invalid":L("RPKI 校验异常","RPKI validation failed"),"rpki-notfound":L("RPKI 未登记","RPKI not found"),"probe-geo-inconsistent":L("探针与地理共识不一致","Probe check disagrees with geo consensus")};
+      var FLAG_HEAD={
+        "reg-geo-country-mismatch":function(f){
+          var m=/登记国\s*(\S+)\s*与地理投票国\s*(\S+)/.exec(f.txt||"");
+          var s=m?("RDAP "+m[1]+" ≠ "+m[2]):L("登记国与定位国不一致","Registry country ≠ geo country");
+          return '<span class="bz-dispute">'+esc(s)+'</span>';
+        },
+        "rpki-invalid":function(){ return esc(L("宣告与 ROA 登记不一致","Announcement conflicts with its ROA")); },
+        "rpki-notfound":function(){ return esc(L("无 ROA 登记","No ROA published")); },
+        "probe-geo-inconsistent":function(){ return esc(L("探针测量与地理共识矛盾","Probe measurement conflicts with geo consensus")); }
+      };
       regBlock+=kv(ffE.map(function(f){
-        var v=esc(f.txt);
-        if(f.severity==="warning") v='<span style="color:#F2603C;font-weight:600">'+v+'</span>';
+        var headFn=FLAG_HEAD[f.type];
+        var v=headFn?headFn(f):esc(String(f.txt||"").split("。")[0]);
+        if(f.severity==="warning"&&f.type!=="reg-geo-country-mismatch") v='<span style="color:#F2603C;font-weight:600">'+v+'</span>';
         else if(f.severity==="info") v='<span style="color:#8A9199">'+v+'</span>';
-        else if(f.severity==="notice"){
-          /* v3.5.2：中性旗标（登记国 ≠ 定位国）不再整条素颜——首句是
-             相左的两个值本身，套 .bz-dispute；其后解释文字保持黑字 */
-          var cut=f.txt.indexOf("。");
-          if(cut>=0) v='<span class="bz-dispute">'+esc(f.txt.slice(0,cut+1))+'</span>'+esc(f.txt.slice(cut+1));
-          else v='<span class="bz-dispute">'+v+'</span>';
-        }
         return [FLAG_LBL[f.type]||L("矛盾旗标","Fact flag"), v];
       }));
     }
@@ -9090,16 +9084,12 @@ var RP_BRANDS={
     if(bl.length) riskBody+='<div class="bz-bl">'+bl.map(function(l){
       return '<span class="'+(l.hit?"hit":"")+'">'+esc(l.name)+' · '+(l.hit?L("命中","hit"):L("未命中","clean"))+'</span>';
     }).join("")+'</div>';
-    var rsE=consRiskScope();
-    if(rsE&&(rsE.ip||rsE.asn||rsE.crowd)){
-      var scopeRows=[];
-      if(rsE.ip) scopeRows.push([L("IP 级聚合","IP-level aggregate"),esc(rsE.ip)]);
-      if(rsE.asn) scopeRows.push([L("ASN 级（背景，不计入 IP 分）","ASN-level (context only)"),esc(rsE.asn)]);
-      if(rsE.crowd) scopeRows.push([L("众包分","Crowdsourced"),esc(rsE.crowd)]);
-      if(scopeRows.length) riskBody=kv(scopeRows)+riskBody;
-    }
-    var cbE=consBlacklist();
-    if(cbE&&cbE.notChecked.length) riskBody+='<div class="bz-kvrow"><span>'+L("未查名单","Not checked")+'</span><b>'+esc(cbE.notChecked.join(", "))+'</b></div>';
+    /* v3.5.3：风险证据块的两组明细行已按用户紧凑化指令移除——
+       ① 范围分组行（IP 级聚合 / ASN 级 / 众包分）：聚合口径不上页面；
+       ② 「未查名单」逐条枚举行：未查只在风险卡结论行报计数
+       （已查 N · 未查 M（未查 ≠ 干净），见 renderScores 的 bzRiskSub），
+       名单明细仍在 API JSON。风险卡标题行（命中数 / 最高风险 /
+       代理标记）与各源风险分条、黑名单命中条均保持不变。 */
 
     var tz=(window.Intl&&Intl.DateTimeFormat)?Intl.DateTimeFormat().resolvedOptions().timeZone:null;
     var langs=(navigator.languages&&navigator.languages.length)?navigator.languages.join(", "):navigator.language;

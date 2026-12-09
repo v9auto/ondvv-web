@@ -3367,25 +3367,9 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .hw-bcblock i{width:3px;height:3px;border-radius:50%;background:#141414}
 #results .hw-bcblock i.off{background:transparent}
 /* ---------- 证据明细（常显 · 点阵硬件卡） ---------- */
-#results .hw-flowcard{display:flex;flex-direction:column;min-width:0}
-#results .bz-flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;min-width:0}
-#results .hw-flowcard .bz-flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 22px}
-#results .bz-fl{display:grid;grid-template-columns:100px minmax(0,1fr) 42px;align-items:center;gap:8px;min-width:0;height:13px}
-#results .bz-fl>span{font:600 9px/1 var(--mono);letter-spacing:.02em;color:#6B7075;text-transform:uppercase;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#results .bz-fl .tr{height:8px;border-radius:999px;background:#E9EBED;overflow:hidden;min-width:0;
-  box-shadow:inset 0 1px 1px rgba(16,20,24,.06)}
-#results .bz-fl .fi{height:100%;border-radius:999px;min-width:4px;
-  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4.5px)}
-#results .bz-fl em{font-style:normal;font:700 9px/1 var(--mono);color:#9BA0A4;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-#results .bz-fl.err em{color:#DC2626}
-#results .bz-fl.err .tr{background:#FBEAE8}
-#results .bz-routefoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;padding-top:11px;border-top:1px dashed rgba(0,0,0,.09)}
-#results .bz-rf{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:#F6F7F8;
-  border:1px solid rgba(0,0,0,.05);min-width:0;max-width:100%}
-#results .bz-rf i{width:5px;height:5px;border-radius:50%;flex:0 0 5px}
-#results .bz-rf span{font:700 8px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#A6A9AD;white-space:nowrap}
-#results .bz-rf b{font:600 9.5px/1.3 var(--sans);color:#3F4649;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+/* v3.5.4：「13 源执行瀑布」卡整卡删除，其专属样式（.hw-flowcard /
+   .bz-flow / .bz-fl / .bz-routefoot / .bz-rf）一并移除；
+   注册/路由卡组上移后复用 .bz-ev 的两列网格（#bzRegRow）。 */
 #results .bz-ev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
 #results .bz-block{display:block;padding:11px 13px 11px;min-width:0}
 #results .bz-block h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:700 8px/1.15 var(--mono);
@@ -3452,7 +3436,6 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
   #results .hw-bot .hw-vubody{grid-template-columns:minmax(0,1fr);gap:12px}
   #results .hw-vubody{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
   #results .bz-ev{grid-template-columns:minmax(0,1fr)}
-  #results .hw-flowcard .bz-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:680px){
   body.results #results{padding:12px 12px 64px}
@@ -3462,8 +3445,6 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
   #results .hw-bot{grid-template-columns:minmax(0,1fr);gap:11px}
   #results .hw-bot .hw-vu{grid-column:auto}
   #results .hw-bot .hw-vubody{grid-template-columns:minmax(0,1fr);gap:12px}
-  #results .bz-fl{grid-template-columns:94px minmax(0,1fr) 42px}
-  #results .bz-flow,#results .hw-flowcard .bz-flow{grid-template-columns:minmax(0,1fr);gap:3px}
   #results .hw-card{padding:14px 14px;border-radius:17px}
   #results .hw-disc{max-width:214px}
   #results .hw-dial{max-width:196px}
@@ -3667,15 +3648,10 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
 
   </div>
 
-  <!-- ===== 证据明细 · 13 源执行瀑布（常显） ===== -->
-  <section class="hw-card hw-flowcard" id="hw-flow">
-    <div class="hw-ch">
-      <h2><i class="hw-dotmark"></i><span class="t-zh">证据明细 · 13 源执行瀑布</span><span class="t-en">Evidence · 13-source waterfall</span><em>SOURCE WATERFALL</em></h2>
-      <span class="hw-tag plain" id="bzFlowMs">—</span>
-    </div>
-    <div class="bz-flow" id="bzFlow"></div>
-    <div class="bz-routefoot" id="bzRouteFoot"></div>
-  </section>
+  <!-- ===== 注册 / 路由卡组（v3.5.4：自证据区上移到原瀑布卡的位置；
+       原「证据明细 · 13 源执行瀑布」卡已按用户指令整卡删除，
+       内容由 bzJs renderEvidence 填充） ===== -->
+  <div class="bz-ev bz-regrow" id="bzRegRow"></div>
 
   <!-- ===== 中层：证据明细（常显） | 右侧热敏小票 ===== -->
   <div class="hw-mid">
@@ -8391,9 +8367,10 @@ var RP_BRANDS={
       var hr=[
         [L("rDNS 分类","rDNS class"), rc2==="consumer"?L("消费级家用","consumer"):(rc2==="host"?L("机房 / 静态","host/static"):L("看不出倾向","neutral")),
          rc2==="consumer"?"ok":(rc2==="host"?"warn":"muted")],
-        [L("网络属性","Network type"), ca?ca.word:typeWord(t), ca?(ca.level==="confirmed"?"ok":"warn"):(t.kind==="residential"||t.kind==="mobile"?"ok":"warn")],
-        ca?[L("判定来源","Sources"), L(ca.sup+" 个来源家族支持"+(ca.opp?(" · "+ca.opp+" 个反对"):"")+" · "+ca.levelTxt, ca.sup+" families for"+(ca.opp?(" · "+ca.opp+" against"):"")+" · "+ca.levelTxt), ca.opp?"warn":(ca.sup>=2?"ok":"muted")]
-          :[L("判定来源","Sources"), L(t.sup.length+" 个来源一致",t.sup.length+" agree"), t.sup.length>=2?"ok":"muted"]
+        [L("网络属性","Network type"), ca?ca.word:typeWord(t), ca?(ca.level==="confirmed"?"ok":"warn"):(t.kind==="residential"||t.kind==="mobile"?"ok":"warn")]
+        /* v3.5.4：「判定来源」行（N 个来源家族支持 · N 个反对 · 等级，
+           琥珀色整行）已按用户指令移除——用户第三张截图圈定的正是
+           这一行；家宽卡自此只留 rDNS 分类与网络属性两行。 */
       ];
       hrows.innerHTML=hr.map(function(o){
         return '<div class="hw-prow"><span>'+esc(o[0])+'</span><b class="'+(o[2]||"")+'">'+esc(o[1])+'</b></div>';
@@ -8808,7 +8785,9 @@ var RP_BRANDS={
   }
   var WRTXT=L("检测中…","checking…");
 
-  /* ================= 13 源瀑布 ================= */
+  /* ================= 13 源回执（判定板打孔格） =================
+     v3.5.4：「13 源执行瀑布」卡整卡删除——瀑布条、总时 pill、底部
+     汇总 chips 与 flowVal 一并移除；FLOW 名单只剩判定板回执在用。 */
   var FLOW=[
     ["who","ipwho.is",          "#60A5FA"],
     ["ipapis","ipapi.is",       "#60A5FA"],
@@ -8824,43 +8803,15 @@ var RP_BRANDS={
     ["sfs","StopForumSpam",     "#F59E0B"],
     ["api","站点后端 /api/ip",   "#94A3B8"]
   ];
-  function flowVal(id){
-    switch(id){
-      case "who": return S.who? ((S.who.country_code||"")+(S.who.city?(" · "+S.who.city):"")) : "—";
-      case "ipapis": return S.ipapis? ((S.ipapis.country_code||"")+(S.ipapis.asn?(" · "+S.ipapis.asn):"")) : "—";
-      case "rdap": return S.rdap? (S.rdap.name||S.rdap.handle||S.rdap.rir||"—") : "—";
-      case "ripe": return S.ripe? (S.ripe.prefix||L("已宣告","announced")) : "—";
-      case "ripeas": return S.ripeas? (S.ripeas.holder||(S.ripeas.asn?("AS"+S.ripeas.asn):"—")) : "—";
-      case "rpki": return S.rpki? (S.rpki.status||"—") : "—";
-      case "pdb": return S.pdb? (S.pdb.info_type||"—") : "—";
-      case "ptr": return S.ptr||L("无 PTR","no PTR");
-      case "ipr": return S.ipr? (((S.ipr.connection||{}).type)||L("已标记","flagged")) : "—";
-      case "ipsb": return S.ipsb? ((S.ipsb.country||"")+(S.ipsb.city?(" · "+S.ipsb.city):"")) : "—";
-      case "otx": return S.otx? ((S.otx.pulses!=null? S.otx.pulses+" pulses" : "—")) : "—";
-      case "sfs": return S.sfs? (S.sfs.appears? L("有记录","listed") : L("无记录","clean")) : "—";
-      case "api": var c=S.api&&S.api.coverage; return c? (c.ok+"/"+c.total+" 源") : "—";
-    }
-    return "—";
-  }
-  function renderFlow(sig,r){
-    var box=$id("bzFlow"); if(!box) return;
-    var maxMs=0, totMs=0, okN=0;
+  function renderPunch(){
+    /* v3.5.4：瀑布卡已删，本函数只填判定板的「13 源回执」打孔格与计数
+       （判定板自带元素，不属于瀑布卡）；瀑布条 / bzFlowMs pill /
+       bzRouteFoot 汇总 chips 的渲染随卡一并移除。 */
+    var totMs=0, okN=0;
     FLOW.forEach(function(f){
       var s=SRC[f[0]];
-      if(s&&s.state==="ok"&&s.ms!=null){ maxMs=Math.max(maxMs,s.ms); }
+      if(s&&s.state==="ok"){ okN++; totMs+=s.ms||0; }
     });
-    maxMs=Math.max(maxMs,60);
-    box.innerHTML=FLOW.map(function(f){
-      var s=SRC[f[0]]||{}, ok=s.state==="ok", err=s.state==="err";
-      var ms=s.ms!=null?s.ms:null;
-      if(ok){ totMs+=ms||0; okN++; }
-      var w=ok? Math.max(6,Math.min(100,(ms||0)/maxMs*100)) : 10;
-      var col=ok?f[2]:"#F0B7A6";
-      return '<div class="bz-fl'+(err?" err":"")+'" title="'+esc(f[1]+" · "+flowVal(f[0]))+'">'
-        +'<span>'+esc(f[1])+'</span>'
-        +'<div class="tr"><div class="fi" style="width:'+w.toFixed(1)+'%;background:'+col+'"></div></div>'
-        +'<em>'+(ok?(ms!=null?Math.round(ms)+"ms":"ok"):(err?L("失败","fail"):L("等待","wait")))+'</em></div>';
-    }).join("");
     var pg0=$id("bzPunch");
     if(pg0){
       pg0.innerHTML=FLOW.map(function(f){
@@ -8875,47 +8826,9 @@ var RP_BRANDS={
       var pm=$id("bzPunchMeta");
       if(pm) pm.textContent=okN+" / "+FLOW.length+(totMs?" · "+(totMs/1000).toFixed(1)+"s":"")+(CACHE_HIT?" · "+L("缓存","cache"):"");
     }
-
-    var t=$id("bzFlowMs");
-    if(t) t.textContent=(totMs?((totMs/1000>=10)?(totMs/1000).toFixed(0):(totMs/1000).toFixed(1))+"s":(okN+" / "+FLOW.length))
-      +(totMs?L(" · "+okN+" 源"," · "+okN+" sources"):"");
-
-    var pg=primaryGeo(), rf=$id("bzRouteFoot");
-    if(rf){
-      var srcN=(geoSourceList()||[]).length;
-      var cidr2="—";
-      if(S.rdap&&S.rdap.cidr0_cidrs&&S.rdap.cidr0_cidrs.length) cidr2=S.rdap.cidr0_cidrs.map(function(c){return c.v4prefix?(c.v4prefix+"/"+c.length):(c.v6prefix+"/"+c.length);}).join(" · ");
-      else if(S.ripe&&S.ripe.prefix) cidr2=S.ripe.prefix;
-      var rpki2=(S.rpki&&S.rpki.status)||"—";
-      var bl=(r&&r.blHits!=null)?r.blHits:null;
-      var rm=riskMaxOf(sig);
-      var rows=[
-        ["#22C55E",L("归属锁定","Geo lock"),(pg.country||"—")+(pg.city?(" · "+pg.city):"")+L("（"+srcN+" 个来源）"," ("+srcN+" sources)")],
-        ["#2563EB",L("路由与注册","Routing"),cidr2+" · AS"+(pg.asn||"—")+" · RPKI "+rpki2],
-        ["#F59E0B",L("风控核验","Risk check"),
-          L(okN+" / "+FLOW.length+" 源已回 · 黑名单 "+(bl==null?"无数据":bl+" 命中")+" · 最高风险 "+(rm.score==null?"—":rm.score),
-            okN+" / "+FLOW.length+" sources · blacklist "+(bl==null?"n/a":bl)+" · max risk "+(rm.score==null?"—":rm.score))]
-      ];
-      rf.innerHTML=rows.map(function(x){
-        return '<div class="bz-rf"><i style="background:'+x[0]+'"></i><span>'+esc(x[1])+'</span><b title="'+esc(x[2])+'">'+esc(x[2])+'</b></div>';
-      }).join("");
-    }
   }
-  /* 「·」分段不拆行：每段包 nowrap span，换行只发生在段与段之间（v3.5.1） */
-  function nwSeg(parts){
-    return parts.filter(function(p){ return p!=null&&p!==""; }).map(function(p){
-      return '<span style="white-space:nowrap">'+esc(p)+'</span>';
-    }).join(" · ");
-  }
-  /* nwSeg 的分歧版（v3.5.2）：段为 {t, d}——d 段（与共识相左的主张，
-     如「N 个家族反对」）在 nowrap 基础上再套 .bz-dispute，其余段黑字 */
-  function nwSegD(parts){
-    return parts.filter(function(p){ return p && p.t!=null && p.t!==""; }).map(function(p){
-      var inner=esc(p.t);
-      if(p.d) inner='<span class="bz-dispute">'+inner+'</span>';
-      return '<span style="white-space:nowrap">'+inner+'</span>';
-    }).join(" · ");
-  }
+  /* v3.5.4：nwSeg / nwSegD 已移除——它们唯一的调用点（属性证据的
+     「判定依据」分段行）按用户指令整行删除（见 renderEvidence）。 */
   function kv(rows){
     return '<div class="bz-kv">'+rows.filter(function(r){ return r && r[1]!=null && r[1]!==""; }).map(function(r){
       return '<div class="bz-kvrow"><span>'+esc(r[0])+'</span><b'+(r[2]?' class="mono"':'')+'>'+r[1]+'</b></div>';
@@ -9056,14 +8969,10 @@ var RP_BRANDS={
         ? [L("名录命中","List hit"),esc(lhE.labels.join(" · "))]
         : [L("公开名录","Public lists"),esc(L("已查 "+lhE.checkedN+" 张公开名单，未命中","Checked "+lhE.checkedN+" public lists — no hit"))])
       : null,
-      /* v3.5.2：判定依据行里「N 个家族反对」段套 .bz-dispute（bzJs 不逐条
-         渲染 opposing 明细条目，反对面就由这一段表达）；支持段与
-         「单源未证」标注保持原有处理、不上色 */
-      caE?[L("判定依据","Evidence"),nwSegD([{t:caE.levelTxt},
-            {t:L(caE.sup+" 个来源家族支持",caE.sup+" families for")},
-            caE.opp?{d:1,t:L(caE.opp+" 个家族反对",caE.opp+" against")}:null,
-            caE.level==="suspected"?{t:L("单源未证","single-source, unverified")}:null])]
-         :[L("判定依据","Evidence"),esc(t.conf)+" · "+esc(L(t.sup.length+" 个来源支持",t.sup.length+" source(s)"))],
+      /* v3.5.4：「判定依据」分段行（N 个来源家族支持 · N 个反对 · 等级）
+         已按用户指令整行移除——支持/反对计数不上页面（共识数据仍在
+         API JSON）；v3.5.2 为该行加的分歧着色随之退役，着色规则在
+         地理分歧行与旗标短标题处继续生效。 */
       [L("原生性","Native"),esc(nat.txt)],
       [L("住宅信号","Residential"),esc(sig.residential.length+" 条")],
       [L("机房信号","Datacenter"),esc(sig.hosting.length+" 条")],
@@ -9108,11 +9017,15 @@ var RP_BRANDS={
       (effK==="residential-proxy"?[L("住宅代理","RES PROXY"),"warn"]:
       ((effK==="proxy"||effK==="vpn"||effK==="tor")?[L("代理","PROXY"),"bad"]:[L("未定","UNKNOWN"),"warn"])))));
 
-    box.innerHTML=block(L("注册与路由 · RDAP / RIPEstat","Registry & routing · RDAP / RIPEstat"),regBlock,
+    /* v3.5.4：「注册与路由」+「BGP / RPKI / rDNS」两卡上移到原瀑布卡的
+       位置（#bzRegRow，判定板与证据区之间），内容与徽标原样不变；
+       证据区自此从地理组起排（仍是 6 组中的后 4 组）。 */
+    var regRow=$id("bzRegRow");
+    if(regRow) regRow.innerHTML=block(L("注册与路由 · RDAP / RIPEstat","Registry & routing · RDAP / RIPEstat"),regBlock,
         rd?["RDAP OK","ok"]:[L("查询失败","FAILED"),"bad"])
       +block(L("BGP / RPKI / rDNS","BGP / RPKI / rDNS"),kv(bgpRows),
-        (S.rpki&&S.rpki.status==="valid")?["RPKI VALID","ok"]:(S.ripe?["BGP",""]:[L("无数据","NO DATA"),"warn"]))
-      +block(L("地理与归属 · 主源 + 多源核对","Location · primary + cross-check"),kv(geoRows),
+        (S.rpki&&S.rpki.status==="valid")?["RPKI VALID","ok"]:(S.ripe?["BGP",""]:[L("无数据","NO DATA"),"warn"]));
+    box.innerHTML=block(L("地理与归属 · 主源 + 多源核对","Location · primary + cross-check"),kv(geoRows),
         (srcs.length&&vals.length<=1&&!geoDisp.length)?[L("全部一致","ALL AGREE"),"ok"]:((srcs.length||geoDisp.length)?[L("存在分歧","CONFLICT"),"warn"]:[L("无数据","NO DATA"),"warn"]))
       +block(L("网络属性与原生度","Network type & native"),typeRows,effPill)
       +block(L("风险分与黑名单","Risk scores & blacklists"),riskBody,
@@ -9268,7 +9181,7 @@ var RP_BRANDS={
     renderMedia(items);
     renderGeoPills(cc);
     buildBarcode();
-    renderFlow(sig,r);
+    renderPunch();
     renderEvidence(sig,t,r,cc);
     probeWebRTC();
     ["hw-verdict","hw-receipt","hw-route"].forEach(show);

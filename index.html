@@ -1376,6 +1376,17 @@ body.vscan #home.v2 .vsearch{opacity:0;transform:translateY(12px) scale(.985);po
   font-size:12.5px;line-height:1.5;letter-spacing:.01em;color:#ffc3b2;opacity:0;transform:translateY(-3px);
   transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.65)}
 #home.v2 .vhint.err{opacity:1;transform:none}
+#home.v2 .vhint.note{opacity:1;transform:none;color:rgba(234,248,240,.85)}
+/* v3.6：首页「检测本机出口」入口（#hme），玻璃幽灵药丸，与搜索条同材质 */
+#home.v2 .vmeRow{margin-top:10px;padding-left:4px}
+#home.v2 .vme{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px;border-radius:999px;cursor:pointer;
+  background:rgba(10,18,14,.38);border:1px solid rgba(255,255,255,.16);color:rgba(234,248,240,.86);
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  font-family:inherit;font-size:12.5px;font-weight:600;letter-spacing:.03em;
+  transition:border-color .2s ease,color .2s ease,background .2s ease,transform .12s ease}
+#home.v2 .vme:hover{border-color:rgba(126,240,176,.5);color:#fff;background:rgba(9,20,15,.52)}
+#home.v2 .vme:active{transform:translateY(1px)}
+#home.v2 .vme svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 
 /* ---- 检测中：只在起飞时浮现的 13 格极细进度 ---- */
 #home.v2 .vdock{position:absolute;left:50%;bottom:clamp(24px,5vh,56px);z-index:7;width:min(520px,calc(100vw - 40px));
@@ -3518,6 +3529,9 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
       <input id="hip" class="vinput" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter IPv4 / IPv6 address" aria-label="IP address">
       <button class="vgo" id="hgo" type="submit">Check</button>
     </form>
+    <div class="vmeRow">
+      <button class="vme" id="hme" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Check my IP</button>
+    </div>
     <p class="vhint" id="hhint" aria-live="polite"></p>
   </div>
 
@@ -4671,14 +4685,20 @@ function doPTR(){
   function attempt(){
     if(i>=endpoints.length){ srcSet("ptr","err","DoH 不可达"); S.ptrErr="所有 DoH 端点都不可达"; return Promise.resolve(); }
     var u=endpoints[i++];
-    return fetch(u,{headers:{"accept":"application/dns-json"}}).then(function(r){
+    /* v3.6：原裸 fetch 无超时——DoH 端点「接了连接永不响应」会让本 job 永不 settle、
+       拖死 loadAll 的 Promise.all（计数停在 12/13）。每端点加 8s AbortController，
+       超时按不可达处理、降级换下一家，两家都超时才落「DoH 不可达」。 */
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var t=ctl?setTimeout(function(){ctl.abort();},8000):null;
+    return fetch(u,{headers:{"accept":"application/dns-json"},signal:ctl?ctl.signal:undefined}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
     }).then(function(d){
+      if(t) clearTimeout(t);
       var a=d&&d.Answer;
       S.ptr = a&&a.length ? String(a[0].data).replace(/\.$/,"") : "";
       srcSet("ptr","ok"); SRC.ptr.ms=null; SRC.ptr.note = S.ptr? "" : "无 PTR 记录"; renderSrc();
-    }).catch(function(e){ return attempt(); });
+    }).catch(function(e){ if(t) clearTimeout(t); return attempt(); });
   }
   return attempt();
 }
@@ -7729,6 +7749,47 @@ vidBoot();
     e.preventDefault();
     window.runQuery((document.getElementById("hip")||{}).value, false);
   });
+
+  /* v3.6：首页自动查本机 IP（用户拍板方案 A）。
+     触发条件：无 ?ip= 参数（?ip= 路径由数据层 IIFE 接管、行为不变）、本轮未在查、
+     首页可见。启动时机：DOMContentLoaded 后再等 500ms 让待机鹦鹉先站稳——不用
+     window load，它会被待机片 preload 拖住。检测链（每步带超时）：
+     ① ipwho.is ?fields=ip（12s）→ .ip；② 失败回退本站后端 api/ip（15s）→ 只取
+     响应 .ip，不直接渲染该响应。拿到 IP 后回填 #hip 并走与手动提交完全相同的
+     window.runQuery（起飞 + 扫描坞 + 报告一律同路）。两路都失败：安静留在落地页
+     ——不浮扫描坞、不报错横幅，只把 #hhint 设成中性提示（.note 可见态）。
+     先到先得：autoTried 一次性闩；检测在途时用户手动提交，runQuery 置 detecting
+     后，本函数在真正开查前再查一次 detecting 并让路。 */
+  var autoTried=false;
+  function autoDetect(){
+    if(autoTried) return; autoTried=true;
+    if(J.scanning || J.revealed || home.hidden) return;
+    if(/[?&]ip=/.test(location.search||"")) return;
+    try{ if(detecting) return; }catch(e){}
+    var settled=false;
+    function fail(){
+      if(settled) return; settled=true;
+      var h=document.getElementById("hhint");
+      if(h){ h.textContent="自动检测失败，可手动输入 IP 查询"; h.className="vhint note"; }
+    }
+    function go(ip){
+      if(settled) return; settled=true;
+      var v; try{ v=validate(ip); }catch(e){ fail(); return; }
+      if(!v || v.err){ fail(); return; }
+      try{ if(detecting) return; }catch(e){}   /* 用户抢先手动开查：让路，不算失败 */
+      var hip=document.getElementById("hip"); if(hip) hip.value=v.ip;
+      window.runQuery(v.ip, true);
+    }
+    fetchJSON("https://ipwho.is/?fields=ip",12000).then(function(d){
+      if(d && d.ip) go(d.ip); else throw new Error("ipwho: no ip");
+    }).catch(function(){
+      fetchJSON("api/ip",15000).then(function(d){
+        if(d && d.ip) go(d.ip); else fail();
+      }).catch(fail);
+    });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(autoDetect, 500); });
+  else setTimeout(autoDetect, 500);
 
   /* 首次进入可能被自动播放策略挡住：一次点击后补播 */
   document.addEventListener("click", function once(){ if(!J.scanning) idlePlay(); document.removeEventListener("click", once, true); }, true);

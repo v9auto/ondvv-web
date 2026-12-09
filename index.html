@@ -3072,17 +3072,19 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .hw-ch h2 em{font:600 7.5px/1 var(--mono);letter-spacing:.22em;color:#B0B3B7;font-style:normal;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #results .hw-dotmark{width:6px;height:6px;border-radius:50%;background:#FF4F17;flex:0 0 6px;box-shadow:0 0 0 3px rgba(255,79,23,.12)}
 
-/* 药丸 / 状态 */
+/* 药丸 / 状态（v3.5 显著化：饱和实心填充 + 白字，各填充对白字对比度 ≥5.0:1；
+   hw-tag 只出现在卡片角/卡头，hero 徽标是另一套 .bz-tag，不受影响） */
 #results .hw-tag{
-  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;
-  font:700 10px/1 var(--mono);letter-spacing:.02em;white-space:nowrap;
-  background:#F1F2F3;color:#5C6165;border:1px solid rgba(0,0,0,.05)}
-#results .hw-tag::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}
-#results .hw-tag.ok{background:#EDF8F1;color:#15803D;border-color:rgba(22,163,74,.16)}
-#results .hw-tag.warn{background:#FDF5E7;color:#B45309;border-color:rgba(217,119,6,.18)}
-#results .hw-tag.bad{background:#FCEFEE;color:#DC2626;border-color:rgba(239,68,68,.16)}
-#results .hw-tag.info{background:#EEF2FB;color:#2547A8;border-color:rgba(37,71,168,.14)}
-#results .hw-tag.plain{background:#F1F2F3;color:#6B7075}
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;
+  font:700 11.5px/1 var(--mono);letter-spacing:.02em;white-space:nowrap;
+  background:#2E3236;color:#fff;border:1px solid rgba(0,0,0,.12);
+  box-shadow:0 1px 2px rgba(16,20,24,.18)}
+#results .hw-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+#results .hw-tag.ok{background:#15803D;color:#fff;border-color:rgba(21,128,61,.4)}
+#results .hw-tag.warn{background:#B45309;color:#fff;border-color:rgba(180,83,9,.4)}
+#results .hw-tag.bad{background:#B91C1C;color:#fff;border-color:rgba(185,28,28,.4)}
+#results .hw-tag.info{background:#2547A8;color:#fff;border-color:rgba(37,71,168,.4)}
+#results .hw-tag.plain{background:#2E3236;color:#fff}
 #results .hw-tag.plain::before{background:#FF4F17}
 
 /* ---------- 顶层三卡 ---------- */
@@ -3252,19 +3254,30 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 
 /* ---------- 风险散点 ---------- */
 #results .hw-scatter{display:flex;flex-direction:column;overflow:hidden;min-height:190px}
-#results .hw-scatterdots{position:absolute;inset:0;pointer-events:none;
+/* 点阵纹理：独立伪元素铺满整卡，只作背景（在内容之下） */
+#results .hw-scatter::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   background-image:radial-gradient(rgba(20,20,20,.055) 0.9px,transparent 1.2px);background-size:10px 10px;
   background-position:0 0}
+/* 散点层只许待在卡头 + 大数字区（高 104px）：此前 inset:0 铺满整卡，
+   buildScatter 随机撒的近黑点（#141414, ≤6.8px, opacity .55–.95）会落到下方
+   事实行文字上 —— 截图里「源」字上的黑斑就是它。文字区从此无点可落。 */
+#results .hw-scatterdots{position:absolute;left:0;right:0;top:0;height:104px;overflow:hidden;pointer-events:none;z-index:0}
 #results .hw-scatterdots i{position:absolute;border-radius:50%;background:#C4C8CC}
 #results .hw-scatterdots i.hot{background:#FF4F17;box-shadow:0 0 0 3px rgba(255,79,23,.12)}
+#results .hw-scatter>*:not(.hw-scatterdots){position:relative;z-index:1}
 #results .hw-big{position:relative;display:flex;align-items:baseline;gap:6px;margin:6px 0 auto}
 #results .hw-big b{font:800 clamp(38px,4.2vw,50px)/1 var(--sans);letter-spacing:-.05em;color:#141414;font-variant-numeric:tabular-nums}
 #results .hw-big span{font:700 10px/1 var(--mono);letter-spacing:.1em;color:#9BA0A4;text-transform:uppercase}
-#results .hw-risksub{position:relative;margin:-2px 0 0;font:600 9.5px/1.5 var(--mono);letter-spacing:.02em;color:#A6A9AD;text-transform:uppercase}
-#results .hw-facts{position:relative;display:flex;flex-direction:column;gap:4px;margin-top:12px;min-width:0}
-#results .hw-facts span{font:600 10.5px/1.4 var(--mono);color:#6B7075;letter-spacing:.01em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#results .hw-facts span u{text-decoration:none;color:#A6A9AD;margin-right:6px}
+/* 大数字下的结论行：正文级对比（#25282B on 白 = 14.8:1），未查警告用深琥珀 #92400E（7.1:1） */
+#results .hw-risksub{position:relative;margin:0;font:600 12px/1.55 var(--sans);letter-spacing:0;color:#25282B}
+#results .hw-risksub em{font-style:normal;font-weight:700;color:#92400E}
+#results .hw-facts{position:relative;margin-top:10px;min-width:0}
+/* 风险卡明细行：沿用证据块 .bz-kvrow 的 label→value 格局，但字号/对比按正文标准放大：
+   label #5C6165（6.3:1）、value #141414（18.4:1）、警告值 #92400E（7.1:1） */
+#results .hw-riskkv .bz-kvrow{padding:5px 0}
+#results .hw-riskkv .bz-kvrow>span{font-size:10px;letter-spacing:.05em;color:#5C6165}
+#results .hw-riskkv .bz-kvrow>b{font-size:11.5px;font-weight:700;color:#141414}
+#results .hw-riskkv .bz-kvrow>b.warn{color:#92400E}
 
 /* ---------- 路由 / 原生度 ---------- */
 #results .hw-spec{display:flex;flex-direction:column}
@@ -3367,13 +3380,13 @@ body.results #results #status{color:#8A8D93;font-size:12px}
 #results .bz-block h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:700 8px/1.15 var(--mono);
   letter-spacing:.14em;text-transform:uppercase;color:#8A8D93;min-width:0}
 #results .bz-block h3>i{width:5px;height:5px;border-radius:50%;flex:0 0 5px;background:#FF4F17;box-shadow:0 0 0 3px rgba(255,79,23,.1)}
-#results .bz-bpill{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:17px;padding:0 7px;
-  border-radius:999px;font:700 8px/1 var(--mono);letter-spacing:.06em;font-style:normal;white-space:nowrap;
-  background:#F1F2F3;color:#6B7075;border:1px solid rgba(0,0,0,.05)}
-#results .bz-bpill::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;flex:0 0 4px}
-#results .bz-bpill.ok{background:#EDF8F1;color:#15803D;border-color:rgba(22,163,74,.16)}
-#results .bz-bpill.warn{background:#FDF5E7;color:#B45309;border-color:rgba(217,119,6,.18)}
-#results .bz-bpill.bad{background:#FCEFEE;color:#DC2626;border-color:rgba(239,68,68,.16)}
+#results .bz-bpill{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 10px;
+  border-radius:999px;font:700 10px/1 var(--mono);letter-spacing:.06em;font-style:normal;white-space:nowrap;
+  background:#2E3236;color:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 1px 2px rgba(16,20,24,.18)}
+#results .bz-bpill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}
+#results .bz-bpill.ok{background:#15803D;color:#fff;border-color:rgba(21,128,61,.4)}
+#results .bz-bpill.warn{background:#B45309;color:#fff;border-color:rgba(180,83,9,.4)}
+#results .bz-bpill.bad{background:#B91C1C;color:#fff;border-color:rgba(185,28,28,.4)}
 #results .bz-kv{display:flex;flex-direction:column;gap:0}
 #results .bz-kvrow{display:flex;align-items:baseline;gap:7px;padding:3px 0;min-width:0;
   border-bottom:1px solid rgba(0,0,0,.045)}
@@ -3784,15 +3797,12 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
           </ul>
         </div>
       </div>
-      <div class="dotlab" style="margin:12px 0 4px">AI 与流媒体：每家平台的门槛不一样</div>
+      <div class="dotlab" style="margin:12px 0 4px">AI 与流媒体：共识门禁（风险分级）</div>
       <ul class="tight">
-        <li><b>最严 · ChatGPT / Claude</b>：家宽认定 ≥65 且 纯净度 ≥65 且 非机房，才「可用」；家宽 40–64 或商宽为「基本可用」；纯机房哪怕再干净也「不可用」。</li>
-        <li><b>中严 · Midjourney / Grok</b>：家宽 ≥50 且 纯净 ≥60 → 可用；干净机房（纯净 ≥65 且无代理）或低风险商宽 → 基本可用。</li>
-        <li><b>较宽 · Gemini / Perplexity / Copilot</b>：纯净 ≥70 且非强代理 → 可用；纯净 ≥50 的干净机房 / 商宽 → 基本可用。</li>
-        <li><b>最严 · Netflix / Hulu / TikTok</b>：纯净 ≥72 且 家宽 ≥55 → 可用；纯净 55–71 → 基本可用；有代理 / VPN / 黑名单 → 不可用。</li>
-        <li><b>中高 · Disney+ / Max</b>：纯净 ≥70 且 家宽 ≥45 → 可用；纯净 55–69 → 基本可用。</li>
-        <li><b>中等 · Prime Video</b>：纯净 ≥65 且无代理 → 可用；纯净 48–64 → 基本可用。</li>
-        <li><b>最宽 · YouTube Premium / Spotify</b>：纯净 ≥60 且无强代理 → 可用（干净机房 VPS 也可以）；纯净 40–59 → 基本可用。</li>
+        <li><b>门禁来源</b>：门禁由后端共识层按 属性 / 纯净度 / IP 级风险 / 名录命中 / 官方地区名单（核对 2026-12-05）推断，逐平台输出 低风险 / 中风险 / 高风险——这是风控风险分级，不是可用性承诺，也不保证此刻一定能打开或播放。</li>
+        <li><b>地区硬门</b>：出口地区不在该平台官方地区名单内，直接判为高风险。</li>
+        <li><b>不确定不给低风险</b>：属性存在分歧，或证据置信度低时，不给低风险，最多中风险或无法判断。</li>
+        <li><b>实测优先</b>：实测结果优先于门禁——经代理实测得到的平台响应覆盖对应平台的门禁展示；未实测的平台与各项计数仍按门禁（数据库推断）计。</li>
       </ul>
       <table>
         <thead><tr><th style="width:76px">等级</th><th>含义</th></tr></thead>
@@ -3837,15 +3847,12 @@ body.results #results footer p{font-size:11px;line-height:1.75;color:#9BA0A4}
           </ul>
         </div>
       </div>
-      <div class="dotlab" style="margin:12px 0 4px">AI &amp; streaming: every platform has its own threshold</div>
+      <div class="dotlab" style="margin:12px 0 4px">AI &amp; streaming: consensus gates (risk tiers)</div>
       <ul class="tight">
-        <li><b>Strictest · ChatGPT / Claude</b>: available only with home ≥65, purity ≥65 and not datacenter; home 40–64 or business is “limited”; pure datacenter is unavailable however clean.</li>
-        <li><b>Mid · Midjourney / Grok</b>: home ≥50 and purity ≥60 → available; clean datacenter (purity ≥65, no proxy) or low-risk business → limited.</li>
-        <li><b>Loose · Gemini / Perplexity / Copilot</b>: purity ≥70 with no strong proxy → available; clean datacenter / business at purity ≥50 → limited.</li>
-        <li><b>Strictest · Netflix / Hulu / TikTok</b>: purity ≥72 and home ≥55 → available; purity 55–71 → limited; any proxy / VPN / blacklist → unavailable.</li>
-        <li><b>Mid-high · Disney+ / Max</b>: purity ≥70 and home ≥45 → available; purity 55–69 → limited.</li>
-        <li><b>Medium · Prime Video</b>: purity ≥65 with no proxy → available; purity 48–64 → limited.</li>
-        <li><b>Widest · YouTube Premium / Spotify</b>: purity ≥60 with no strong proxy → available (a clean VPS works); purity 40–59 → limited.</li>
+        <li><b>How gates are built</b>: the backend consensus layer infers each platform's gate from attribute / purity / IP-level risk / list hits / official region lists (checked 2026-12-05) and outputs low / medium / high risk — a risk-control tier, not an availability promise.</li>
+        <li><b>Region hard gate</b>: if the exit region is not on a platform's official region list, that platform is high risk outright.</li>
+        <li><b>No low risk when uncertain</b>: when the attribute is contested or confidence is low, a platform is not given low risk.</li>
+        <li><b>Measurement wins</b>: measured results outrank gates — a live probe response overrides the gate display for that platform; unmeasured platforms and all counts stay gate-based (database-inferred).</li>
       </ul>
       <table>
         <thead><tr><th style="width:76px">Grade</th><th>Meaning</th></tr></thead>
@@ -8240,6 +8247,20 @@ var RP_BRANDS={
     return { score:p.score, grade:p.grade||"", level:p.level||"", band:p.band||"",
       basis:p.basis||"", shrinkFactor:(sh&&sh.factor!=null)?sh.factor:null };
   }
+  /* ---- v3.5 共识门禁（后端 consensus.gates）----
+     platforms[key] = { name, group, tier: low|mid|high|unknown, reasons[] }。
+     旧 payload 无 gates 时返回 null，AI / 流媒体渲染回退 legacy aiRule/streamRule。 */
+  function consGates(){
+    var c=consOf(); if(!c||!c.gates||!c.gates.platforms) return null;
+    return c.gates.platforms;
+  }
+  var GATE_CLS={low:"yes",mid:"mid",high:"no",unknown:"q"};
+  function gateWord(tier){
+    if(tier==="low") return L("低风险","Low risk");
+    if(tier==="mid") return L("中风险","Medium risk");
+    if(tier==="high") return L("高风险","High risk");
+    return L("无法判断","Unknown");
+  }
   /* ---- v3.2 五层新增字段（facts.flags / listHits / geo.arbitration）----
      与 v3.1 助手同一纪律：只读 consensus、只做展示；字段缺失（旧 payload）
      一律返回 null / []，渲染与 v3.1 线上版逐字一致。 */
@@ -8361,11 +8382,16 @@ var RP_BRANDS={
     var big=$id("bzBlHits"); if(big) big.textContent=(bl==null?"—":bl);
     var unit=$id("bzBlUnit"); if(unit) unit.textContent=bl==null?L("无数据","NO DATA"):(bl>0?L("命中","HITS"):L("命中","HITS"));
     var rsub=$id("bzRiskSub");
+    var cbR=consBlacklist();
     if(rsub){
-      var cb=consBlacklist();
-      if(cb) rsub.textContent=L("已查 "+cb.checked+" 个黑名单来源"+(cb.notChecked.length?(" · "+cb.notChecked.length+" 个未查（未查 ≠ 干净）"):""),
-        cb.checked+" blacklist sources checked"+(cb.notChecked.length?(" · "+cb.notChecked.length+" not checked (unchecked ≠ clean)"):""));
-      else {
+      if(cbR){
+        /* 大数字的结论行：先报覆盖与命中（0 命中也要读得出「查了多少、命中多少」），
+           未查警告同行加粗深琥珀，不再是浅灰小字。 */
+        var hitsN=(bl!=null?bl:cbR.hits);
+        rsub.innerHTML=esc(L("已查 "+cbR.checked+" 个黑名单来源 · "+(hitsN==null?"—":hitsN)+" 命中",
+          cbR.checked+" blacklist sources checked · "+(hitsN==null?"—":hitsN)+" hit(s)"))
+          +(cbR.notChecked.length?(' <em>'+esc(L(cbR.notChecked.length+" 个未查（未查 ≠ 干净）",cbR.notChecked.length+" not checked (unchecked ≠ clean)"))+'</em>'):"");
+      } else {
         var lists=(sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0;
         rsub.textContent=L("已查 "+lists+" 个黑名单来源",lists+" blacklist sources checked");
       }
@@ -8376,11 +8402,20 @@ var RP_BRANDS={
       var sfsHit=!!(S.sfs&&S.sfs.appears);
       var pcF=consProxyClaim();
       var pcNote=(pcF&&pcF.single&&flagged)?L("（单源）"," (single source)"):"";
-      facts.innerHTML=
-        '<span><u>'+L("代理 / VPN","PROXY")+'</u>'+esc(flagged?L(flagged+" 源标记",flagged+" src")+pcNote:L("未检测到","none"))+'</span>'
-        +'<span><u>'+L("最高风险","RISK")+'</u>'+esc(rmax.score==null?L("无数据","n/a"):rmax.score+"/100")+'</span>'
-        +'<span><u>OTX</u>'+esc(otxP==null?L("无数据","n/a"):L(otxP+" 条脉冲",otxP+" pulses"))+'</span>'
-        +'<span><u>SFS</u>'+esc(sfsHit?L("有记录","listed"):L("0 次","0"))+'</span>';
+      var covVal=cbR?L("已查 "+cbR.checked+" 个来源"+(cbR.notChecked.length?(" · 未查 "+cbR.notChecked.length+" 个"):""),
+          cbR.checked+" checked"+(cbR.notChecked.length?(" · "+cbR.notChecked.length+" not checked"):""))
+        :L("已查 "+((sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0)+" 个来源",
+           ((sig.blacklist&&sig.blacklist.lists)?sig.blacklist.lists.length:0)+" checked");
+      var riskRows=[
+        [L("覆盖","Coverage"), esc(covVal), ""],
+        [L("代理 / VPN","Proxy / VPN"), esc(flagged?L(flagged+" 源标记",flagged+" source(s) flagged")+pcNote:L("未检测到","None detected")), flagged?"warn":""],
+        [L("最高风险","Max risk"), esc(rmax.score==null?L("无数据","n/a"):rmax.score+"/100"), ""],
+        ["OTX", esc(otxP==null?L("无数据","n/a"):L(otxP+" 条脉冲",otxP+" pulses")), ""],
+        ["SFS", esc(sfsHit?L("有记录","listed"):L("0 次","0")), ""]
+      ];
+      facts.innerHTML='<div class="bz-kv hw-riskkv">'+riskRows.map(function(o){
+        return '<div class="bz-kvrow"><span>'+esc(o[0])+'</span><b'+(o[2]?' class="'+o[2]+'"':'')+'>'+o[1]+'</b></div>';
+      }).join("")+'</div>';
     }
     if(SCAT_N){
       var hotN=(bl&&bl>0)?Math.min(6,2+bl):0;
@@ -8457,10 +8492,29 @@ var RP_BRANDS={
     var stNo=stItems.filter(function(v){return v.cls==="no";}).length;
     var anyMediaOk=(aiYes>0||stYes>0);
     var allMediaOk=(aiYes===AI_META.length&&stYes===STREAM_META.length);
+    var gatesP=consGates();
+    var aiLow=0,aiHigh=0,stLow=0,stHigh=0;
+    if(gatesP){
+      AI_META.forEach(function(m){ var g=gatesP[m.key]; if(g&&g.tier==="low") aiLow++; if(g&&g.tier==="high") aiHigh++; });
+      STREAM_META.forEach(function(m){ var g=gatesP[m.key]; if(g&&g.tier==="low") stLow++; if(g&&g.tier==="high") stHigh++; });
+      anyMediaOk=(aiLow+stLow)>0;
+      allMediaOk=(aiLow===AI_META.length&&stLow===STREAM_META.length);
+    }
     var caP=consAttr();
     var head,tone,tw=caP?caP.word:typeWord(t),ri=resIdentity(t);
     if(t.kind==="none"){ head=L("证据不足，暂不下结论","Not enough evidence yet"); tone="info"; }
     else if(ri&&ri.key==="fake"){ head=tw+L(" · 需核实"," · needs verification"); tone="bad"; }
+    else if(gatesP){
+      if(r.level==="高"){ head=tw+(allMediaOk?L(" · 高风险，AI 与流媒体低风险"," · high risk — AI & streaming low risk"):L(" · 高风险，AI 与流媒体风险偏高，谨慎使用"," · high risk — AI & streaming risk is high, use with caution")); tone="bad"; }
+      else if(attrIsBad(t)){ head=tw+(anyMediaOk?L(" · 非住宅出口（部分平台低风险）"," · non-residential (some platforms low risk)"):L(" · AI 与流媒体风险偏高，谨慎使用"," · AI & streaming risk is high, use with caution")); tone="bad"; }
+      else if(r.level==="中"){
+        if(allMediaOk){ head=tw+L(" · 轻度风控提示（AI 与流媒体低风险）"," · mild risk signal (AI & streaming low risk)"); tone="ok"; }
+        else if(anyMediaOk){ head=tw+L(" · 中风险（部分平台低风险）"," · medium risk (some platforms low risk)"); tone="warn"; }
+        else { head=tw+L(" · 中风险，AI 与流媒体风险偏高，谨慎使用"," · medium risk — AI & streaming risk is high, use with caution"); tone="warn"; }
+      }
+      else if(r.level==="低"){ head=tw+(allMediaOk?L(" · 低风险，AI 与流媒体低风险"," · low risk — AI & streaming low risk"):L(" · 低风险"," · low risk")); tone=ri?ri.tone:"ok"; }
+      else { head=tw+L(" · 纯净度未知"," · purity unknown"); tone=ri?ri.tone:"info"; }
+    }
     else if(r.level==="高"){ head=tw+(anyMediaOk?L(" · 高风险，AI 与流媒体谨慎使用"," · high risk — use AI & streaming with caution"):L(" · 高风险，不建议用于 AI 与流媒体"," · high risk — not for AI or streaming")); tone="bad"; }
     else if(attrIsBad(t)){ head=tw+(anyMediaOk?L(" · 非住宅出口（部分平台可用）"," · non-residential (partial access)"):L(" · 不建议用于 AI 与流媒体"," · not recommended for AI or streaming")); tone="bad"; }
     else if(r.level==="中"){
@@ -8477,8 +8531,8 @@ var RP_BRANDS={
       var trigTxt=r.trig.length?(L("触发 ","Triggers: ")+trigTextX(r,3)):(noteX(r.note));
       vs.textContent=L("属性 ","Type ")+tw+L(" · "," · ")+(cc?(L("地区 ","Region ")+countryName()+" ("+cc+")"):L("地区未知","region unknown"))+(trigTxt?(" · "+trigTxt):"");
     }
-    var aiTone=aiYes>=5?"ok":(aiNo>=5?"bad":"warn");
-    var stTone=stYes>=5?"ok":(stNo>=5?"bad":"warn");
+    var aiTone=gatesP?(aiLow>=5?"ok":(aiHigh>=5?"bad":"warn")):(aiYes>=5?"ok":(aiNo>=5?"bad":"warn"));
+    var stTone=gatesP?(stLow>=5?"ok":(stHigh>=5?"bad":"warn")):(stYes>=5?"ok":(stNo>=5?"bad":"warn"));
     var vb=$id("v-badges");
     var lhP=consListHits();
     if(vb) vb.innerHTML=
@@ -8489,8 +8543,11 @@ var RP_BRANDS={
       +(consConfLow()?'<span class="bz-tag warn">'+L("数据不全 · 结论待补","Partial data — verdict provisional")+'</span>':'')
       +'<span class="bz-tag '+r.tone+'">'+L("综合","Overall")+' · '+esc(purityWordOf(consPurity()||SCORE.purity))+'</span>'
       +(cc?'<span class="bz-tag info">'+L("地区","Region")+' · '+esc(cc)+'</span>':'')
-      +'<span class="bz-tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
-      +'<span class="bz-tag '+stTone+'">'+L("流媒体可用 "+stYes+"/"+STREAM_META.length,"Streaming "+stYes+"/"+STREAM_META.length+" available")+'</span>'
+      +(gatesP
+        ?'<span class="bz-tag '+aiTone+'">'+L("AI 低风险 "+aiLow+"/"+AI_META.length,"AI low-risk "+aiLow+"/"+AI_META.length)+'</span>'
+         +'<span class="bz-tag '+stTone+'">'+L("流媒体低风险 "+stLow+"/"+STREAM_META.length,"Streaming low-risk "+stLow+"/"+STREAM_META.length)+'</span>'
+        :'<span class="bz-tag '+aiTone+'">'+L("AI 可用 "+aiYes+"/"+AI_META.length,"AI "+aiYes+"/"+AI_META.length+" available")+'</span>'
+         +'<span class="bz-tag '+stTone+'">'+L("流媒体可用 "+stYes+"/"+STREAM_META.length,"Streaming "+stYes+"/"+STREAM_META.length+" available")+'</span>')
       +(proxyConflict(sig)?'<span class="bz-tag warn">'+L("代理判定 · 来源分歧","Proxy · sources disagree")+'</span>':'');
 
     var ip=$id("v-ip"); if(ip) ip.innerHTML=segIpSvg(S.ip);
@@ -8505,24 +8562,65 @@ var RP_BRANDS={
   }
 
   /* ================= AI / 流媒体列表 ================= */
+  var MEAS_CLS={ok:"yes","region-blocked":"no",unreachable:"no","captcha-challenged":"mid",inconclusive:"q"};
   function svcRow(o){
     var why=String(o.why||"").replace(/<[^>]*>/g,"").replace(/"/g,"");
-    var tip=o.nm+"："+o.w+(why?(" · "+why):"")+(o.reg?(" ｜ "+o.reg):"");
     var disp=o.nm==="YouTube Premium"?"YouTube":o.nm;
+    if(o.meas){
+      var mv=PB_VERDICTS[o.meas.verdict]||PB_VERDICTS.inconclusive;
+      var measWord=L(mv[0],mv[1]);
+      var measCls=MEAS_CLS[o.meas.verdict]||"q";
+      var tipMeas=o.nm+"："+L("实测：","Measured: ")+measWord+(o.meas.httpStatus?(" ("+"HTTP "+o.meas.httpStatus+")"):"")+L("｜推断："," | Inferred: ")+o.w+(why?(" · "+why):"")+(o.reg?(" ｜ "+o.reg):"");
+      /* spec format (zh): 实测：… （HTTP xxx）｜推断：… */
+      if(LANG!=="en") tipMeas=o.nm+"：实测："+measWord+(o.meas.httpStatus?(" （HTTP "+o.meas.httpStatus+"）"):"")+"｜推断："+o.w+(why?(" · "+why):"")+(o.reg?(" ｜ "+o.reg):"");
+      return '<div class="hw-rrow '+rbState(measCls)+'" title="'+esc(tipMeas)+'">'
+        +'<span class="hw-rico" style="background:'+(o.tile||"#1E2A24")+'">'+brandSVG(o.brand)+'</span>'
+        +'<span class="hw-rnm">'+esc(disp)+'</span>'
+        +'<i class="hw-lead"></i>'
+        +'<span class="hw-rst"><span style="display:inline-block;background:#111827;color:#fff;border-radius:999px;padding:1px 7px;font-weight:700;font-size:11px;letter-spacing:.04em">'+L("实测","MEASURED")+'</span> '+esc(measWord)+' <small style="color:#8A8D93;font-weight:600">'+L("推断：","Inferred: ")+esc(o.w)+'</small></span></div>';
+    }
+    var tip=o.nm+"："+o.w+(why?(" · "+why):"")+(o.reg?(" ｜ "+o.reg):"");
     return '<div class="hw-rrow '+rbState(o.cls)+'" title="'+esc(tip)+'">'
       +'<span class="hw-rico" style="background:'+(o.tile||"#1E2A24")+'">'+brandSVG(o.brand)+'</span>'
       +'<span class="hw-rnm">'+esc(disp)+'</span>'
       +'<i class="hw-lead"></i>'
       +'<span class="hw-rst">'+esc(o.w)+'</span></div>';
   }
+  var MEAS_BY_KEY={openai:"ChatGPT",anthropic:"Claude",netflix:"Netflix",tiktok:"TikTok"};
+  function attachMeas(item,key){
+    try{
+      if(typeof PB!=="undefined"&&PB&&PB.last&&S.ip&&PB.last.exitIp===S.ip){
+        var disp=MEAS_BY_KEY[key], plats=PB.last.platforms||{};
+        if(disp&&plats[disp]) item.meas={verdict:plats[disp].verdict,httpStatus:plats[disp].httpStatus};
+      }
+    }catch(e){}
+    return item;
+  }
   function mediaItems(sig,t,r,cc){
+    var gates=consGates();
     var ai=AI_META.map(function(m){
-      var v=aiRule(sig,t,r,cc,m.key);
-      return {brand:AI_BRAND[m.key]||m.key,tile:(RP_BRANDS[AI_BRAND[m.key]]||{}).tile,nm:m.name,w:v.w,cls:v.cls,why:v.why,reg:regionLine(m.key,cc)};
+      var item;
+      if(gates){
+        var g=gates[m.key]||{tier:"unknown",reasons:[]};
+        var tier=g.tier||"unknown";
+        item={brand:AI_BRAND[m.key]||m.key,tile:(RP_BRANDS[AI_BRAND[m.key]]||{}).tile,nm:m.name,key:m.key,w:gateWord(tier),cls:GATE_CLS[tier]||"q",why:(g.reasons||[]).join("；"),reg:regionLine(m.key,cc),gateTier:tier};
+      } else {
+        var v=aiRule(sig,t,r,cc,m.key);
+        item={brand:AI_BRAND[m.key]||m.key,tile:(RP_BRANDS[AI_BRAND[m.key]]||{}).tile,nm:m.name,key:m.key,w:v.w,cls:v.cls,why:v.why,reg:regionLine(m.key,cc)};
+      }
+      return attachMeas(item,m.key);
     });
     var st=STREAM_META.map(function(o){
-      var v=streamRule(sig,t,r,cc,o.key,o.strict);
-      return {brand:o.ic,tile:(RP_BRANDS[o.ic]||{}).tile,nm:o.nm,w:v.w,cls:v.cls,why:v.why,reg:regionLine(o.key,cc)};
+      var item;
+      if(gates){
+        var g2=gates[o.key]||{tier:"unknown",reasons:[]};
+        var tier2=g2.tier||"unknown";
+        item={brand:o.ic,tile:(RP_BRANDS[o.ic]||{}).tile,nm:o.nm,key:o.key,w:gateWord(tier2),cls:GATE_CLS[tier2]||"q",why:(g2.reasons||[]).join("；"),reg:regionLine(o.key,cc),gateTier:tier2};
+      } else {
+        var v2=streamRule(sig,t,r,cc,o.key,o.strict);
+        item={brand:o.ic,tile:(RP_BRANDS[o.ic]||{}).tile,nm:o.nm,key:o.key,w:v2.w,cls:v2.cls,why:v2.why,reg:regionLine(o.key,cc)};
+      }
+      return attachMeas(item,o.key);
     });
     return {ai:ai,st:st};
   }
@@ -8540,11 +8638,16 @@ var RP_BRANDS={
     var s=$id("bzSTcount"); if(s) s.textContent=stYes+" / "+items.st.length;
     var pill=$id("bzMediaPill");
     var all=(aiYes===items.ai.length&&stYes===items.st.length);
+    var gatesM=!!(items.ai.concat(items.st).some(function(x){return x.gateTier;})||consGates());
     if(pill){
       var tv=aiYes+stYes, tt=items.ai.length+items.st.length;
       pill.className="hw-tag "+(all?"ok":((tv)?"warn":"bad"));
-      pill.textContent=(all?L(tv+"/"+tt+" 全部可用",tv+"/"+tt+" all available")
-        :L(tv+"/"+tt+" 部分可用",tv+"/"+tt+" partial"))+L(" · 数据库推断"," · inferred");
+      if(gatesM){
+        pill.textContent=(all?L("全部低风险","All low risk"):L("低风险 "+tv+"/"+tt,"Low-risk "+tv+"/"+tt))+L(" · 数据库推断"," · inferred");
+      } else {
+        pill.textContent=(all?L(tv+"/"+tt+" 全部可用",tv+"/"+tt+" all available")
+          :L(tv+"/"+tt+" 部分可用",tv+"/"+tt+" partial"))+L(" · 数据库推断"," · inferred");
+      }
     }
     var live=$id("bzBoardLive");
     if(live) live.textContent="AI "+aiYes+"/"+items.ai.length+" · ST "+stYes+"/"+items.st.length;
@@ -8559,9 +8662,19 @@ var RP_BRANDS={
     var tot=$id("bzRcptTotal");
     if(tot) tot.innerHTML=(aiYes+stYes)+" / "+(items.ai.length+items.st.length)+' <span style="font-weight:700;color:#8A8D93;letter-spacing:.08em">'+L("数据库推断","INFERRED")+'</span>';
     var sub=$id("bzMediaSub");
-    if(sub) sub.textContent=L("可用 "+aiYes+" · 基本可用 "+aiMid+" · 不可用 "+aiNo+"（AI） / 可用 "+stYes+" · 基本可用 "+stMid+" · 不可用 "+stNo+"（流媒体）",
-      aiYes+" available · "+aiMid+" limited · "+aiNo+" blocked (AI) / "+stYes+" · "+stMid+" · "+stNo+" (streaming)")
-      +" · "+L("按 IP 属性与地区数据库推断，非实时连通测试","Inferred from IP attribute & region data — not a live connectivity test");
+    if(sub){
+      if(gatesM){
+        var aiQ=items.ai.filter(function(x){return x.cls==="q";}).length;
+        var stQ=items.st.filter(function(x){return x.cls==="q";}).length;
+        sub.textContent=L("低风险 "+aiYes+" · 中风险 "+aiMid+" · 高风险 "+aiNo+(aiQ?(" · 无法判断 "+aiQ):"")+"（AI） / 低风险 "+stYes+" · 中风险 "+stMid+" · 高风险 "+stNo+(stQ?(" · 无法判断 "+stQ):"")+"（流媒体）",
+          aiYes+" low risk · "+aiMid+" medium risk · "+aiNo+" high risk (AI) / "+stYes+" · "+stMid+" · "+stNo+" (streaming)")
+          +" · "+L("按 IP 属性与地区数据库推断，非实时连通测试","Inferred from IP attribute & region data — not a live connectivity test");
+      } else {
+        sub.textContent=L("可用 "+aiYes+" · 基本可用 "+aiMid+" · 不可用 "+aiNo+"（AI） / 可用 "+stYes+" · 基本可用 "+stMid+" · 不可用 "+stNo+"（流媒体）",
+          aiYes+" available · "+aiMid+" limited · "+aiNo+" blocked (AI) / "+stYes+" · "+stMid+" · "+stNo+" (streaming)")
+          +" · "+L("按 IP 属性与地区数据库推断，非实时连通测试","Inferred from IP attribute & region data — not a live connectivity test");
+      }
+    }
   }
 
   /* ================= 2×2 指标卡 ================= */
@@ -9030,6 +9143,7 @@ var RP_BRANDS={
           box.innerHTML='<div class="pb-msg bad">'+L("实测失败：","Probe failed: ")+esc((pb.errors&&pb.errors[0])||pb.error||L("代理不可达或格式不对","proxy unreachable or malformed"))+'</div>';
           done(); return;
         }
+        PB.last={exitIp:pb.exitIp,platforms:pb.platforms,at:Date.now()};
         pbRender(pb,null);
         if(pb.exitIp){
           fetch("/api/ip?ip="+encodeURIComponent(pb.exitIp))

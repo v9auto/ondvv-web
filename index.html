@@ -3108,6 +3108,7 @@ body.results #results #status{color:#8A8D93;font-size:12px}
    不动，标签列与判定词本身永不上色。标题字段（共识赢家本身）只加
    .bz-dmark 点状下划线弱标记：赢家仍是当前答案，分歧在落选值上。 */
 #results .bz-dispute{color:#B45309;font-weight:700}
+#results .bz-flagimg{height:.95em;width:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.18);vertical-align:-.12em;margin-right:.35em}
 #results .bz-dmark{text-decoration:underline dotted #B45309 1.6px;text-underline-offset:3px}
 
 /* ---------- 顶层三卡 ---------- */
@@ -8375,12 +8376,29 @@ var RP_BRANDS={
     var c=consOf(); if(!c||!c.geo||!c.geo.fields||!c.geo.fields[k]) return null;
     var v=c.geo.fields[k].value; return (v==null||v==="")?null:String(v);
   }
-  /* v3.5.5：ISO alpha-2 国家码 → 国旗 emoji（regional indicator 两码点
-     程序组合，无图片资源、无外部请求）；非两位字母码返回 "" 不渲染。 */
-  function flagEmoji(code){
+  /* v3.6.1：国旗一律用 flagcdn 图片，不用 emoji——Windows/Chrome 不渲染
+     regional-indicator 国旗 emoji（只显示字母），v3.5.5 的 emoji 旗在
+     Windows 上等于没加。码校验：非两位字母码返回 "" 不渲染。 */
+  function flagCodeOf(code){
     var s=String(code==null?"":code).trim().toUpperCase();
-    if(!/^[A-Z]{2}$/.test(s)) return "";
-    return String.fromCodePoint(0x1F1E6+s.charCodeAt(0)-65, 0x1F1E6+s.charCodeAt(1)-65);
+    return /^[A-Z]{2}$/.test(s)? s : "";
+  }
+  function flagImgHtml(code){
+    var c=flagCodeOf(code); if(!c) return "";
+    var lc=c.toLowerCase();
+    return '<img class="bz-flagimg" src="https://flagcdn.com/w80/'+lc+'.png"'
+      +' srcset="https://flagcdn.com/w40/'+lc+'.png 1x, https://flagcdn.com/w80/'+lc+'.png 2x"'
+      +' alt="'+c+'" decoding="async" onerror="this.style.display=\'none\'">';
+  }
+  /* v3.6.1：国家简称由浏览器内置 Intl.DisplayNames 生成（region/short，
+     语言跟随界面 LANG），不手写国家名表；Intl 不可用/抛错时回退 ""，
+     该行只显示代码（与旧版一致）。 */
+  function countryShortName(code){
+    var c=flagCodeOf(code); if(!c) return "";
+    try{
+      var dn=new Intl.DisplayNames([LANG==="en"?"en":"zh"],{type:"region",style:"short"});
+      return dn.of(c)||"";
+    }catch(e){ return ""; }
   }
   function consAnycast(){
     if(S.api&&S.api.facts&&S.api.facts.anycast) return true;
@@ -8708,13 +8726,17 @@ var RP_BRANDS={
     var pg=primaryGeo();
     var geo=$id("v-geo");
     if(geo){
-      /* v3.5.5：IP 摘要国家码前加国旗 emoji（只此一处，不铺满各卡）。
-         旗码取共识国家码优先（consGeoWinner("country")），无共识回退
-         legacy cc；摘要未显示国家（地区未知）或无有效码时不加旗、
-         不留占位。旗本身不上色，分歧处理与既有文本一致。 */
+      /* v3.5.5 落点、v3.6.1 改形：IP 摘要地理行 = 城市 · [旗图] 简称 代码
+         （只此一处，不铺满各卡）。旗码/简称码同源：共识国家码优先
+         （consGeoWinner("country")），无共识回退 legacy cc；摘要未显示
+         国家（地区未知）或无有效码时旗图与简称都不出现、不留占位。
+         旗图是 <img>（flagcdn），简称由 Intl.DisplayNames 生成；
+         旗本身不上色，分歧处理与既有文本一致。 */
       var ccTxt=cc? String(cc).toUpperCase() : (pg.country||L("地区未知","region unknown"));
-      var flag=(cc||pg.country)? flagEmoji(consGeoWinner("country")||cc) : "";
-      geo.textContent=(pg.city? (pg.city+" · ") : "")+(flag? (flag+" ") : "")+ccTxt;
+      var fcode=(cc||pg.country)? flagCodeOf(consGeoWinner("country")||cc) : "";
+      var fimg=fcode? flagImgHtml(fcode) : "";
+      var sname=fcode? countryShortName(fcode) : "";
+      geo.innerHTML=(pg.city? (esc(pg.city)+" · ") : "")+fimg+(sname? (esc(sname)+" ") : "")+esc(ccTxt);
     }
     var isp=$id("v-isp");
     if(isp) isp.textContent=pg.isp||pg.org||L("运营商未知","ISP unknown");

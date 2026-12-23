@@ -1,5 +1,18 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.5
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7
+   v3.7 变更（P1，累积在 v36 目录未部署）：Shodan InternetDB 部署指纹源；
+   RDAP name/remarks 语义（地址池命名→住宅池证据、托管命名→hosting）；
+   类型存疑时条件查 RIPEstat routing-history，近期换起源出旗标不改判定；
+   Scamalytics residential_proxy_DBI 带日期记录（Premium 字段，placeholder
+   防御）；AbuseIPDB verbose 类别/时间衰减（旧单次举报不判恶意）。
+   v3.6 变更（P0，借鉴 IP-Checkup 盲测，见 ../optimization-checklist-from-ip-checkup-2026-12-23.md）：
+   新增 Layer3 Intel 开放接口（免费无密钥，专项 ISP Proxy 情报，新家族 layer3）：
+   type=isp_proxy 为强正向证据进 residential-proxy 计票并压过组织标签；
+   type=residential 只作弱旁证不进计票（vmiss 被其误标 residential 的教训）；
+   risk 分不进风险聚合（reasons 只有 isp_proxy 时是属性分，防纯净度重复扣分）；
+   proxy_map 只作同段背景。裁决：Layer3 isp_proxy 专项识别可翻转组织标签的
+   residential 多数票（反方仍列明、定级 contested 不冒充 confirmed）；
+   IP2Location usage_type=DCH 本身补为 hosting 证据，as_usage_type 分开读。
    v3.5 变更（平台门禁，详见 v35/DESIGN-V35-BACKEND.md）：consensus 新增
    第 10 节 gates —— 纯增量字段，只读共识层已算好的 attribute / purity /
    risk.aggregate / blacklist / listHits / geo.country / confidence，
@@ -52,14 +65,14 @@
    兼容：仍然输出 factors / sources(say) / blacklist / geo / basic，
         只把前端换成旧版也不会坏。
    无密钥来源（默认启用）：proxycheck.io、ip-api、ipapi.is、ipwho.is、ip.sb、
-        RDAP（RIR 注册库）、RIPEstat（BGP / ASN / RPKI）、PeeringDB、rDNS(DoH)
+        RDAP（RIR 注册库）、RIPEstat（BGP / ASN / RPKI）、PeeringDB、rDNS(DoH)、Layer3 Intel、Shodan InternetDB
    需密钥来源（配置环境变量才启用，未配置自动跳过并在 notes 说明）：
         IPinfo、ipregistry、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.5 (+https://ondvv.com)';
-const V = '3.5';
+const UA = 'ondvv-ipcheck/3.7 (+https://ondvv.com)';
+const V = '3.7';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -368,6 +381,21 @@ function vcardCountry(entities) {
   return scan(entities);
 }
 
+/* RDAP 语义分类（v3.7）：地址块 name（netname）+ remarks/descr 文本。
+   地址池命名（PPPoE/CPE/pool/DSL/broadband…）是宽带地址池层面的登记证据，
+   强于聚合站住宅标签，但不证明动态/独享；托管命名同理。两者可同时命中，
+   都如实返回、由共识层列明冲突，不在这里先行裁决。词界匹配防误伤
+   （如 nameserver 不算 server）。 */
+function classifyRdapSemantic(text) {
+  /* 驼峰拆分：IpAddressPool -> Ip Address Pool；连字符/下划线作分隔 */
+  const t = String(text || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ');
+  const res = t.match(/\b(pppoe|cpe|pool|dsl|adsl|vdsl|broadband|fttx|ftth|dhcp|dialup|residential|dynamic)\b/i);
+  /* cloud/hosting/datacenter 允许复合词（CLOUDFLARENET 旧口径就靠子串命中）；
+     server 须词界，防 nameserver 误伤 */
+  const host = t.match(/(datacenter|data center|hosting|cloud|colocation|\bservers?\b|\bvps\b|\bcolo\b|\bdedicated\b)/i);
+  return { residential: res ? res[1].toLowerCase() : null, hosting: host ? host[1].toLowerCase() : null };
+}
+
 /* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR） */
 async function s_rdap(ip) {
   const d = await getJSON('https://rdap.org/ip/' + encodeURIComponent(ip), 7500);
@@ -382,6 +410,11 @@ async function s_rdap(ip) {
   });
   const events = {};
   (d.events || []).forEach(e => { if (e && e.eventAction) events[e.eventAction] = e.eventDate; });
+  /* remarks：[{title, description:[...]}]（ARIN/RIPE/APNIC 实测同构）；
+     descr 在 RDAP 里并入 remarks 的 description，无独立字段 */
+  const remarksText = (d.remarks || []).map(r =>
+    [r && r.title].concat((r && r.description) || []).filter(Boolean).join(' ')).join('；');
+  const semantic = classifyRdapSemantic([d.name || '', remarksText].join(' '));
   const vcCountry = vcardCountry(d.entities);
   const country = d.country || vcCountry || null;
   const countrySource = d.country ? 'rdap' : (vcCountry ? 'vcard' : null);
@@ -389,7 +422,9 @@ async function s_rdap(ip) {
     id: 'rdap', name: 'RDAP 注册库', group: 'reg', keyless: true,
     say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'vcard' ? '，取自登记实体 vCard' : '') + '）' : '；注册库未登记注册国') +
          (d.startAddress ? '；范围 ' + d.startAddress + ' – ' + (d.endAddress || '') : '') +
-         (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : ''),
+         (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : '') +
+         (semantic.residential ? '；登记语义含地址池命名「' + semantic.residential + '」（宽带地址池倾向，不证明动态/独享）' : '') +
+         (semantic.hosting ? '；登记语义含托管命名「' + semantic.hosting + '」' : ''),
     score: null,
     fields: {
       name: d.name || null, handle: d.handle || null, type: d.type || null, country,
@@ -397,10 +432,11 @@ async function s_rdap(ip) {
       startAddress: d.startAddress || null, endAddress: d.endAddress || null,
       parentHandle: d.parentHandle || null, holder,
       registration: events.registration || null, lastChanged: events.lastChanged || null,
-      rir: (d.port43 || '').replace('whois.', '') || null
+      rir: (d.port43 || '').replace('whois.', '') || null,
+      remarks: remarksText || null, semantic
     },
     ev: [],
-    facts: { rdapName: d.name || null, rdapCountry: country, rdapHolder: holder, registered: events.registration || null }
+    facts: { rdapName: d.name || null, rdapCountry: country, rdapHolder: holder, registered: events.registration || null, rdapSemantic: semantic, rdapRemarks: remarksText || null }
   };
 }
 
@@ -476,6 +512,55 @@ async function s_rpki(asn, prefix) {
     fields: { status: data.status || null, roas: (data.validating_roas || []).length, description: data.description || null },
     ev: [],
     facts: { rpki: data.status || null }
+  };
+}
+
+/* RIPEstat routing-history 解析（v3.7）：接口会连覆盖前缀（less-specific）
+   一起返回，必须只认与查询前缀完全一致的条目，否则起源数会被母段污染
+   （实测 23.236.71.0/24 返回了 23.0.0.0/8、0.0.0.0/1 等覆盖段）。
+   当前起源起始 = 当前 ASN 在该前缀上最后一段连续 timeline 的起点
+   （相邻段间隔 ≤2 天视为连续，RIPEstat 按可见性切段）。 */
+function parseRoutingHistory(data, prefix, currentAsn, nowMs) {
+  const byOrigin = (data && data.by_origin) || [];
+  const origins = [];
+  let currentSince = null;
+  byOrigin.forEach(o => {
+    (o.prefixes || []).forEach(pf => {
+      if (pf.prefix !== prefix) return;
+      origins.push(String(o.origin));
+      if (currentAsn && String(o.origin) === String(currentAsn)) {
+        const tls = (pf.timelines || []).slice().sort((a, b) => String(a.starttime).localeCompare(String(b.starttime)));
+        let start = null, prevEnd = null;
+        tls.forEach(t => {
+          const st = Date.parse(t.starttime), en = Date.parse(t.endtime);
+          if (!isFinite(st)) return;
+          if (prevEnd == null || st - prevEnd > 2 * 864e5) start = t.starttime;
+          if (isFinite(en)) prevEnd = en;
+        });
+        currentSince = start;
+      }
+    });
+  });
+  if (!origins.length) return null;
+  const sinceMs = currentSince ? Date.parse(currentSince) : NaN;
+  const ageDays = isFinite(sinceMs) ? Math.floor(((nowMs || Date.now()) - sinceMs) / 864e5) : null;
+  return {
+    prefix, origins, originCount: origins.length,
+    currentOrigin: currentAsn ? String(currentAsn) : null,
+    currentSince, currentOriginAgeDays: ageDays,
+    recentOriginChange: ageDays != null && ageDays >= 0 && ageDays < 90
+  };
+}
+async function s_routing_history(prefix, asn) {
+  const d = await getJSON('https://stat.ripe.net/data/routing-history/data.json?resource=' + encodeURIComponent(prefix), 8000);
+  const h = parseRoutingHistory(d && d.data, prefix, asn);
+  if (!h) throw new Error('该前缀无路由历史记录');
+  return {
+    id: 'ripehist', name: 'RIPEstat 路由历史', group: 'reg', keyless: true,
+    say: '前缀 ' + prefix + ' 历史起源 ' + h.originCount + ' 个（' + h.origins.map(a => 'AS' + a).join('、') + '）' +
+         (h.currentSince ? '；当前起源 AS' + h.currentOrigin + ' 自 ' + String(h.currentSince).slice(0, 10) +
+           (h.recentOriginChange ? '（不足 90 天，历史信誉参考价值打折）' : '') : ''),
+    score: null, fields: h, ev: [], facts: { routingHistory: h }
   };
 }
 
@@ -1117,25 +1202,87 @@ async function s_ipinfo(ip, token) {
     facts: { asnType: at, ipinfoType: at }
   };
 }
+/* AbuseIPDB 举报类别（官方 category id 1-23） */
+const ABUSE_CATEGORIES = {
+  1: 'DNS Compromise', 2: 'DNS Poisoning', 3: 'Fraud Orders', 4: 'DDoS Attack',
+  5: 'FTP Brute-Force', 6: 'Ping of Death', 7: 'Phishing', 8: 'Fraud VoIP',
+  9: 'Open Proxy', 10: 'Web Spam', 11: 'Email Spam', 12: 'Blog Spam',
+  13: 'VPN IP', 14: 'Port Scan', 15: 'Hacking', 16: 'SQL Injection',
+  17: 'Spoofing', 18: 'Brute-Force', 19: 'Bad Web Bot', 20: 'Exploited Host',
+  21: 'Web App Attack', 22: 'SSH', 23: 'IoT Targeted'
+};
+/* 举报时间衰减汇总（v3.7）：只聚合计数/类别/举报者，不存 comment 原文。
+   口径：90 天内无举报 → 陈年记录，有效分封顶 10；90 天内仅 1 条且单类别
+   → 旧/孤例，有效分封顶 25（不判恶意）；近期多条或多类别才按原置信度
+   进风险聚合。无 verbose 明细时（reports 缺席）不衰减，保持旧口径。 */
+function summarizeAbuseReports(reports, confidence, nowMs) {
+  const now = nowMs || Date.now();
+  const list = Array.isArray(reports) ? reports : null;
+  if (!list) return { hasDetail: false, effectiveScore: confidence };
+  let r30 = 0, r90 = 0;
+  const cats90 = new Set(), reporters90 = new Set(), catsAll = new Set();
+  list.forEach(r => {
+    const t = Date.parse(r && r.reportedAt);
+    const cats = (r && r.categories) || [];
+    cats.forEach(c => catsAll.add(c));
+    if (!isFinite(t)) return;
+    const age = (now - t) / 864e5;
+    if (age <= 30) r30++;
+    if (age <= 90) {
+      r90++;
+      cats.forEach(c => cats90.add(c));
+      if (r.reporterId != null) reporters90.add(r.reporterId);
+    }
+  });
+  let effectiveScore = confidence, decayNote = null;
+  if (list.length && r90 === 0) { effectiveScore = Math.min(confidence, 10); decayNote = '90 天内无举报，陈年记录衰减'; }
+  else if (r90 === 1 && cats90.size <= 1) { effectiveScore = Math.min(confidence, 25); decayNote = '90 天内仅 1 条单类别举报，孤例衰减'; }
+  const nameOf = set => Array.from(set).map(c => ABUSE_CATEGORIES[c] || ('类别' + c));
+  return {
+    hasDetail: true, reports30d: r30, reports90d: r90,
+    categories90d: nameOf(cats90), categoriesAll: nameOf(catsAll),
+    reporters90d: reporters90.size, effectiveScore, decayNote,
+    recentMultiCategory: r90 >= 2 || cats90.size >= 2
+  };
+}
 async function s_abuseipdb(ip, key) {
-  const d = await getJSON('https://api.abuseipdb.com/api/v2/check?ipAddress=' + encodeURIComponent(ip) + '&maxAgeInDays=365', 9000, {
+  const d = await getJSON('https://api.abuseipdb.com/api/v2/check?ipAddress=' + encodeURIComponent(ip) + '&maxAgeInDays=365&verbose', 9000, {
     key: key, accept: 'application/json'
   });
   const r = (d && d.data) || {};
   const conf = Number(r.abuseConfidenceScore || 0);
+  const sum = summarizeAbuseReports(r.reports, conf);
+  const ev = [];
+  if (conf >= 50 && (!sum.hasDetail || sum.recentMultiCategory)) {
+    ev.push({ k: 'proxy', grade: 'C',
+      txt: 'AbuseIPDB 滥用置信度 ' + conf + '，近期举报 ' + (sum.reports90d != null ? sum.reports90d : '?') +
+        ' 条' + (sum.categories90d && sum.categories90d.length ? '（' + sum.categories90d.join('、') + '）' : '') +
+        '；经代理转发的流量举报会落在出口 IP 上，不直接算线路主人' });
+  } else if (sum.hasDetail && sum.decayNote && (r.totalReports || 0) > 0) {
+    ev.push({ k: 'info', grade: 'C',
+      txt: 'AbuseIPDB 有历史举报 ' + (r.totalReports || 0) + ' 条，但' + sum.decayNote + '，不作恶意判定' });
+  }
   return {
     id: 'abuseipdb', name: 'AbuseIPDB', group: 'risk', keyless: false,
     say: '滥用置信度 ' + conf + '/100；举报 ' + (r.totalReports || 0) + ' 次' +
-         (r.lastReportedAt ? '；最近 ' + r.lastReportedAt : '') + (r.usageType ? '；用途 ' + r.usageType : ''),
-    score: conf,
+         (sum.hasDetail ? '（90 天内 ' + sum.reports90d + ' 条' +
+           (sum.categories90d.length ? '，类别 ' + sum.categories90d.join('、') : '') + '）' : '') +
+         (r.lastReportedAt ? '；最近 ' + r.lastReportedAt : '') + (r.usageType ? '；用途 ' + r.usageType : '') +
+         (sum.decayNote ? '；' + sum.decayNote + '，有效分 ' + sum.effectiveScore : ''),
+    score: sum.effectiveScore,
     fields: {
-      abuseConfidenceScore: conf, totalReports: r.totalReports || 0, lastReportedAt: r.lastReportedAt || null,
+      abuseConfidenceScore: conf, effectiveScore: sum.effectiveScore,
+      totalReports: r.totalReports || 0, lastReportedAt: r.lastReportedAt || null,
+      reports30d: sum.reports30d != null ? sum.reports30d : null,
+      reports90d: sum.reports90d != null ? sum.reports90d : null,
+      categories90d: sum.categories90d || [], reporters90d: sum.reporters90d != null ? sum.reporters90d : null,
+      decayNote: sum.decayNote || null,
       usageType: r.usageType || null, isp: r.isp || null, domain: r.domain || null,
       countryCode: r.countryCode || null, isTor: !!r.isTor, isWhitelisted: r.isWhitelisted
     },
-    ev: conf >= 50 ? [{ k: 'proxy', txt: 'AbuseIPDB 滥用置信度 ' + conf + '，有较多举报', grade: 'C' }] : [],
-    risk: { name: 'AbuseIPDB', score: conf, say: '滥用置信度 ' + conf + '/100（众包举报）' },
-    facts: { abuse: { confidence: conf, reports: r.totalReports || 0, lastReported: r.lastReportedAt || null, usageType: r.usageType || null }, usage: r.usageType ? mapUsage(r.usageType) : null }
+    ev,
+    risk: { name: 'AbuseIPDB', score: sum.effectiveScore, say: '滥用置信度 ' + conf + '/100（众包举报' + (sum.decayNote ? '，经时间衰减有效分 ' + sum.effectiveScore : '') + '）' },
+    facts: { abuse: { confidence: conf, effectiveScore: sum.effectiveScore, reports: r.totalReports || 0, reports90d: sum.reports90d != null ? sum.reports90d : null, categories90d: sum.categories90d || [], lastReported: r.lastReportedAt || null, usageType: r.usageType || null }, usage: r.usageType ? mapUsage(r.usageType) : null }
   };
 }
 async function s_ipqs(ip, key) {
@@ -1166,6 +1313,9 @@ async function s_ip2location(ip, key) {
   const d = await getJSON('https://api.ip2location.io/?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip), 9000);
   if (!d || d.error) throw new Error((d && d.error && d.error.error_message) || '查询失败');
   const usage = d.usage_type || (d.usage && d.usage.type) || null;
+  /* as_usage_type 是 ASN 级用途，与地址级 usage_type 分开读：两者可不一致，
+     ASN 是 DCH 不证明这个地址托管，地址是 DCH 才是目标级证据（v3.6） */
+  const asUsage = d.as_usage_type || d.asn_usage_type || (d.asn && d.asn.usage_type) || null;
   const ptype = d.proxy && (d.proxy.proxy_type || d.proxy.type) || null;
   const fraud = d.fraud_score != null ? Number(d.fraud_score) : (d.proxy && d.proxy.fraud_score != null ? Number(d.proxy.fraud_score) : null);
   const ev = [];
@@ -1175,12 +1325,28 @@ async function s_ip2location(ip, key) {
   if (/TOR/.test(pt)) ev.push({ k: 'tor', txt: 'IP2Proxy proxy_type=' + ptype + '（Tor）', grade: 'B' });
   if (/PUB|WEB/.test(pt)) ev.push({ k: 'proxy', txt: 'IP2Proxy proxy_type=' + ptype + '（公开代理）', grade: 'B' });
   if (/DCH|SES/.test(pt)) ev.push({ k: 'hosting', txt: 'IP2Proxy proxy_type=' + ptype + '（数据中心 / 搜索引擎）', grade: 'B' });
+  /* v3.6：usage_type=DCH 本身即地址级托管证据（此前只认 proxy_type=DCH，
+     usage 已标 DCH 但 proxy_type 为空时整条证据被漏掉）；与上一条同家族，
+     只在 proxy_type 未覆盖时补，避免同一事实双份展示 */
+  if (/^(DCH|SES)$/i.test(String(usage || '')) && !/DCH|SES/.test(pt)) {
+    ev.push({ k: 'hosting', txt: 'IP2Location usage_type=' + usage + '（地址用途为数据中心 / 搜索引擎）', grade: 'B' });
+  }
+  if (d.is_data_center === true && !ev.some(e => e.k === 'hosting')) {
+    ev.push({ k: 'hosting', txt: 'IP2Location is_data_center=true（数据中心标记）', grade: 'B' });
+  }
+  if (d.is_residential_proxy === true && !/RES/.test(pt)) {
+    ev.push({ k: 'residentialProxy', txt: 'IP2Location is_residential_proxy=true（住宅代理标记）', grade: 'B' });
+  }
+  if (asUsage && String(asUsage).toUpperCase() !== String(usage || '').toUpperCase()) {
+    ev.push({ k: 'info', grade: 'C', txt: 'IP2Location as_usage_type=' + asUsage + ' 与地址 usage_type=' + (usage || '—') + ' 不一致：前者是 ASN 级用途、后者是地址级用途，分开读，不以 ASN 用途定性本地址' });
+  }
   return {
     id: 'ip2location', name: 'IP2Location.io / IP2Proxy', group: 'risk', keyless: false,
     say: '使用类型 ' + (usage || '—') + '；代理类型 ' + (ptype || '未标代理') + '；欺诈分 ' + (fraud == null ? '—' : fraud) + '/99',
     score: fraud,
     fields: {
-      usage_type: usage, proxy_type: ptype, fraud_score: fraud, country_code: d.country_code || null,
+      usage_type: usage, as_usage_type: asUsage, proxy_type: ptype, fraud_score: fraud, country_code: d.country_code || null,
+      is_data_center: d.is_data_center === true, is_residential_proxy: d.is_residential_proxy === true,
       asn: d.asn || null, as_name: d.as || null, isp: d.isp || null, domain: d.domain || null,
       city: d.city || null, timezone: d.time_zone || null, is_proxy: !!d.is_proxy
     },
@@ -1196,7 +1362,7 @@ async function s_scamalytics(ip, key, user) {
   const base = 'https://api11.scamalytics.com/v3/' + encodeURIComponent(user || 'ondvv');
   const url = base + '?key=' + encodeURIComponent(key) + '&ip=' + encodeURIComponent(ip);
   const pick = (x) => {
-    if (!x || typeof x !== 'object') return { s: null, r: null, px: null, dc: null, ext: null, err: null };
+    if (!x || typeof x !== 'object') return { s: null, r: null, px: null, dc: null, ext: null, err: null, resproxy: null, boolResproxy: null };
     const inner = (x.scamalytics && typeof x.scamalytics === 'object') ? x.scamalytics : null;
     const src = inner || x;
     const s = src.scamalytics_score != null ? src.scamalytics_score
@@ -1205,6 +1371,28 @@ async function s_scamalytics(ip, key, user) {
     const sp = src.scamalytics_proxy || src.proxy;
     const px = (sp && typeof sp === 'object') ? (sp.is_vpn === true || sp.is_resproxy === true) : (sp === true ? true : (sp === false || sp === 'no' ? false : null));
     const dc = (sp && typeof sp === 'object' && sp.is_datacenter != null) ? sp.is_datacenter : null;
+    /* residential_proxy_DBI（v3.7，官方 v3 文档 Premium 字段）：服务商/首末见/
+       天数。Essential 档这些字段是 placeholder 字符串 "PREMIUM FIELD - upgrade
+       to view"，必须防御性过滤，绝不当真实值。字段名以官方文档示例为准：
+       is_resproxy / score / proxy_type / last_proxy_provider / first_seen_at /
+       last_seen_at / num_days_seen（数值可能是字符串）。 */
+    const extDs = (x && x.external_datasources) || (src && src.external_datasources) || {};
+    const dbi = (extDs && extDs.residential_proxy_DBI) || null;
+    const clean = v => (v == null || (typeof v === 'string' && /PREMIUM FIELD/i.test(v))) ? null : v;
+    let resproxy = null;
+    if (dbi && typeof dbi === 'object') {
+      const cand = {
+        isResproxy: dbi.is_resproxy === true ? true : (dbi.is_resproxy === false ? false : null),
+        score: clean(dbi.score) != null && isFinite(Number(clean(dbi.score))) ? Number(clean(dbi.score)) : null,
+        proxyType: clean(dbi.proxy_type),
+        provider: clean(dbi.last_proxy_provider),
+        firstSeenAt: clean(dbi.first_seen_at),
+        lastSeenAt: clean(dbi.last_seen_at),
+        daysSeen: clean(dbi.num_days_seen) != null && isFinite(Number(clean(dbi.num_days_seen))) ? Number(clean(dbi.num_days_seen)) : null
+      };
+      if (cand.isResproxy != null || cand.provider || cand.lastSeenAt) resproxy = cand;
+    }
+    const boolResproxy = (sp && typeof sp === 'object' && sp.is_resproxy === true) ? true : null;
     const ext = src.is_blacklisted_external != null ? src.is_blacklisted_external : null;
     let err = null;
     /* 原写法 inner === null && x.status === 'error' 靠 && 优先于 || 才成立，逻辑本身无误；
@@ -1212,7 +1400,7 @@ async function s_scamalytics(ip, key, user) {
     if (src.status === 'error' || src.status === 'fail' || (inner === null && x.status === 'error')) {
       err = src.error || src.message || ('接口返回状态 ' + src.status);
     }
-    return { s, r, px, dc, ext, err };
+    return { s, r, px, dc, ext, err, resproxy, boolResproxy };
   };
   let d = await getJSON(url, 9000);
   let p = pick(d);
@@ -1231,14 +1419,39 @@ async function s_scamalytics(ip, key, user) {
   const num = Number(p.s);
   if (!isFinite(num)) throw new Error('评分不是数字：' + String(p.s));
   const riskTxt = p.r || (num >= 90 ? 'very high' : num >= 60 ? 'high' : num >= 20 ? 'medium' : 'low');
+  /* 带日期住宅代理记录（v3.7）：30 天内活跃 = 当前用途证据（grade B 进计票）；
+     31-180 天 = 近期历史（grade C 进计票）；超过 180 天只作历史说明（info，
+     不进计票，不等于当前共享）；只有布尔标记无日期 = 当前标记（grade B）。 */
+  const ev = [];
+  const rp = p.resproxy;
+  let rpAgeDays = null;
+  if (rp && rp.lastSeenAt) {
+    const t = Date.parse(String(rp.lastSeenAt).replace(' ', 'T') + (/Z|[+-]\d{2}:?\d{2}$/.test(String(rp.lastSeenAt)) ? '' : 'Z'));
+    if (isFinite(t)) rpAgeDays = Math.floor((Date.now() - t) / 864e5);
+  }
+  const rpDesc = rp ? ('住宅代理记录' + (rp.provider ? '（服务商 ' + rp.provider + '）' : '') +
+    (rp.firstSeenAt ? '，首次 ' + String(rp.firstSeenAt).slice(0, 10) : '') +
+    (rp.lastSeenAt ? '，最后 ' + String(rp.lastSeenAt).slice(0, 10) : '') +
+    (rp.daysSeen != null ? '，累计 ' + rp.daysSeen + ' 天' : '')) : null;
+  if (rp && rp.isResproxy === true) {
+    if (rpAgeDays != null && rpAgeDays > 180) {
+      ev.push({ k: 'info', grade: 'C', txt: 'Scamalytics ' + rpDesc + '：最后活跃已超 180 天，只作历史说明，不证明当前仍在共享' });
+    } else {
+      ev.push({ k: 'residentialProxy', grade: rpAgeDays != null && rpAgeDays > 30 ? 'C' : 'B',
+        txt: 'Scamalytics ' + rpDesc + (rpAgeDays != null ? '（' + rpAgeDays + ' 天前活跃）' : '') });
+    }
+  } else if (p.boolResproxy === true) {
+    ev.push({ k: 'residentialProxy', grade: 'B', txt: 'Scamalytics is_resproxy=true（住宅代理标记，无服务商/日期明细）' });
+  }
   return {
     id: 'scamalytics', name: 'Scamalytics', group: 'risk', keyless: false,
     say: '欺诈风险分 ' + num + '/100（' + riskTxt + '）'
       + (p.px != null ? '；代理 ' + (p.px ? '是' : '否') : '')
-      + (p.dc != null ? '；数据中心 ' + (p.dc ? '是' : '否') : ''),
+      + (p.dc != null ? '；数据中心 ' + (p.dc ? '是' : '否') : '')
+      + (rpDesc ? '；' + rpDesc : ''),
     score: num,
-    fields: { score: num, risk: p.r || null, proxy: p.px, datacenter: p.dc, external_blacklist: p.ext, status: (d && d.scamalytics && d.scamalytics.status) || (d && d.status) || null },
-    ev: [],
+    fields: { score: num, risk: p.r || null, proxy: p.px, datacenter: p.dc, external_blacklist: p.ext, residential_proxy: rp ? Object.assign({}, rp, { ageDays: rpAgeDays }) : null, status: (d && d.scamalytics && d.scamalytics.status) || (d && d.status) || null },
+    ev,
     risk: { name: 'Scamalytics', score: num, say: '欺诈风险分 ' + num + '/100（0–19 低 / 20–59 中 / 60+ 高）' }
   };
 }
@@ -1258,6 +1471,85 @@ async function s_greynoise(ip, key) {
   };
 }
 
+/* Layer3 Intel 开放接口（v3.6 新增，免费无密钥）：ISP Proxy 专项情报。
+   不对称权重（2026-12-23 盲测教训）：
+   - type=isp_proxy 是专项正向识别，强证据，进 residential-proxy 计票；
+   - type=residential 只是弱支持，不进计票 —— vmiss 机房 IP 就被它误标
+     residential/risk 0，单信这一票正是 ondvv 当初翻车的原因；真家宽
+     确认仍须登记 / PTR / 其他库印证。
+   - risk 分不进风险聚合：reasons 只有 isp_proxy 时它是属性分不是恶意分，
+     进聚合会在纯净度里与代理属性重复扣分。score 恒 null，只展示字段。
+   - proxy_map.exits_24 是同 /24 住宅代理出口数（24 指网段不是小时），
+     只作同段背景，不归责目标、不扣分，统计窗官方未完全披露。
+   - 免费接口缺实时住宅代理出口字段：未检出代理标记 ≠ 不存在，
+     文案不得写成「非住宅代理」。 */
+async function s_layer3(ip) {
+  const d = await getJSON('https://api.layer3intel.com/open/' + encodeURIComponent(ip), 8000);
+  if (!d || typeof d !== 'object' || !d.type) throw new Error('返回里没有 type 字段');
+  const type = String(d.type);
+  const flags = d.flags || {};
+  const risk = d.risk || {};
+  const net = d.network || {};
+  const routing = d.routing || {};
+  const pmap = d.proxy_map || {};
+  const loc = d.location || {};
+  const ev = [];
+  if (type === 'isp_proxy') {
+    ev.push({ k: 'residentialProxy', grade: 'A',
+      txt: 'Layer3 专项分类 isp_proxy（ISP 画像的托管代理出口）' +
+        (net.type ? '，network.type=' + net.type : '') +
+        ' —— 专项正向识别，压过双 ISP / DSL / Fixed Line 等组织标签' });
+  } else if (type === 'datacenter_proxy') {
+    ev.push({ k: 'proxy', grade: 'B', txt: 'Layer3 专项分类 datacenter_proxy（数据中心代理出口）' });
+    ev.push({ k: 'hosting', grade: 'B', txt: 'Layer3 分类 datacenter_proxy，部署在数据中心' });
+  } else if (type === 'hosting') {
+    ev.push({ k: 'hosting', grade: 'B', txt: 'Layer3 分类 hosting（托管 / 数据中心属性）' });
+  } else if (type === 'mobile') {
+    ev.push({ k: 'mobile', grade: 'B', txt: 'Layer3 分类 mobile（移动网络）' });
+  } else if (type === 'business') {
+    ev.push({ k: 'business', grade: 'C', txt: 'Layer3 分类 business（企业 / 机构网络属性）' });
+  } else if (type === 'residential') {
+    ev.push({ k: 'info', grade: 'C',
+      txt: 'Layer3 分类 residential（住宅网络属性，弱支持）：只作旁证不进计票，' +
+        '不能单独确认真家宽（机房地址也有被误标 residential 的实测案例）；' +
+        '免费接口缺实时住宅代理字段，未检出代理标记不等于不存在' });
+  } else if (type === 'isp') {
+    ev.push({ k: 'info', grade: 'C',
+      txt: 'Layer3 分类 isp（普通 ISP 网络属性）：组织层分类，分不清家庭还是企业接入，不作住宅证明' });
+  }
+  if (flags.vpn) ev.push({ k: 'vpn', grade: 'B', txt: 'Layer3 标记 vpn=true' });
+  if (flags.tor) ev.push({ k: 'tor', grade: 'B', txt: 'Layer3 标记 tor=true' });
+  if (d.sharing === 'mobile') ev.push({ k: 'mobile', grade: 'B', txt: 'Layer3 sharing=mobile（移动共享出口）' });
+  const exits24 = pmap.exits_24 != null ? Number(pmap.exits_24) : null;
+  const alwaysOn24 = pmap.always_on_24 != null ? Number(pmap.always_on_24) : null;
+  return {
+    id: 'layer3', name: 'Layer3 Intel', group: 'type', keyless: true,
+    say: '分类 ' + type +
+      (risk.score != null ? '；risk ' + risk.score + (risk.reasons && risk.reasons.length ? '（' + risk.reasons.join(', ') + '）' : '') : '') +
+      (net.type ? '；网络类型 ' + net.type : '') +
+      (exits24 != null ? '；同 /24 住宅代理出口 ' + exits24 + ' 个（邻居背景，统计窗未完全披露，不归责本 IP）' : '') +
+      (d.sharing ? '；sharing=' + d.sharing : ''),
+    score: null,
+    fields: {
+      type, risk_score: risk.score != null ? Number(risk.score) : null,
+      risk_level: risk.level || null, risk_reasons: risk.reasons || [],
+      flags: { anonymizer: !!flags.anonymizer, proxy: !!flags.proxy, vpn: !!flags.vpn, tor: !!flags.tor, relay: !!flags.relay, hosting: !!flags.hosting },
+      network_type: net.type || null, asn: net.asn != null ? 'AS' + net.asn : null,
+      company: net.company || null, prefix: net.prefix || null, rpki: net.rpki || null,
+      routing_shape: routing.shape || null, routing_origins: routing.origins != null ? routing.origins : null,
+      routing_current_since: routing.current_since || null,
+      proxy_map_exits_24: exits24, proxy_map_always_on_24: alwaysOn24,
+      sharing: d.sharing || null
+    },
+    geo: {
+      country: loc.country || null, region: loc.region || null, city: loc.city || null,
+      asn: net.asn != null ? 'AS' + net.asn : null, org: net.company || net.name || null
+    },
+    ev,
+    facts: { layer3: { type, networkType: net.type || null, exits24, alwaysOn24, sharing: d.sharing || null } }
+  };
+}
+
 /* 用途字段归一化（IP2Location / IPQS 的枚举 → ISP / MOB / COM / DCH / SES / RES） */
 function mapUsage(u) {
   const s = String(u || '').toLowerCase();
@@ -1268,6 +1560,68 @@ function mapUsage(u) {
   if (/ses|search engine/.test(s)) return 'SES';
   if (/gov|mil|edu|org|com|business/.test(s)) return 'COM';
   return s.toUpperCase().slice(0, 6);
+}
+
+/* Shodan InternetDB（v3.7 新增，免费无密钥）：暴露服务快照（约每周更新，
+   历史观测不是实时状态）。服务器型指纹是托管部署旁证，单独不作裁判：
+   - SSH（22 端口或 OpenSSH CPE）或 ≥3 个服务器型端口 → hosting 证据
+     （grade B，独立家族 shodan）；
+   - 仅 80/443（哪怕带 nginx/apache CPE）不算：那只是一台 Web 服务器，
+     大学/企业/家庭 NAS 都长这样（Stanford 171.67.215.200 实测教训，
+     曾被 80/443+apache 误拖成 hosting）；真家宽样本 67 只有 443；
+   - tags 含 proxy/vpn/tor → 对应行为证据（grade C）；
+   - 404 = 未被扫描收录：查询成功、无记录，绝不反推家庭接入，
+     按成功源登记（say 明说未收录），不产生任何证据。 */
+async function s_shodan(ip) {
+  let d;
+  try {
+    d = await getJSON('https://internetdb.shodan.io/' + encodeURIComponent(ip), 8000);
+  } catch (e) {
+    if (/HTTP 404/.test(e.message)) {
+      return {
+        id: 'shodan', name: 'Shodan InternetDB', group: 'type', keyless: true,
+        say: '未被 Shodan 扫描收录（404）：只说明无暴露服务快照，不证明家庭接入，也不证明干净',
+        score: null,
+        fields: { recorded: false, ports: [], hostnames: [], tags: [], cpes: [], vulns: [] },
+        ev: [], facts: { shodan: { recorded: false } }
+      };
+    }
+    throw e;
+  }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.ports)) throw new Error('返回结构异常');
+  const ports = d.ports.map(Number).filter(isFinite);
+  const cpes = Array.isArray(d.cpes) ? d.cpes : [];
+  const tags = Array.isArray(d.tags) ? d.tags : [];
+  const hostnames = Array.isArray(d.hostnames) ? d.hostnames : [];
+  const vulns = Array.isArray(d.vulns) ? d.vulns : [];
+  const serverPorts = ports.filter(x => [21, 22, 23, 25, 80, 443, 3306, 3389, 5432, 6379, 8080, 8443, 27017].includes(x));
+  const cpeTxt = cpes.join(' ').toLowerCase();
+  const sshLike = ports.includes(22) || cpeTxt.includes('openssh');
+  const fingerprint = sshLike || serverPorts.length >= 3;
+  const ev = [];
+  if (fingerprint) {
+    ev.push({ k: 'hosting', grade: 'B',
+      txt: 'Shodan 快照服务器指纹：开放端口 ' + ports.join('/') +
+        (cpes.length ? '，CPE ' + cpes.slice(0, 4).join('、') : '') +
+        '（历史观测快照，约每周更新；家庭宽带被用作代理也可能暴露服务，单独不作裁判）' });
+  } else if (ports.length) {
+    ev.push({ k: 'info', grade: 'C',
+      txt: 'Shodan 快照仅见端口 ' + ports.join('/') + '，无服务器型指纹组合，不作托管证据' });
+  }
+  if (tags.includes('proxy')) ev.push({ k: 'proxy', grade: 'C', txt: 'Shodan tags 含 proxy（扫描观测标记）' });
+  if (tags.includes('vpn')) ev.push({ k: 'vpn', grade: 'C', txt: 'Shodan tags 含 vpn（扫描观测标记）' });
+  if (tags.includes('tor')) ev.push({ k: 'tor', grade: 'C', txt: 'Shodan tags 含 tor（扫描观测标记）' });
+  return {
+    id: 'shodan', name: 'Shodan InternetDB', group: 'type', keyless: true,
+    say: '暴露端口 ' + (ports.length ? ports.join('/') : '无') +
+      (hostnames.length ? '；主机名 ' + hostnames.join('、') : '') +
+      (tags.length ? '；tags ' + tags.join('、') : '') +
+      (vulns.length ? '；漏洞标记 ' + vulns.length + ' 个' : '') +
+      '（扫描快照，历史观测非实时）',
+    score: null,
+    fields: { recorded: true, ports, hostnames, tags, cpes, vulns, serverFingerprint: fingerprint },
+    ev, facts: { shodan: { recorded: true, ports, serverFingerprint: fingerprint } }
+  };
 }
 
 /* ============================================================
@@ -1323,6 +1677,10 @@ const SOURCE_FAMILIES = {
   who: 'ipwho-ipsb', ipsb: 'ipwho-ipsb',
   ipregistry: 'ipregistry', ipinfo: 'ipinfo', ipqs: 'ipqs', ip2location: 'ip2location',
   scamalytics: 'scamalytics',
+  /* Layer3 Intel（v3.6）：ISP Proxy 专项情报，自有探测口径，独立家族 */
+  layer3: 'layer3',
+  /* Shodan InternetDB（v3.7）：自有扫描观测，独立家族 */
+  shodan: 'shodan', ripehist: 'registry',
   abuseipdb: 'crowd-threat', sfs: 'crowd-threat', otx: 'crowd-threat', greynoise: 'crowd-threat',
   ptr: 'registry',
   /* L3 名录家族（v3.2）：Tor 官方名单 / X4BNet / Mullvad 官方名单同属
@@ -1338,7 +1696,8 @@ const EVIDENCE_SRC_TO_ID = {
   'PeeringDB': 'pdb', 'StopForumSpam': 'sfs', 'AlienVault OTX': 'otx',
   'ipregistry': 'ipregistry', 'IPinfo': 'ipinfo', 'AbuseIPDB': 'abuseipdb',
   'IPQualityScore': 'ipqs', 'IP2Location.io / IP2Proxy': 'ip2location',
-  'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise',
+  'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise', 'Layer3 Intel': 'layer3',
+  'Shodan InternetDB': 'shodan', 'RIPEstat 路由历史': 'ripehist',
   'Tor 官方出口名单': 'torlist', 'X4BNet 名录': 'x4bnet', 'Mullvad 官方中继名单': 'mullvad',
   '公开名录对质': 'lists'
 };
@@ -1357,7 +1716,9 @@ const INCOMPATIBLE = [
   ['residential', 'residential-proxy'], ['residential', 'hosting'],
   ['residential', 'proxy'], ['residential', 'vpn'], ['residential', 'tor'],
   ['residential', 'business'], ['residential-proxy', 'hosting'],
-  ['hosting', 'mobile'], ['hosting', 'business']
+  ['hosting', 'mobile']
+  /* v3.6：['hosting','business'] 移出互斥表 —— 企业网络可以托管在机房，
+     business 是组织属性、hosting 是部署属性，两者可同时成立 */
 ];
 function incompatible(a, b) {
   return INCOMPATIBLE.some(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a));
@@ -1483,8 +1844,18 @@ function buildConsensus(input) {
       else if (/content/i.test(it)) addClaim('hosting', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
       else if (/enterprise/i.test(it)) addClaim('business', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
     }
-    if (regFacts.rdapName && /cloud|hosting|datacenter|data[- ]?center|\bvps\b/i.test(regFacts.rdapName)) {
-      addClaim('hosting', 'registry', 'RDAP 注册库', 'RDAP 地址块名「' + regFacts.rdapName + '」自带托管 / 云命名（登记家族票）');
+    /* RDAP 语义（v3.7）：name+remarks 地址池/托管命名，登记家族票。
+       地址池登记只支持宽带倾向、不证明动态/独享；与 Layer3 isp_proxy
+       冲突时由专项裁决翻转、本票进 opposing 列明。旧 regFacts 无
+       rdapSemantic 时回退 name 关键词（harness 合成数据兼容）。 */
+    const sem = regFacts.rdapSemantic || (regFacts.rdapName && /cloud|hosting|datacenter|data[- ]?center|\bvps\b/i.test(regFacts.rdapName) ? { hosting: 'name' } : null);
+    if (sem && sem.residential) {
+      addClaim('residential', 'registry', 'RDAP 注册库',
+        'RDAP 登记语义含地址池命名「' + sem.residential + '」' + (regFacts.rdapName ? '（地址块 ' + regFacts.rdapName + '）' : '') + '：宽带地址池登记证据，不证明动态/独享（登记家族票）');
+    }
+    if (sem && sem.hosting) {
+      addClaim('hosting', 'registry', 'RDAP 注册库',
+        'RDAP 登记语义含托管命名「' + sem.hosting + '」' + (regFacts.rdapName ? '（地址块 ' + regFacts.rdapName + '）' : '') + '（登记家族票）');
     }
   }
   const claimSummary = {};
@@ -1515,6 +1886,43 @@ function buildConsensus(input) {
     else if (supFams.size >= 1 && oppFams.size >= 1) level = 'contested';
     else if (supFams.size === 1) level = 'suspected';
     if (level === 'confirmed' && supFams.size >= 2 && oppFams.size >= 1) level = 'contested'; /* 防御：与上一行互斥，不会触发，仅表意 */
+  }
+  /* v3.6 专项正向证据裁决（P0-2）：组织标签（双 ISP / DSL / Fixed Line /
+     ip-api 反推住宅 / PeeringDB ISP 自报）只能证明运营商画像，家族数再多
+     也不证明物理部署；Layer3 isp_proxy 专项识别、IP2Location DCH 地址级
+     托管标记是目标级正向证据，与组织标签冲突时后者胜出。翻转不等于
+     确认：反方家族全部进 opposing 列明，定级 contested，不冒充 confirmed。
+     通用库「未检出代理」从来不产生主张（见各源 ev），不与正向识别对等计票。
+     Tor / VPN 厂商名单特例在后面，优先级更高，不受本条影响。 */
+  let specialistNote = null;
+  const claimHas = (claim, pred) => !!(claims[claim] && claims[claim].sources.some(pred));
+  const flipTo = (target, note) => {
+    verdict = target;
+    supporting = claims[target].sources;
+    opposing = [];
+    Object.keys(claims).forEach(c => {
+      if (c !== target && incompatible(c, target)) {
+        opposing = opposing.concat(claims[c].sources.map(x => Object.assign({ claim: c }, x)));
+      }
+    });
+    const oppF = new Set(opposing.map(x => x.family));
+    level = oppF.size ? 'contested' : (claims[target].families.size >= 2 ? 'confirmed' : 'suspected');
+    specialistNote = note;
+  };
+  if (verdict !== 'residential-proxy' && verdict !== 'tor' && verdict !== 'vpn' &&
+      claimHas('residential-proxy', x => x.family === 'layer3')) {
+    flipTo('residential-proxy',
+      'Layer3 isp_proxy 专项识别翻转组织标签的多数票：双 ISP / DSL / Fixed Line 等标签只证明运营商画像、不证明物理部署，反方已在 opposing 列明，定级 contested 不冒充 confirmed。');
+  } else if (verdict === 'hosting' && claims['proxy'] &&
+      claims['proxy'].families.size >= claims['hosting'].families.size) {
+    /* 代理是行为定性、hosting 是部署背景：同票时行为主张更具体
+       （代理农场 23.246.184.30 实测：Layer3 hosting 一票加入后同票
+       按优先级判 hosting，纯净度基底从 proxy 的 30 抬到 48，误导） */
+    flipTo('proxy', '代理行为主张与机房部署主张同票：行为定性更具体，hosting 作背景列明。');
+  } else if (verdict === 'residential' &&
+      claimHas('hosting', x => x.family === 'ip2location' && /DCH|is_data_center/.test(x.txt))) {
+    flipTo('hosting',
+      'IP2Location DCH 地址级托管标记翻转组织标签的住宅多数票：ASN/组织画像不证明家庭接入，反方已在 opposing 列明，定级 contested。');
   }
   /* L3 特例（v3.3.1）：VPN 厂商官方中继名单命中（listHits.vpnProvider，
      如 Mullvad 自己公布的中继清单）与 Tor 名单同级 —— 是厂商对自家服务器
@@ -1572,6 +1980,7 @@ function buildConsensus(input) {
           ? '≥2 个独立家族同向且无家族反对，属性结论成立。'
           : '没有任何来源给出可计票的属性证据。'
   };
+  if (specialistNote && !vpnProvider && !torListHit) attribute.note += ' ' + specialistNote;
   if (vpnProvider) {
     attribute.note = vpnProvider + ' 官方中继名单命中：该 IP 是 ' + vpnProvider + ' 官方公布的中继服务器地址（厂商自证，名单事实），单独确认 vpn，不适用单源定级规则。' +
       (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出机房 / 托管等竞争证据，已在 opposing 列明 —— 中继必然托管在机房，hosting 是背景事实，不改变 vpn 定性。' : '');
@@ -1680,7 +2089,7 @@ function buildConsensus(input) {
      crowd-threat / lists）+ 已配置密钥源各自的家族。
      v3.3 起不含 proxycheck：它已降为参考源，失败不算家族缺席；
      它成功时其家族会经 okSourceIds 顺带进 expected（分子分母同增，中性）。 */
-  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'ipwho-ipsb', 'crowd-threat', 'lists']);
+  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'ipwho-ipsb', 'crowd-threat', 'lists', 'layer3']);
   okSourceIds.forEach(id => expectedFams.add(familyOf(id)));
   (input.keyedSourceIds || []).forEach(id => expectedFams.add(familyOf(id)));
   const srcRatio = coverage.total ? coverage.ok / coverage.total : 0;
@@ -1747,6 +2156,15 @@ function buildConsensus(input) {
         txt: '该前缀没有 ROA 登记（RPKI notfound）：大量正常网络未做 ROA，仅作背景，不作负面证据。'
       });
     }
+    const rh = regFacts.routingHistory || null;
+    if (rh && rh.recentOriginChange) {
+      flags.push({
+        type: 'routing-recent-origin-change', severity: 'notice',
+        txt: '该前缀当前起源 AS' + rh.currentOrigin + ' 自 ' + String(rh.currentSince).slice(0, 10) +
+          ' 才开始宣告（不足 90 天，历史起源共 ' + rh.originCount + ' 个）：地址块近期换手/重新宣告，' +
+          '此前积累的信誉记录参考价值打折；本旗标不改类型判定。'
+      });
+    }
     factsSection = {
       rpki: regFacts.rpkiStatus ? {
         status: regFacts.rpkiStatus, roas: regFacts.rpkiRoas != null ? regFacts.rpkiRoas : null,
@@ -1756,11 +2174,13 @@ function buildConsensus(input) {
       registration: {
         country: regFacts.rdapCountry || null, countrySource: regFacts.rdapCountrySource || null,
         holder: regFacts.rdapHolder || null, blockName: regFacts.rdapName || null,
+        semantic: regFacts.rdapSemantic || null,
         registered: regFacts.registered || null
       },
       routing: {
         prefix: regFacts.bgpPrefix || null, originAsns: regFacts.bgpAsns || [],
-        asHolder: regFacts.asHolder || null, peeringdbType: regFacts.pdbType || null
+        asHolder: regFacts.asHolder || null, peeringdbType: regFacts.pdbType || null,
+        history: rh
       },
       flags,
       note: '本节是一手登记 / 路由事实（RIR 注册库 + BGP 宣告 + RPKI 校验 + 运营方自报），不是任何商业库的推断。flags 只提示矛盾点、不自动改判：登记国≠使用国本身常见，RPKI invalid 才是路由层硬异常。'
@@ -2083,7 +2503,7 @@ function buildConsensus(input) {
      globalpingSpotCheck）；与仲裁互斥，同一次查询最多跑一个。 */
   geoOut.probeCheck = null;
 
-  return { version: '1.3', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection, purity, gates };
+  return { version: '1.5', attribute, geo: geoOut, risk, blacklist, confidence, ptr: ptrSection, facts: factsSection, listHits: listSection, purity, gates };
 }
 
 /* ---------------- 主函数 ---------------- */
@@ -2138,6 +2558,8 @@ module.exports = async function (req, res) {
   const pPtr = s_ptr(ip).catch(e => ({ __err: 'rDNS: ' + e.message }));
   const pSfs = s_sfs(ip).catch(e => ({ __err: 'StopForumSpam: ' + e.message }));
   const pOtx = s_otx(ip).catch(e => ({ __err: 'AlienVault OTX: ' + e.message }));
+  const pL3 = s_layer3(ip).catch(e => ({ __err: 'Layer3 Intel: ' + e.message }));
+  const pSh = s_shodan(ip).catch(e => ({ __err: 'Shodan InternetDB: ' + e.message }));
   /* L3 名录与所有来源并行预热（命中内存缓存时近乎零成本） */
   const pLists = getLists().catch(() => null);
 
@@ -2162,7 +2584,7 @@ module.exports = async function (req, res) {
     asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
     prefixP
   ]);
-  const [pc, ia, iis, wh, sb, rd, net, ptr, sfs, otx] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr, pSfs, pOtx]);
+  const [pc, ia, iis, wh, sb, rd, net, ptr, sfs, otx, l3, sh] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr, pSfs, pOtx, pL3, pSh]);
 
   /* 可选的密钥来源 */
   const opt = [];
@@ -2183,7 +2605,7 @@ module.exports = async function (req, res) {
   }
 
   /* ---------- 汇总 ---------- */
-  const all = [pc, ia, iis, wh, sb, rd, net, asOv, rpki, pdb].concat(opt);
+  const all = [pc, ia, iis, wh, sb, rd, net, asOv, rpki, pdb, l3, sh].concat(opt);
 
   function absorb(r) {
     if (!r || r.__err) return false;
@@ -2228,7 +2650,8 @@ module.exports = async function (req, res) {
   const named = [[pc, 'proxycheck', 'proxycheck.io', 'type'], [ia, 'ipapi', 'ip-api', 'type'], [iis, 'ipapis', 'ipapi.is', 'type'],
     [wh, 'who', 'ipwho.is', 'type'], [sb, 'ipsb', 'ip.sb', 'type'], [rd, 'rdap', 'RDAP 注册库', 'reg'],
     [net, 'ripe', 'RIPEstat BGP', 'reg'], [asOv, 'ripeas', 'RIPEstat AS 概览', 'reg'], [rpki, 'rpki', 'RIPEstat RPKI', 'reg'],
-    [pdb, 'pdb', 'PeeringDB', 'type'], [sfs, 'sfs', 'StopForumSpam', 'risk'], [otx, 'otx', 'AlienVault OTX', 'risk']];
+    [pdb, 'pdb', 'PeeringDB', 'type'], [sfs, 'sfs', 'StopForumSpam', 'risk'], [otx, 'otx', 'AlienVault OTX', 'risk'],
+    [l3, 'layer3', 'Layer3 Intel', 'type'], [sh, 'shodan', 'Shodan InternetDB', 'type']];
   if (otx && otx.__err) errors.push(otx.__err);
   if (sfs && sfs.__err) errors.push(sfs.__err);
   opt.forEach(o => {
@@ -2296,7 +2719,7 @@ module.exports = async function (req, res) {
     }
     const aip = pickOpt('abuseipdb');
     if (aip && aip.fields && aip.fields.abuseConfidenceScore != null) {
-      add('AbuseIPDB · 滥用置信度 ≥25', Number(aip.fields.abuseConfidenceScore) >= 25);
+      add('AbuseIPDB · 滥用置信度 ≥25', Number(aip.fields.effectiveScore != null ? aip.fields.effectiveScore : aip.fields.abuseConfidenceScore) >= 25);
     }
     const ipr = pickOpt('ipregistry');
     if (ipr && ipr.fields && typeof ipr.fields.is_abuser === 'boolean') {
@@ -2374,6 +2797,7 @@ module.exports = async function (req, res) {
     rdapCountry: (rd && !rd.__err && rd.facts) ? rd.facts.rdapCountry : null,
     rdapCountrySource: (rd && !rd.__err && rd.fields) ? rd.fields.countrySource : null,
     rdapName: (rd && !rd.__err && rd.facts) ? rd.facts.rdapName : null,
+    rdapSemantic: (rd && !rd.__err && rd.facts) ? rd.facts.rdapSemantic : null,
     rdapHolder: (rd && !rd.__err && rd.facts) ? rd.facts.rdapHolder : null,
     registered: (rd && !rd.__err && rd.facts) ? rd.facts.registered : null,
     bgpPrefix: (net && !net.__err && net.facts) ? net.facts.bgpPrefix : null,
@@ -2381,7 +2805,7 @@ module.exports = async function (req, res) {
     asHolder: (asOv && !asOv.__err && asOv.facts) ? asOv.facts.asHolder : null,
     pdbType: (pdb && !pdb.__err && pdb.facts) ? pdb.facts.pdbType : null
   };
-  out.consensus = buildConsensus({
+  const consensusArgs = {
     evidence: out.evidence,
     geoBySource: all.filter(r => r && !r.__err && r.geo).map(r => ({ id: r.id, name: r.name, geo: r.geo })),
     riskEntries,
@@ -2399,7 +2823,23 @@ module.exports = async function (req, res) {
     ptr: ptrInfo,
     listHits: membership,
     regFacts
-  });
+  };
+  out.consensus = buildConsensus(consensusArgs);
+  /* routing-history 条件查询（v3.7）：只在类型存疑/冲突时查，控制延迟与
+     RIPEstat 负载；拿到后重建共识（纯函数）把旗标进 facts，不改判定逻辑。
+     失败整源降级：不登记来源、不影响已有结论。 */
+  if (prefix && asn && out.consensus.attribute.level !== 'confirmed') {
+    const rh = await s_routing_history(prefix, asn).catch(() => null);
+    if (rh) {
+      regFacts.routingHistory = rh.facts.routingHistory;
+      out.sources.push({ id: 'ripehist', name: rh.name, group: 'reg', ok: true, keyless: true, ms: null, say: rh.say, score: null, fields: rh.fields });
+      out.coverage = { ok: out.coverage.ok + 1, total: out.coverage.total + 1 };
+      out.intel.sources.push({ id: 'ripehist', name: rh.name, fields: Object.keys(rh.fields || {}) });
+      consensusArgs.coverage = { ok: out.coverage.ok - (pc && !pc.__err ? 1 : 0), total: out.coverage.total - 1 };
+      consensusArgs.okSourceIds = out.sources.filter(x => x.ok && x.id).map(x => x.id);
+      out.consensus = buildConsensus(consensusArgs);
+    }
+  }
   /* 地理改用共识投票值覆盖 v3.0 的「先到先得」（out.geo 字段形状不变，
      分歧明细在 consensus.geo.fields 里逐项列明） */
   Object.keys(out.consensus.geo.fields).forEach(k => {
@@ -2409,6 +2849,8 @@ module.exports = async function (req, res) {
   notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
+  notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7：新增 Shodan InternetDB 部署指纹源（404 未收录不反推家宽）；RDAP 地址池/托管语义进登记家族票；类型存疑时条件查 RIPEstat 路由历史，近期换起源出旗标；Scamalytics 带日期住宅代理记录按新近程度加权；AbuseIPDB 举报类别与时间衰减。');
   notes.push('v3.5：consensus 新增 gates 平台门禁（纯增量，其余字段不变）：只读共识层的属性 / 纯净度 / 风险聚合 / 黑名单 / 名录 / 地区名单（官方支持国家名单，核对 2026-12-05），给 15 个 AI / 流媒体平台一个风控风险推断（低 / 中 / 高）并逐条写明依据；门禁不是可用性承诺——没有任何实时流量测量输入，实测模式（/api/probe）的结果优先于门禁展示。');
 
   /* ---------- L2 物理仲裁（v3.2）+ L2b 探针抽查（v3.3） ----------
@@ -2477,6 +2919,13 @@ module.exports = async function (req, res) {
 module.exports.ptrName = ptrName;
 module.exports.classifyPtr = classifyPtr;
 module.exports.buildConsensus = buildConsensus;
+module.exports.s_layer3 = s_layer3;
+module.exports.s_shodan = s_shodan;
+module.exports.s_scamalytics = s_scamalytics;
+module.exports.s_abuseipdb = s_abuseipdb;
+module.exports.classifyRdapSemantic = classifyRdapSemantic;
+module.exports.parseRoutingHistory = parseRoutingHistory;
+module.exports.summarizeAbuseReports = summarizeAbuseReports;
 module.exports.SOURCE_FAMILIES = SOURCE_FAMILIES;
 module.exports.parseCidr4 = parseCidr4;
 module.exports.inRanges4 = inRanges4;

@@ -1,5 +1,11 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.1
+   v3.7.1 变更：ARIN RDAP 无顶层 country，登记国改从登记主体 entity 的
+   vCard adr（组件 country 位 / label 末行国家名）提取，countrySource 标
+   rdap-entity-address；修复美国段 IP 原生判定永远待核。同版源精简：
+   删除 IPinfo / ip.sb / RIPEstat AS 概览 / AlienVault OTX 四个重复或
+   无判定价值的源，清 sources 里失败源重复登记（RDAP / PeeringDB 各两份），
+   coverage 改为真实源数；地理家族 ipwho-ipsb 改 ipwho 单源。
    v3.7 变更（P1，累积在 v36 目录未部署）：Shodan InternetDB 部署指纹源；
    RDAP name/remarks 语义（地址池命名→住宅池证据、托管命名→hosting）；
    类型存疑时条件查 RIPEstat routing-history，近期换起源出旗标不改判定；
@@ -38,8 +44,7 @@
    不一致时另在 consensus.facts.flags 追加 warning 旗标。抽查与仲裁
    互斥（同一次查询最多一次 Globalping 测量），且永不改写地理投票值。
    仲裁触发口径随之收紧为「家族级分歧」（agreement < 1）：同家族内部的
-   字符串异写（如 New York / New York City、ip.sb 与 ipwho.is 同家族
-   异写）不是家族间分歧，归抽查处理；?deep=1 仍可放宽到原始分歧。
+   字符串异写（如 New York / New York City 同城异写）不是家族间分歧，归抽查处理；?deep=1 仍可放宽到原始分歧。
    v3.2 变更（五层准确性升级，详见 v32/DESIGN-5LAYER.md）：
    L1 一手事实进共识：RPKI 校验状态、RDAP 登记国、PeeringDB 类型、BGP 起源 AS
       组成 registration/routing 家族参与计票；登记国 vs 定位国不一致、
@@ -64,15 +69,15 @@
         并输出归一化证据（evidence/votes/facts/coverage），由前端算分。
    兼容：仍然输出 factors / sources(say) / blacklist / geo / basic，
         只把前端换成旧版也不会坏。
-   无密钥来源（默认启用）：proxycheck.io、ip-api、ipapi.is、ipwho.is、ip.sb、
-        RDAP（RIR 注册库）、RIPEstat（BGP / ASN / RPKI）、PeeringDB、rDNS(DoH)、Layer3 Intel、Shodan InternetDB
+   无密钥来源（默认启用）：proxycheck.io、ip-api、ipapi.is、ipwho.is、
+        RDAP（RIR 注册库）、RIPEstat（BGP / RPKI / 路由历史）、PeeringDB、StopForumSpam、rDNS(DoH)、Layer3 Intel、Shodan InternetDB、公开名录对质
    需密钥来源（配置环境变量才启用，未配置自动跳过并在 notes 说明）：
-        IPinfo、ipregistry、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
+        ipregistry、AbuseIPDB、IPQualityScore、IP2Location.io、Scamalytics、GreyNoise
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7 (+https://ondvv.com)';
-const V = '3.7';
+const UA = 'ondvv-ipcheck/3.7.1 (+https://ondvv.com)';
+const V = '3.7.1';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -320,65 +325,103 @@ async function s_ipwho(ip) {
   };
 }
 
-/* ip.sb：地理 / ASN 交叉，原生支持 IPv6 */
-async function s_ipsb(ip) {
-  const d = await getJSON('https://api.ip.sb/geoip/' + encodeURIComponent(ip), 9000);
-  if (!d || d.ip == null) throw new Error('查询失败');
-  return {
-    id: 'ipsb', name: 'ip.sb', group: 'type', keyless: true,
-    say: (d.country || '未知') + ' / ' + (d.city || '未知') + '；组织 ' + (d.organization || d.isp || '未知') +
-         (d.asn ? '；AS' + d.asn : ''),
-    score: null,
-    fields: {
-      country: d.country || null, country_code: d.country_code || null, region: d.region || null,
-      city: d.city || null, isp: d.isp || null, org: d.organization || null, asn: d.asn || null,
-      timezone: d.timezone || null
-    },
-    ev: [],
-    geo: {
-      country: d.country_code || null, countryName: d.country || null, region: d.region || null,
-      city: d.city || null, timezone: d.timezone || null,
-      org: d.organization || d.isp || null, asn: d.asn ? 'AS' + d.asn : null
-    }
-  };
-}
-
-/* RDAP 的注册国可能不在顶层 country 上：ARIN / RIPE 的子分配经常只写在
-   实体（entities）的 vCard adr / country 字段里。这里只读 RIR 登记数据本身，
-   不拿 ISP 名称或地理定位去猜。 */
+/* RDAP 的注册国可能不在顶层 country 上：ARIN 顶层根本没有 country 字段，
+   登记国只写在登记主体 entity 的 vCard adr 里——组件数组常全空、国家名
+   只在 adr 的 label 参数末行（如 "…\nUnited States"，v3.7.1 实测补提取，
+   否则美国段 IP 的原生判定永远待核）。这里只读 RIR 登记数据本身，
+   不拿 ISP 名称或地理定位去猜；映射不到保持 null。 */
+const RDAP_COUNTRY_NAMES = {
+  'united states': 'US', 'united states of america': 'US', 'usa': 'US', 'u.s.a.': 'US', 'u.s.': 'US',
+  'canada': 'CA', 'mexico': 'MX', 'brazil': 'BR', 'argentina': 'AR', 'chile': 'CL', 'colombia': 'CO', 'peru': 'PE',
+  'china': 'CN', 'hong kong': 'HK', 'taiwan': 'TW', 'japan': 'JP', 'korea': 'KR', 'south korea': 'KR',
+  'republic of korea': 'KR', 'singapore': 'SG', 'india': 'IN', 'indonesia': 'ID', 'malaysia': 'MY',
+  'thailand': 'TH', 'vietnam': 'VN', 'viet nam': 'VN', 'philippines': 'PH', 'australia': 'AU',
+  'new zealand': 'NZ', 'united kingdom': 'GB', 'great britain': 'GB', 'england': 'GB', 'ireland': 'IE',
+  'germany': 'DE', 'france': 'FR', 'netherlands': 'NL', 'the netherlands': 'NL', 'belgium': 'BE',
+  'luxembourg': 'LU', 'switzerland': 'CH', 'austria': 'AT', 'spain': 'ES', 'portugal': 'PT',
+  'italy': 'IT', 'sweden': 'SE', 'norway': 'NO', 'denmark': 'DK', 'finland': 'FI', 'iceland': 'IS',
+  'poland': 'PL', 'czech republic': 'CZ', 'czechia': 'CZ', 'slovakia': 'SK', 'hungary': 'HU',
+  'romania': 'RO', 'bulgaria': 'BG', 'greece': 'GR', 'croatia': 'HR', 'serbia': 'RS', 'ukraine': 'UA',
+  'russia': 'RU', 'russian federation': 'RU', 'turkey': 'TR', 'türkiye': 'TR', 'israel': 'IL',
+  'united arab emirates': 'AE', 'saudi arabia': 'SA', 'qatar': 'QA', 'kuwait': 'KW', 'egypt': 'EG',
+  'south africa': 'ZA', 'nigeria': 'NG', 'kenya': 'KE', 'morocco': 'MA', 'estonia': 'EE',
+  'latvia': 'LV', 'lithuania': 'LT', 'moldova': 'MD', 'georgia': 'GE', 'kazakhstan': 'KZ',
+  'seychelles': 'SC', 'mauritius': 'MU', 'cyprus': 'CY', 'malta': 'MT', 'gibraltar': 'GI',
+  'isle of man': 'IM', 'jersey': 'JE', 'guernsey': 'GG', 'belize': 'BZ', 'panama': 'PA',
+  'costa rica': 'CR', 'bahamas': 'BS', 'bermuda': 'BM', 'cayman islands': 'KY',
+  'british virgin islands': 'VG', 'virgin islands': 'VI', 'puerto rico': 'PR'
+};
 function vcardCountry(entities) {
   const two = v => {
     const s = String(v == null ? '' : v).trim();
     return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : null;
   };
-  function fromAdr(val) {
+  const byName = v => {
+    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    return RDAP_COUNTRY_NAMES[s] || null;
+  };
+  /* adr 组件数组 index 6 = country（RFC 6350）；值可能是 ISO 代码或国家名 */
+  function fromAdrValue(val) {
     if (Array.isArray(val)) {
-      for (const p of val) { const c = two(p); if (c) return c; }
-      return null;
+      const c = val[6];
+      return two(c) || byName(c);
     }
     if (typeof val === 'string') {
-      const parts = val.split(/[,;]/).map(s => s.trim());
-      for (const p of parts) { const c = two(p); if (c) return c; }
-      const m = /\b([A-Z]{2})\b/.exec(val);
-      return m ? m[1] : null;
+      const parts = val.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      const last = parts[parts.length - 1];
+      return two(last) || byName(last);
     }
     return null;
   }
-  function scan(list) {
+  /* adr label 是格式化地址，国家名在末行（ARIN 用字面 \n 分隔） */
+  function fromLabel(label) {
+    if (!label) return null;
+    const lines = String(label).split(/\\n|\n/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) return null;
+    const last = lines[lines.length - 1];
+    const seg = last.split(',').map(s => s.trim()).filter(Boolean);
+    const tail = seg[seg.length - 1];
+    return byName(tail) || byName(last) || two(tail);
+  }
+  function fromEntity(e) {
+    const v = (e && e.vcardArray && e.vcardArray[1]) || [];
+    for (const x of v) {
+      if (!x) continue;
+      if (x[0] === 'adr') {
+        const c = fromAdrValue(x[3]) || fromLabel(x[1] && x[1].label);
+        if (c) return c;
+      }
+      if (x[0] === 'country') {
+        const raw = Array.isArray(x[3]) ? x[3][0] : x[3];
+        const c = two(raw) || byName(raw);
+        if (c) return c;
+      }
+    }
+    return null;
+  }
+  /* 角色优先：registrant（登记主体）> administrative > technical > 其余；
+     嵌套 entities 递归收集后按同一优先级取 */
+  const rank = e => {
+    const roles = (e && e.roles) || [];
+    if (roles.includes('registrant')) return 0;
+    if (roles.includes('administrative')) return 1;
+    if (roles.includes('technical')) return 2;
+    return 3;
+  };
+  const all = [];
+  (function collect(list) {
     for (const e of (list || [])) {
       if (!e) continue;
-      const v = (e.vcardArray && e.vcardArray[1]) || [];
-      for (const x of v) {
-        if (!x) continue;
-        if (x[0] === 'adr') { const c = fromAdr(x[3]); if (c) return c; }
-        if (x[0] === 'country') { const c = two(Array.isArray(x[3]) ? x[3][0] : x[3]); if (c) return c; }
-      }
-      const sub = scan(e.entities);
-      if (sub) return sub;
+      all.push(e);
+      collect(e.entities);
     }
-    return null;
+  })(entities);
+  all.sort((a, b) => rank(a) - rank(b));
+  for (const e of all) {
+    const c = fromEntity(e);
+    if (c) return c;
   }
-  return scan(entities);
+  return null;
 }
 
 /* RDAP 语义分类（v3.7）：地址块 name（netname）+ remarks/descr 文本。
@@ -417,10 +460,10 @@ async function s_rdap(ip) {
   const semantic = classifyRdapSemantic([d.name || '', remarksText].join(' '));
   const vcCountry = vcardCountry(d.entities);
   const country = d.country || vcCountry || null;
-  const countrySource = d.country ? 'rdap' : (vcCountry ? 'vcard' : null);
+  const countrySource = d.country ? 'rdap' : (vcCountry ? 'rdap-entity-address' : null);
   return {
     id: 'rdap', name: 'RDAP 注册库', group: 'reg', keyless: true,
-    say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'vcard' ? '，取自登记实体 vCard' : '') + '）' : '；注册库未登记注册国') +
+    say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'rdap-entity-address' ? '，取自登记主体地址' : '') + '）' : '；注册库未登记注册国') +
          (d.startAddress ? '；范围 ' + d.startAddress + ' – ' + (d.endAddress || '') : '') +
          (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : '') +
          (semantic.residential ? '；登记语义含地址池命名「' + semantic.residential + '」（宽带地址池倾向，不证明动态/独享）' : '') +
@@ -456,25 +499,7 @@ async function s_sfs(ip) {
   };
 }
 
-/* AlienVault OTX：社区威胁情报（免费 HTTP；只报真实返回的 pulse 数） */
-async function s_otx(ip) {
-  const kind = isIPv4(ip) ? 'IPv4' : 'IPv6';
-  const d = await getJSON('https://otx.alienvault.com/api/v1/indicators/' + kind + '/' + encodeURIComponent(ip) + '/general', 8000,
-    { 'user-agent': 'Mozilla/5.0 (compatible; ondvv-ipcheck/3.3.1; +https://ondvv.com)' });
-  if (!d || typeof d !== 'object') throw new Error('返回为空');
-  const cnt = d.pulse_info && d.pulse_info.count != null ? Number(d.pulse_info.count) : null;
-  if (cnt === null || isNaN(cnt)) throw new Error('返回里没有 pulse_info.count');
-  const rep = d.reputation != null ? Number(d.reputation) : null;
-  return {
-    id: 'otx', name: 'AlienVault OTX', group: 'risk', keyless: true,
-    say: cnt > 0 ? '关联 ' + cnt + ' 条威胁情报（pulse）' + (rep != null ? '，reputation=' + rep : '') : '0 条威胁情报（干净）',
-    score: null,
-    fields: { pulses: cnt, reputation: rep, validated: d.validation ? d.validation.length : null },
-    ev: [], facts: {}
-  };
-}
-
-/* RIPEstat：BGP 宣告 + ASN 概览 + RPKI（RIPE NCC 一手采集） */
+/* RIPEstat：BGP 宣告 + RPKI（RIPE NCC 一手采集） */
 async function s_ripenet(ip) {
   const d = await getJSON('https://stat.ripe.net/data/network-info/data.json?resource=' + encodeURIComponent(ip), 9000);
   const data = (d && d.data) || {};
@@ -486,19 +511,6 @@ async function s_ripenet(ip) {
     fields: { prefix: data.prefix || null, asns: data.asns || [], source: (d.data && d.data.source) || null },
     ev: [],
     facts: { bgpPrefix: data.prefix || null, bgpAsns: data.asns || [] }
-  };
-}
-async function s_ripeas(asn) {
-  if (!asn) throw new Error('无 ASN');
-  const d = await getJSON('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + asn, 9000);
-  const data = (d && d.data) || {};
-  return {
-    id: 'ripeas', name: 'RIPEstat AS 概览', group: 'reg', keyless: true,
-    say: 'AS' + asn + ' 持有人：' + (data.holder || '未登记') + (data.announced ? '；宣告前缀 ' + String(data.announced) : ''),
-    score: null,
-    fields: { asn: 'AS' + asn, holder: data.holder || null, announced: data.announced != null ? String(data.announced) : null },
-    ev: [],
-    facts: { asHolder: data.holder || null }
   };
 }
 async function s_rpki(asn, prefix) {
@@ -1173,35 +1185,6 @@ async function s_ipregistry(ip, key) {
     }
   };
 }
-async function s_ipinfo(ip, token) {
-  const d = await getJSON('https://ipinfo.io/' + encodeURIComponent(ip) + '/json?token=' + encodeURIComponent(token), 9000);
-  const priv = d.privacy || {};
-  const ev = [];
-  if (priv.vpn) ev.push({ k: 'vpn', txt: 'privacy.is_vpn=true，标记为 VPN', grade: 'B' });
-  if (priv.proxy) ev.push({ k: 'proxy', txt: 'privacy.is_proxy=true，标记为代理', grade: 'B' });
-  if (priv.tor) ev.push({ k: 'tor', txt: 'privacy.is_tor=true，标记为 Tor 出口', grade: 'B' });
-  if (priv.relay) ev.push({ k: 'vpn', txt: 'privacy.is_relay=true，标记为匿名中继', grade: 'B' });
-  if (priv.hosting) ev.push({ k: 'hosting', txt: 'privacy.is_hosting=true，属于托管 / 机房', grade: 'B' });
-  if (priv.service) ev.push({ k: 'vpn', txt: 'privacy.service=' + priv.service, grade: 'B' });
-  const at = d.asn && d.asn.type ? String(d.asn.type) : null;
-  if (at === 'isp') ev.push({ k: 'residential', txt: 'asn.type=isp（ipinfo）', grade: 'B' });
-  else if (at === 'hosting') ev.push({ k: 'hosting', txt: 'asn.type=hosting（ipinfo）', grade: 'B' });
-  else if (at === 'business' || at === 'education' || at === 'government') ev.push({ k: 'business', txt: 'asn.type=' + at + '（ipinfo）', grade: 'B' });
-  return {
-    id: 'ipinfo', name: 'IPinfo', group: 'type', keyless: false,
-    say: 'ASN ' + ((d.org) || '—') + (at ? '；asn.type=' + at : '') +
-         (priv.vpn ? '；隐私：VPN' : '') + (priv.proxy ? '；隐私：代理' : '') + (priv.tor ? '；隐私：Tor' : ''),
-    score: null,
-    fields: {
-      org: d.org || null, asn: (d.asn && d.asn.asn) || null, asn_type: at,
-      asn_name: (d.asn && d.asn.name) || null, asn_domain: (d.asn && d.asn.domain) || null,
-      country: d.country || null, city: d.city || null, timezone: d.timezone || null,
-      privacy: priv, hostname: d.hostname || null
-    },
-    ev,
-    facts: { asnType: at, ipinfoType: at }
-  };
-}
 /* AbuseIPDB 举报类别（官方 category id 1-23） */
 const ABUSE_CATEGORIES = {
   1: 'DNS Compromise', 2: 'DNS Poisoning', 3: 'Fraud Orders', 4: 'DDoS Attack',
@@ -1661,27 +1644,27 @@ async function s_shodan(ip) {
    - registry：一手登记类（RDAP / RIPEstat / PeeringDB）。数据都源自 RIR
      登记与 BGP 宣告这同一事实层，PeeringDB 是运营方自报、同属登记口径，
      三者合为一个家族 —— 它们一致只能说明「登记事实一致」，不能算三票情报。
-   - ipwho-ipsb：ipwho.is 与 ip.sb 都是免费地理聚合，业内普遍共用
-     MaxMind 系上游，城市级定位经常同对同错，合并为一个家族。
+   - ipwho：ipwho.is 免费地理聚合，单独一个地理家族（v3.7.1 起删
+     与之重复的 ip.sb）。
    - ip-api / ipapi.is / proxycheck：三家各自维护数据库，互为独立家族。
      （v3.3：proxycheck 仅保留家族标识用于识别与剔除 —— 它已降为参考源，
      属性主张不进计票、风险分不进聚合、失败不降置信，见 DESIGN-V33.md。）
-   - 商业情报（ipregistry / IPinfo / IPQS / IP2Location / Scamalytics）：
+   - 商业情报（ipregistry / IPQS / IP2Location / Scamalytics）：
      各家有独立的探测网络与建模，互为独立家族。
-   - 众包威胁（AbuseIPDB / StopForumSpam / AlienVault OTX / GreyNoise）：
+   - 众包威胁（AbuseIPDB / StopForumSpam / GreyNoise）：
      口径都是众包举报 / 社区情报，只参与风险与黑名单，不参与属性家族计票
      （GreyNoise 例外：malicious 是它自有传感网判定，仍只作风险证据）。 */
 const SOURCE_FAMILIES = {
-  rdap: 'registry', ripe: 'registry', ripeas: 'registry', rpki: 'registry', pdb: 'registry',
+  rdap: 'registry', ripe: 'registry', rpki: 'registry', pdb: 'registry',
   ipapi: 'ip-api', ipapis: 'ipapi.is', proxycheck: 'proxycheck',
-  who: 'ipwho-ipsb', ipsb: 'ipwho-ipsb',
-  ipregistry: 'ipregistry', ipinfo: 'ipinfo', ipqs: 'ipqs', ip2location: 'ip2location',
+  who: 'ipwho',
+  ipregistry: 'ipregistry', ipqs: 'ipqs', ip2location: 'ip2location',
   scamalytics: 'scamalytics',
   /* Layer3 Intel（v3.6）：ISP Proxy 专项情报，自有探测口径，独立家族 */
   layer3: 'layer3',
   /* Shodan InternetDB（v3.7）：自有扫描观测，独立家族 */
   shodan: 'shodan', ripehist: 'registry',
-  abuseipdb: 'crowd-threat', sfs: 'crowd-threat', otx: 'crowd-threat', greynoise: 'crowd-threat',
+  abuseipdb: 'crowd-threat', sfs: 'crowd-threat', greynoise: 'crowd-threat',
   ptr: 'registry',
   /* L3 名录家族（v3.2）：Tor 官方名单 / X4BNet / Mullvad 官方名单同属
      「公开名录」这一个独立家族 —— 它们都是可核查的名单事实，但口径同类，
@@ -1691,10 +1674,10 @@ const SOURCE_FAMILIES = {
 /* evidence 里只带来源显示名，反查回 source id 再取家族 */
 const EVIDENCE_SRC_TO_ID = {
   'proxycheck.io': 'proxycheck', 'ip-api': 'ipapi', 'ipapi.is': 'ipapis',
-  'ipwho.is': 'who', 'ip.sb': 'ipsb', 'RDAP 注册库': 'rdap',
-  'RIPEstat BGP': 'ripe', 'RIPEstat AS 概览': 'ripeas', 'RIPEstat RPKI': 'rpki',
-  'PeeringDB': 'pdb', 'StopForumSpam': 'sfs', 'AlienVault OTX': 'otx',
-  'ipregistry': 'ipregistry', 'IPinfo': 'ipinfo', 'AbuseIPDB': 'abuseipdb',
+  'ipwho.is': 'who', 'RDAP 注册库': 'rdap',
+  'RIPEstat BGP': 'ripe', 'RIPEstat RPKI': 'rpki',
+  'PeeringDB': 'pdb', 'StopForumSpam': 'sfs',
+  'ipregistry': 'ipregistry', 'AbuseIPDB': 'abuseipdb',
   'IPQualityScore': 'ipqs', 'IP2Location.io / IP2Proxy': 'ip2location',
   'Scamalytics': 'scamalytics', 'GreyNoise': 'greynoise', 'Layer3 Intel': 'layer3',
   'Shodan InternetDB': 'shodan', 'RIPEstat 路由历史': 'ripehist',
@@ -2027,7 +2010,7 @@ function buildConsensus(input) {
   });
   const geoOut = {
     fields: geo,
-    note: '逐字段按家族加权投票：同一家族（如 ipwho.is 与 ip.sb 共用上游）只算一票权重；disputed=true 表示来源间存在分歧，value 只是多数方，不是事实本身。lat/lon 不参与投票（数值型，各家本就同源），仍取首个返回源。'
+    note: '逐字段按家族加权投票：同一家族只算一票权重；disputed=true 表示来源间存在分歧，value 只是多数方，不是事实本身。lat/lon 不参与投票（数值型，各家本就同源），仍取首个返回源。'
   };
 
   /* ---------- 3) 风险共识：按作用域分组，聚合只用 IP 级 ---------- */
@@ -2085,11 +2068,11 @@ function buildConsensus(input) {
 
   /* ---------- 5) 置信度：缺源降置信，不动分数 ---------- */
   const famPresent = new Set(okSourceIds.map(id => familyOf(id)));
-  /* 期望家族：无密钥侧（registry / ip-api / ipapi.is / ipwho-ipsb /
+  /* 期望家族：无密钥侧（registry / ip-api / ipapi.is / ipwho /
      crowd-threat / lists）+ 已配置密钥源各自的家族。
      v3.3 起不含 proxycheck：它已降为参考源，失败不算家族缺席；
      它成功时其家族会经 okSourceIds 顺带进 expected（分子分母同增，中性）。 */
-  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'ipwho-ipsb', 'crowd-threat', 'lists', 'layer3']);
+  const expectedFams = new Set(['registry', 'ip-api', 'ipapi.is', 'ipwho', 'crowd-threat', 'lists', 'layer3']);
   okSourceIds.forEach(id => expectedFams.add(familyOf(id)));
   (input.keyedSourceIds || []).forEach(id => expectedFams.add(familyOf(id)));
   const srcRatio = coverage.total ? coverage.ok / coverage.total : 0;
@@ -2552,12 +2535,10 @@ module.exports = async function (req, res) {
   const pIa = s_ipapi(ip).catch(e => ({ __err: 'ip-api: ' + e.message }));
   const pIis = s_ipapis(ip, process.env.IPAPIIS_KEY).catch(e => ({ __err: 'ipapi.is: ' + e.message }));
   const pWh = s_ipwho(ip).catch(e => ({ __err: 'ipwho.is: ' + e.message }));
-  const pSb = s_ipsb(ip).catch(e => ({ __err: 'ip.sb: ' + e.message }));
   const pRd = s_rdap(ip).catch(e => ({ __err: 'RDAP: ' + e.message }));
   const pNet = s_ripenet(ip).catch(e => ({ __err: 'RIPEstat BGP: ' + e.message }));
   const pPtr = s_ptr(ip).catch(e => ({ __err: 'rDNS: ' + e.message }));
   const pSfs = s_sfs(ip).catch(e => ({ __err: 'StopForumSpam: ' + e.message }));
-  const pOtx = s_otx(ip).catch(e => ({ __err: 'AlienVault OTX: ' + e.message }));
   const pL3 = s_layer3(ip).catch(e => ({ __err: 'Layer3 Intel: ' + e.message }));
   const pSh = s_shodan(ip).catch(e => ({ __err: 'Shodan InternetDB: ' + e.message }));
   /* L3 名录与所有来源并行预热（命中内存缓存时近乎零成本） */
@@ -2573,23 +2554,21 @@ module.exports = async function (req, res) {
   const asnP = new Promise(resolve => {
     let done = false;
     const take = a => { if (!done && a) { done = true; resolve(a); } };
-    [pPc, pIa, pIis, pWh, pSb, pNet].forEach(p => p.then(r => take(asnFrom(r))).catch(() => {}));
+    [pPc, pIa, pIis, pWh, pNet].forEach(p => p.then(r => take(asnFrom(r))).catch(() => {}));
     setTimeout(() => { if (!done) { done = true; resolve(null); } }, 7000);
   });
   const prefixP = pNet.then(r => (r && r.facts && r.facts.bgpPrefix) || null).catch(() => null);
   const asn = await asnP;
-  const [asOv, rpki, pdb, prefix] = await Promise.all([
-    asn ? s_ripeas(asn).catch(e => ({ __err: 'RIPEstat AS: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
+  const [rpki, pdb, prefix] = await Promise.all([
     prefixP.then(pf => (asn && pf) ? s_rpki(asn, pf).catch(e => ({ __err: 'RIPEstat RPKI: ' + e.message })) : { __err: '未取得 ASN / 前缀，已跳过' }),
     asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
     prefixP
   ]);
-  const [pc, ia, iis, wh, sb, rd, net, ptr, sfs, otx, l3, sh] = await Promise.all([pPc, pIa, pIis, pWh, pSb, pRd, pNet, pPtr, pSfs, pOtx, pL3, pSh]);
+  const [pc, ia, iis, wh, rd, net, ptr, sfs, l3, sh] = await Promise.all([pPc, pIa, pIis, pWh, pRd, pNet, pPtr, pSfs, pL3, pSh]);
 
   /* 可选的密钥来源 */
   const opt = [];
   const tasks = [];
-  if (process.env.IPINFO_TOKEN) tasks.push(['IPinfo', s_ipinfo(ip, process.env.IPINFO_TOKEN)]);
   if (process.env.IPREGISTRY_KEY) tasks.push(['ipregistry', s_ipregistry(ip, process.env.IPREGISTRY_KEY)]);
   if (process.env.ABUSEIPDB_KEY) tasks.push(['AbuseIPDB', s_abuseipdb(ip, process.env.ABUSEIPDB_KEY)]);
   if (process.env.IPQS_KEY) tasks.push(['IPQualityScore', s_ipqs(ip, process.env.IPQS_KEY)]);
@@ -2600,12 +2579,12 @@ module.exports = async function (req, res) {
     const got = await Promise.all(tasks.map(t => t[1].catch(e => ({ __err: t[0] + ': ' + e.message }))));
     got.forEach(g => opt.push(g));
   } else {
-    notes.push('未配置任何密钥来源（IPinfo / ipregistry / AbuseIPDB / IPQualityScore / IP2Location.io / Scamalytics / GreyNoise）。' +
+    notes.push('未配置任何密钥来源（ipregistry / AbuseIPDB / IPQualityScore / IP2Location.io / Scamalytics / GreyNoise）。' +
       '配置对应环境变量后会自动启用；未配置时这些项在页面上标为「未配置」，不会伪造数据。');
   }
 
   /* ---------- 汇总 ---------- */
-  const all = [pc, ia, iis, wh, sb, rd, net, asOv, rpki, pdb, l3, sh].concat(opt);
+  const all = [pc, ia, iis, wh, rd, net, rpki, pdb, l3, sh].concat(opt);
 
   function absorb(r) {
     if (!r || r.__err) return false;
@@ -2643,24 +2622,29 @@ module.exports = async function (req, res) {
     return true;
   }
 
-  all.forEach(r => {
-    if (r && r.__err) { errors.push(r.__err); out.sources.push({ id: null, name: r.__err.split(':')[0], group: 'other', ok: false, say: r.__err }); return; }
-  });
-  /* 逐源登记（保持顺序稳定） */
+  /* 逐源登记（保持顺序稳定）。每个源只登记一次：失败源也只进这一份
+     （旧版先在 all 里以 id:null 登记失败源、named 再登记一次，RDAP /
+     PeeringDB 失败时 sources 出现两份、coverage 虚高，v3.7.1 清掉）。 */
   const named = [[pc, 'proxycheck', 'proxycheck.io', 'type'], [ia, 'ipapi', 'ip-api', 'type'], [iis, 'ipapis', 'ipapi.is', 'type'],
-    [wh, 'who', 'ipwho.is', 'type'], [sb, 'ipsb', 'ip.sb', 'type'], [rd, 'rdap', 'RDAP 注册库', 'reg'],
-    [net, 'ripe', 'RIPEstat BGP', 'reg'], [asOv, 'ripeas', 'RIPEstat AS 概览', 'reg'], [rpki, 'rpki', 'RIPEstat RPKI', 'reg'],
-    [pdb, 'pdb', 'PeeringDB', 'type'], [sfs, 'sfs', 'StopForumSpam', 'risk'], [otx, 'otx', 'AlienVault OTX', 'risk'],
+    [wh, 'who', 'ipwho.is', 'type'], [rd, 'rdap', 'RDAP 注册库', 'reg'],
+    [net, 'ripe', 'RIPEstat BGP', 'reg'], [rpki, 'rpki', 'RIPEstat RPKI', 'reg'],
+    [pdb, 'pdb', 'PeeringDB', 'type'], [sfs, 'sfs', 'StopForumSpam', 'risk'],
     [l3, 'layer3', 'Layer3 Intel', 'type'], [sh, 'shodan', 'Shodan InternetDB', 'type']];
-  if (otx && otx.__err) errors.push(otx.__err);
-  if (sfs && sfs.__err) errors.push(sfs.__err);
-  opt.forEach(o => {
-    if (o && !o.__err) named.push([o, o.id, o.name, o.group]);
+  const OPT_META = { ipregistry: ['ipregistry', 'type'], abuseipdb: ['AbuseIPDB', 'risk'],
+    ipqs: ['IPQualityScore', 'type'], ip2location: ['IP2Location.io', 'type'],
+    scamalytics: ['Scamalytics', 'risk'], greynoise: ['GreyNoise', 'risk'] };
+  tasks.forEach((t, i) => {
+    const o = opt[i];
+    if (!o) return;
+    if (o.__err) {
+      const id = Object.keys(OPT_META).find(k => OPT_META[k][0] === t[0]) || null;
+      named.push([o, id, t[0], id ? OPT_META[id][1] : 'other']);
+    } else named.push([o, o.id, o.name, o.group]);
   });
 
   named.forEach(([r, id, name, group]) => {
     if (!r) return;
-    if (r.__err) { out.sources.push({ id, name, group, ok: false, keyless: true, say: r.__err }); return; }
+    if (r.__err) { errors.push(r.__err); out.sources.push({ id, name, group, ok: false, keyless: !OPT_META[id], say: r.__err }); return; }
     out.sources.push({
       id, name, group: r.group || group, ok: true, keyless: r.keyless !== false,
       ms: null, say: r.say || '', score: r.score == null ? null : r.score, fields: r.fields || {}
@@ -2701,6 +2685,12 @@ module.exports = async function (req, res) {
   }
 
   all.concat([ptr]).forEach(absorb);
+  /* asHolder 原由 RIPEstat AS 概览提供（v3.7.1 已删该源）：改取 PeeringDB
+     网络名、其次 RDAP 登记主体，供 PTR 运营方形态匹配与共识 routing 展示 */
+  if (!out.facts.asHolder) {
+    out.facts.asHolder = (pdb && !pdb.__err && pdb.pdb && pdb.pdb.name) ||
+      (rd && !rd.__err && rd.facts && rd.facts.rdapHolder) || null;
+  }
 
   /* ---------- 兼容字段 ---------- */
   out.basic.asn = asn ? 'AS' + asn : null;
@@ -2802,7 +2792,7 @@ module.exports = async function (req, res) {
     registered: (rd && !rd.__err && rd.facts) ? rd.facts.registered : null,
     bgpPrefix: (net && !net.__err && net.facts) ? net.facts.bgpPrefix : null,
     bgpAsns: (net && !net.__err && net.facts) ? (net.facts.bgpAsns || []).map(String) : [],
-    asHolder: (asOv && !asOv.__err && asOv.facts) ? asOv.facts.asHolder : null,
+    asHolder: (pdb && !pdb.__err && pdb.pdb && pdb.pdb.name) || (rd && !rd.__err && rd.facts && rd.facts.rdapHolder) || null,
     pdbType: (pdb && !pdb.__err && pdb.facts) ? pdb.facts.pdbType : null
   };
   const consensusArgs = {
@@ -2850,13 +2840,15 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.1 源精简：删除 IPinfo / ip.sb / RIPEstat AS 概览 / AlienVault OTX（重复或不参与判定），sources 失败重复登记已清，coverage 为真实源数；地理家族改 ipwho 单源。');
+  notes.push('v3.7.1：ARIN 登记国补提取——顶层无 country 时取登记主体地址国家（countrySource=rdap-entity-address），美国段 IP 原生判定可实判。');
   notes.push('v3.7：新增 Shodan InternetDB 部署指纹源（404 未收录不反推家宽）；RDAP 地址池/托管语义进登记家族票；类型存疑时条件查 RIPEstat 路由历史，近期换起源出旗标；Scamalytics 带日期住宅代理记录按新近程度加权；AbuseIPDB 举报类别与时间衰减。');
   notes.push('v3.5：consensus 新增 gates 平台门禁（纯增量，其余字段不变）：只读共识层的属性 / 纯净度 / 风险聚合 / 黑名单 / 名录 / 地区名单（官方支持国家名单，核对 2026-12-05），给 15 个 AI / 流媒体平台一个风控风险推断（低 / 中 / 高）并逐条写明依据；门禁不是可用性承诺——没有任何实时流量测量输入，实测模式（/api/probe）的结果优先于门禁展示。');
 
   /* ---------- L2 物理仲裁（v3.2）+ L2b 探针抽查（v3.3） ----------
      v3.3 触发口径收紧：仲裁只处理「家族级分歧」（nonUnanimous：城市 /
      国家的家族一致率 < 1）；原始 disputed 里同家族内部的字符串异写
-     （如 New York / New York City、ip.sb 与 ipwho.is 同家族异写）不是
+     （如 New York / New York City 同城异写）不是
      家族间分歧，不再触发 12 秒仲裁，改归抽查；?deep=1 仍放宽到原始
      disputed（v3.2 里 deep 子句被 disputed 包含、实际无作用，v3.3 起
      它才真正改变触发面）。仲裁机制本身（候选 / 赢家规则 / 预算 /

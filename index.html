@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>ondvv — IP purity check</title>
 <style>
 :root{
@@ -215,7 +216,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='190' height='190' filter='url(%23n)' opacity='0.30'/%3E%3C/svg%3E")}
 .ind-badge>*{position:relative;z-index:1}
 .ind-kicker{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;opacity:.78}
-.ind-word{font-size:clamp(28px,2.6vw,36px);font-weight:750;letter-spacing:-.01em;line-height:1.15;margin-top:2px}
+.ind-word{white-space:nowrap;font-size:clamp(28px,2.6vw,36px);font-weight:750;letter-spacing:-.01em;line-height:1.15;margin-top:2px}
 .ind-pure{background:linear-gradient(100deg,#93b07c,#5d8a5a 72%);color:#121a0e}
 .ind-pending{background:linear-gradient(100deg,#bcc184,#8a9a52 75%);color:#191d0d}
 .ind-amber{background:linear-gradient(100deg,#dda94b,#b97a26 78%);color:#211505}
@@ -239,7 +240,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .ind-pair{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;margin-top:12px}
 .ind-pair .ind-native{margin-top:0}
 .ind-pair .ind-word{font-size:clamp(22px,2vw,29px)}
-.ind-conn-word{text-transform:uppercase;letter-spacing:.02em}
+.ind-conn-word{text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
 @media(max-width:640px){.ind-pair{grid-template-columns:1.35fr 1fr;gap:9px}.ind-pair .ind-word{font-size:20px}.ind-pair .ind-badge{padding:10px 13px 11px}.ind-pair .ind-kicker{font-size:9.5px;letter-spacing:.12em;white-space:nowrap}}
 .ind-basis{margin-top:7px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--muted)}
@@ -548,7 +549,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
- youHere:"你在这里",burnedWord:"烧毁",fiveLayers:"五层对质",
+ youHere:"你在这里",burnedWord:"污染",fiveLayers:"五层对质",
  layersNote:"一致的值保持米白，只有唱反调的那个值上色。",
  riskFactors:"风险因子",platformGates:"平台门禁 · 数据库推断",
  gatesNote:"绿低风险、琥珀中、红高。数据库推断——门禁仍可能说不。",
@@ -1066,7 +1067,7 @@ function renderResult(d){
  $("#rWhere").innerHTML=where||nc();
  const score=(typeof p.score==="number")?p.score:null;
  $("#rScore").textContent=score??"—";$("#rScore").classList.remove("loading");$("#rGrade").textContent=p.grade||"—";
- const BAND={pristine:{en:"pristine",zh:"纯净"},clean:{en:"clean",zh:"干净"},fair:{en:"fair",zh:"一般"},risky:{en:"high risk",zh:"高风险"},burned:{en:"burned",zh:"烧毁"}};
+ const BAND={pristine:{en:"pristine",zh:"纯净"},clean:{en:"clean",zh:"干净"},fair:{en:"fair",zh:"一般"},risky:{en:"high risk",zh:"高风险"},burned:{en:"burned",zh:"污染"}};
  $("#rLevel").textContent=(BAND[p.band]&&BAND[p.band][LANG])||trFrag(p.level)||t("grade");
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
  window.__ringArgs=[score,p.grade,p.basis];

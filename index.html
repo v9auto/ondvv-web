@@ -190,6 +190,17 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .r-error{display:none;margin-top:14px;padding:11px 16px;border-radius:14px;font-size:14px;line-height:1.55;
  color:#ffd9c4;background:rgba(150,58,36,.28);border:1px solid rgba(228,120,80,.45)}
 .r-error.on{display:block}
+/* first-load skeleton on the result page: labels in place, values shimmer */
+.skel{display:block;height:13px;border-radius:6px;
+ background:linear-gradient(100deg,rgba(243,237,219,.10) 30%,rgba(243,237,219,.27) 50%,rgba(243,237,219,.10) 70%);
+ background-size:220% 100%;animation:skelSweep 1.6s ease-in-out infinite}
+@keyframes skelSweep{0%{background-position:110% 0}100%{background-position:-110% 0}}
+.skel.w40{width:40%}.skel.w60{width:60%}.skel.w80{width:80%}
+.facts .skel{margin-top:8px}
+.gate.skel-tile{min-height:74px}
+#result.skeleton .grid{pointer-events:none}
+#result.skeleton .r-progress{opacity:1}
+#result.skeleton .r-progress i{animation:rSweep 1.5s ease-in-out infinite}
 #rCheckBtn:disabled{opacity:.55;cursor:wait}
 .ring-center .big.loading{animation:scorePulse 1.3s ease-in-out infinite}
 @keyframes scorePulse{0%,100%{opacity:.45}50%{opacity:1}}
@@ -547,7 +558,10 @@ function applyStatic(){document.documentElement.lang=LANG==="zh"?"zh-CN":"en";do
  document.querySelectorAll(".lang-toggle button").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));}
 function setLang(l){LANG=l==="zh"?"zh":"en";try{localStorage.setItem("ondvv-lang",LANG);}catch(e){}
  applyStatic();dateline();validate();
- if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);}
+ if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);
+ else if(skeletonIP&&!lastResult){renderSkeleton(skeletonIP);
+   if(checking){drawSkeletonMap();startRingLoading();}
+   else $("#rLevel").textContent=t("checkFailed");}}
 function dateline(){const d=new Date(),el=document.getElementById("dateline");if(!el)return;
  el.textContent=LANG==="zh"?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`
    :`${d.toLocaleString("en-US",{month:"short"})} ${d.getDate()}, ${d.getFullYear()}`;}
@@ -656,59 +670,84 @@ function detectOwn(){return fetchJSON("https://ipwho.is/?fields=ip",12000).then(
  .catch(()=>fetchJSON("/api/ip",15000).then(d=>d.ip));}
 /* ---------- checking ---------- */
 const EXPECTED=["Layer3 Intel","ipregistry","Scamalytics","proxycheck.io","ip-api","ipapi.is","ipwho.is","Shodan InternetDB","RDAP 注册库","RIPEstat BGP","RIPEstat RPKI","PeeringDB","StopForumSpam","rDNS (DoH)","公开名录对质","RIPEstat 路由历史"];
-let lineEls=[];
-function addLine(text,cls){const div=document.createElement("div");div.className="line"+(cls?" "+cls:"");
- div.textContent=text;clines.appendChild(div);lineEls.push(div);
- lineEls.forEach((el,j)=>el.classList.toggle("old",j<lineEls.length-3));
- while(clines.children.length>9){clines.removeChild(clines.firstChild);lineEls.shift();}
- const r=div.getBoundingClientRect();ctx.font=`15px ${getComputedStyle(div).fontFamily}`;
- const x=r.left+Math.min(ctx.measureText(text).width,r.width);
- placeLamp(x,r.top+r.height/2);rail.style.top=(r.bottom+8)+"px";knob.style.left=x+"px";
- return div;}
+let skeletonIP=null;
+const skelRow=w=>`<div class="row"><span class="skel ${w}"></span><p><span class="skel w80"></span></p><span class="st warn">${esc(t("checkingWord"))}</span></div>`;
+/* result-page skeleton: every label in place, values are shimmer only —
+   nothing is invented while the sources are still answering */
+function renderSkeleton(ip){
+ $("#rIpInput").value=ip;rIpValidate();
+ $("#rWhere").textContent=t("checkingWord");
+ $("#rScore").textContent="—";$("#rScore").classList.add("loading");
+ $("#rGrade").textContent="—";$("#rLevel").textContent=t("checkingWord");
+ const badge=k=>`<div class="ind-badge ind-grey"><div class="ind-kicker">${esc(t(k))}</div>`+
+  `<div class="ind-word">${esc(t("checkingWord"))}</div></div>`;
+ $("#rIndicators").innerHTML=badge("indType")+
+  `<div class="spectrum"></div>`+
+  `<div class="spectrum-meta"><span>${esc(t("spectrumLeft"))}</span><span>${esc(t("spectrumRight"))}</span></div>`+
+  `<div class="ind-pair">${badge("indNative")}${badge("indConnection")}</div>`+
+  `<div class="ind-basis">${esc(t("checkingWord"))}</div>`;
+ $("#rDotCount").textContent="— / 100";
+ $("#dots").innerHTML=Array.from({length:100},()=>'<i class="dim"></i>').join("");
+ $("#srcList").innerHTML=EXPECTED.map(n=>
+   `<div><b>${esc(srcName(n))}</b><span>${esc(t("asking"))}</span></div>`).join("");
+ $("#evidenceList").innerHTML=["w40","w60","w40"].map(skelRow).join("");
+ $("#layers").innerHTML=["layerRegistry","layerRouting","layerNames","layerBehaviour","layerGeography"]
+   .map(k=>`<div class="row"><b>${esc(t(k))}</b><p><span class="skel w80"></span></p><span class="st warn">${esc(t("checkingWord"))}</span></div>`).join("");
+ const factKeys=["fLocation","fCoordinates","fAsn","fOperator","fPtr","fRegion","fIpVersion","fRegistry",
+  "fTimezone","fPrefix","fHosting","fProxy","fRpki","fHolder","fBlock","fOriginAge","fGeoAgree","fCoverage"];
+ $("#facts").innerHTML=factKeys.map((k,i)=>
+   `<div><span class="label">${esc(t(k))}</span><span class="skel ${i%3?"w60":"w80"}"></span></div>`).join("");
+ $("#gates").innerHTML=Array.from({length:15},()=>
+   `<span class="gate skel-tile"><span class="skel" style="width:26px;height:26px;border-radius:50%"></span><span class="skel w60"></span></span>`).join("");
+ $("#rBlLabel").textContent=t("blacklists")+" · "+t("checkingWord");
+ $("#blacklists").innerHTML=["w40","w60","w40","w60"].map(skelRow).join("");
+ $("#risks").innerHTML=Array.from({length:6},()=>
+   `<div class="risk-row"><span class="skel w40"></span><span class="risk-bar"><i style="width:0%"></i></span><span class="num">—</span></div>`).join("")+
+   `<p class="note">${t("riskAggNote")}</p>`;
+ $("#mapLabel").textContent=t("checkingWord");
+ $("#rFoot").textContent=t("checkingWord");
+}
+function drawSkeletonMap(){drawMap(null,"","",null,null);
+ $("#mapLabel").textContent=t("checkingWord");}
+/* home only prints the IP; the wait happens here, on the result page */
+function enterResult(){
+ $("#home").classList.add("gone");$("#result").classList.add("on");scrollTo(0,0);
+ requestAnimationFrame(()=>{drawSkeletonMap();startRingLoading();});
+ setTimeout(()=>{$("#home").style.display="none";},reduced?60:750);
+}
+function runResultCheck(ip,first){
+ if(checking)return;
+ checking=true;userTook=true;input.value=ip;
+ history.replaceState(null,"","?ip="+encodeURIComponent(ip));
+ const res=$("#result"),btn=$("#rCheckBtn"),err=$("#rError");
+ err.classList.remove("on");err.textContent="";
+ res.setAttribute("aria-busy","true");
+ btn.disabled=true;btn.textContent=t("checkingWord");
+ if(first){skeletonIP=ip;lastResult=null;renderSkeleton(ip);
+   res.classList.add("skeleton");enterResult();}
+ else{res.classList.add("rechecking");
+   $("#rScore").classList.add("loading");   /* old score pulses while ring sweeps */
+   $("#rLevel").textContent=t("checkingWord");
+   startRingLoading();}
+ const finish=()=>{checking=false;res.classList.remove("rechecking","skeleton");
+   res.removeAttribute("aria-busy");btn.disabled=false;btn.textContent=t("checkBtn");};
+ fetchJSON("/api/ip?ip="+encodeURIComponent(ip),60000)
+  .then(d=>{if(!d||d.ok===false)throw new Error(t("noAnswer"));
+    finish();skeletonIP=null;lastResult=d;renderResult(d);})
+  .catch(e=>{finish();
+    if(ringRAF)cancelAnimationFrame(ringRAF);ringRAF=null;
+    if(lastResult&&!first)renderResult(lastResult);  /* restore old score + ring */
+    else{$("#rScore").classList.remove("loading");
+      $("#rLevel").textContent=t("checkFailed");}
+    rIpInput.value=ip;rIpValidate();
+    err.textContent=t("checkFailed")+" — "+(e&&e.message?e.message:t("noAnswer"))+". "+t("retryHint")+".";
+    err.classList.add("on");rIpInput.focus();rIpInput.select();});
+}
 function startCheck(){
  if(checking)return;
  if(!validate()){input.focus();return;}
- checking=true;userTook=true;
- const ip=input.value.trim();
- history.replaceState(null,"","?ip="+encodeURIComponent(ip));
- $("#sheet").style.visibility="hidden";
- const pr=paper.getBoundingClientRect();
- clines.style.display="block";clines.innerHTML="";lineEls=[];
- clines.style.top=(pr.top+pr.height*0.24)+"px";
- const d=new Date();
- addLine(`${d.toLocaleString("en-US",{month:"short"})} ${d.getDate()}, ${d.getFullYear()} —————`,"old").style.fontSize="11px";
- const ipLine=addLine(ip);ipLine.style.fontSize="19px";ipLine.style.marginBottom="14px";
- let li=0,done=false,result=null,failed=null;
- const timer=setInterval(()=>{if(done)return;
-   if(li<EXPECTED.length){addLine(srcName(EXPECTED[li])+" — "+t("asking"));li++;}
-   else{const last=lineEls[lineEls.length-1];if(last&&!last.dataset.wait){last.dataset.wait=1;addLine(t("stillAsking"),"old");}}
- },reduced?60:850);
- fetchJSON("/api/ip?ip="+encodeURIComponent(ip),60000)
-  .then(d=>{result=d;}).catch(e=>{failed=e;})
-  .finally(()=>{done=true;clearInterval(timer);
-   if(failed||!result||result.ok===false){
-     addLine(t("checkFailed")+" — "+esc(failed?failed.message:t("noAnswer"))+". "+t("retryHint")+".","");
-     checking=false;$("#sheet").style.visibility="visible";clines.style.display="none";input.focus();syncHome();return;}
-   /* fill remaining lines with real source status */
-   const srcs=result.sources||[];
-   const finishLines=()=>{
-     srcs.forEach(s=>{if(!EXPECTED.includes(s.name))addLine(srcName(s.name)+" — "+(s.ok?t("answered"):nc()));});
-     const p=result.consensus&&result.consensus.purity;
-     addLine(p?`${t("purityLine")} ${p.score} / 100 — ${t("gradeWord")} ${p.grade}.`:t("doneWord"));
-     setTimeout(()=>showResult(result),reduced?60:950);};
-   let k=li;
-   const step=()=>{if(k<EXPECTED.length){const nm=EXPECTED[k];
-      const s=srcs.find(x=>x.name===nm);
-      addLine(srcName(nm)+" — "+(s?(s.ok?t("answered"):nc()):nc()));k++;
-      setTimeout(step,reduced?0:90);}else finishLines();};
-   step();});
+ runResultCheck(input.value.trim(),true);
 }
-function showResult(d){lastResult=d;renderResult(d);
- paper.classList.add("expand");
- setTimeout(()=>{$("#home").classList.add("gone");$("#result").classList.add("on");
-  if(window.__ringArgs)drawRing(...window.__ringArgs);
-  if(window.__mapArgs)drawMap(...window.__mapArgs);
-  scrollTo(0,0);setTimeout(()=>{$("#home").style.display="none";checking=false;},750);},reduced?60:620);}
 /* ---------- result render ---------- */
 const VERDICT={"residential":{en:"Residential line",zh:"纯正家宽"},
  "residential-proxy":{en:"Suspected residential proxy",zh:"疑似伪家宽"},
@@ -896,7 +935,8 @@ function decodeMap(){
  }
  return mapCells;
 }
-function drawMap(country,cname,city,lat,lon){
+function drawMap(country,cname,city,lat,lon,grade){
+ const gc=RING_COLORS[grade]||[242,122,52]; /* highlight follows purity grade, same colour as the ring */
  const wrap=$("#mapWrap"),cv=$("#mapCanvas"),lab=$("#mapLabel");
  if(!wrap||!cv)return;
  const W=wrap.clientWidth,H=wrap.clientHeight;
@@ -924,16 +964,16 @@ function drawMap(country,cname,city,lat,lon){
  }
  if(num)for(const d of dots){
    if(d.v!==num)continue;
-   ctx.fillStyle=`rgba(${242+d.j*13|0},${108+d.j*30|0},${42+d.j*20|0},0.98)`;
+   ctx.fillStyle=`rgba(${Math.min(255,gc[0]*(1.02+d.j*0.16))|0},${Math.min(255,gc[1]*(1.02+d.j*0.16))|0},${Math.min(255,gc[2]*(1.02+d.j*0.16))|0},0.98)`;
    ctx.beginPath();ctx.arc(d.cx,d.cy,d.r*1.32,0,6.2832);ctx.fill();
  }
- const hasLoc=lat!=null&&lon!=null&&isFinite(Number(lat))&&isFinite(Number(lon));
+ const hasLoc=lat!=null&&lon!=null&&lat!==""&&lon!==""&&isFinite(Number(lat))&&isFinite(Number(lon));
  if(hasLoc){
    const mx=Math.max(8,Math.min(W-8,(Number(lon)+180)/360*W));
    const my=Math.max(8,Math.min(H-8,(MAPGRID.lat0-Number(lat))/(MAPGRID.lat0-MAPGRID.lat1)*H));
    ctx.strokeStyle="rgba(255,240,210,.95)";ctx.lineWidth=1.6;
    ctx.beginPath();ctx.arc(mx,my,6.5,0,6.2832);ctx.stroke();
-   ctx.fillStyle="#ff7a3c";ctx.beginPath();ctx.arc(mx,my,2.4,0,6.2832);ctx.fill();
+   ctx.fillStyle=`rgb(${gc[0]},${gc[1]},${gc[2]})`;ctx.beginPath();ctx.arc(mx,my,2.4,0,6.2832);ctx.fill();
    if(city){
      ctx.font="600 11px 'Courier New',monospace";
      const tw=ctx.measureText(city).width;
@@ -948,7 +988,8 @@ function drawMap(country,cname,city,lat,lon){
 }
 let mapResizeT=null;
 addEventListener("resize",()=>{clearTimeout(mapResizeT);mapResizeT=setTimeout(()=>{
- if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);},180);});
+ if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);
+ else if(checking&&skeletonIP){drawSkeletonMap();startRingLoading();}},180);});
 
 
 function renderResult(d){
@@ -973,8 +1014,8 @@ function renderResult(d){
  document.documentElement.style.setProperty("--score-hi",mix(gc,1.45));
  document.documentElement.style.setProperty("--score-lo",mix(gc,0.82));
  if(document.getElementById("result").classList.contains("on")){drawRing(score,p.grade,p.basis);
-   drawMap(country,cname,city,g.lat,g.lon);}
- window.__mapArgs=[country,cname,city,g.lat,g.lon];
+   drawMap(country,cname,city,g.lat,g.lon,p.grade);}
+ window.__mapArgs=[country,cname,city,g.lat,g.lon,p.grade];
  renderIndicators(d,c,a,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>
@@ -1089,26 +1130,7 @@ function rIpValidate(){const ok=validIP(rIpInput.value);
  $("#rIpDot").classList.toggle("on",!ok&&rIpInput.value.length>0);return ok;}
 function recheckFromResult(){if(checking)return;
  if(!rIpValidate()){rIpInput.focus();return;}
- const ip=rIpInput.value.trim();
- checking=true;userTook=true;input.value=ip;
- history.replaceState(null,"","?ip="+encodeURIComponent(ip));
- const res=$("#result"),btn=$("#rCheckBtn"),err=$("#rError");
- err.classList.remove("on");err.textContent="";
- res.classList.add("rechecking");res.setAttribute("aria-busy","true");
- btn.disabled=true;btn.textContent=t("checkingWord");
- $("#rScore").classList.add("loading");   /* old score pulses while ring sweeps */
- $("#rLevel").textContent=t("checkingWord");
- startRingLoading();
- const finish=()=>{checking=false;res.classList.remove("rechecking");
-   res.removeAttribute("aria-busy");btn.disabled=false;btn.textContent=t("checkBtn");};
- fetchJSON("/api/ip?ip="+encodeURIComponent(ip),60000)
-  .then(d=>{if(!d||d.ok===false)throw new Error(t("noAnswer"));
-    finish();lastResult=d;renderResult(d);})
-  .catch(e=>{finish();
-    if(lastResult)renderResult(lastResult);       /* restore old score + ring */
-    rIpInput.value=ip;rIpValidate();
-    err.textContent=t("checkFailed")+" — "+(e&&e.message?e.message:t("noAnswer"))+". "+t("retryHint")+".";
-    err.classList.add("on");rIpInput.focus();rIpInput.select();});}
+ runResultCheck(rIpInput.value.trim(),false);}
 rIpInput.addEventListener("input",rIpValidate);
 rIpInput.addEventListener("keydown",e=>{if(e.key==="Enter")recheckFromResult();});
 $("#rCheckBtn").addEventListener("click",recheckFromResult);
@@ -1118,7 +1140,7 @@ applyStatic();
 /* boot: ?ip= deep link, else auto-detect own IP, type it, check it */
 (function(){syncHome();
  const q=new URLSearchParams(location.search).get("ip");
- if(q&&validIP(q)){userTook=false;typeInto(q,()=>startCheck());return;}
+ if(q&&validIP(q)){input.value=q;validate();startCheck();return;}
  detectOwn().then(ip=>{ownIP=ip;if(userTook||checking)return;
    typeInto(ip,()=>{if(!userTook||input.value===ip)startCheck();});})
  .catch(()=>{if(!userTook){input.value="";$("#hint").textContent=t("hintType");syncHome();}});

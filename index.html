@@ -152,8 +152,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 /* dotted world map filling the space right of the ring */
 .map-wrap{position:relative;flex:1;min-width:0;height:196px;margin-top:2px}
 .map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.map-label{position:absolute;left:6px;top:2px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
-  text-transform:uppercase;color:rgba(243,237,219,.78);text-shadow:0 1px 4px rgba(0,0,0,.75);pointer-events:none}
+/* no country label on the map (user: shown in plenty of places already);
+   only the city marker label is drawn, on the canvas */
 .ring-wrap .grade{position:absolute;right:-42px;bottom:-14px;z-index:3;margin:0;padding:2px 4px 0 8px;
   text-align:right;pointer-events:none}
 .ring-wrap .grade b{font-size:40px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
@@ -423,7 +423,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     <section class="card ord1">
       <div class="label" data-i18n="purityScore">Purity Score</div>
       <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div><div class="ring-tip" id="ringTip"></div></div>
-        <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas><div class="map-label" id="mapLabel"></div></div></div>
+        <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas></div></div>
       <div class="ind-band" id="rIndicators"></div>
     </section>
     <section class="card ord4">
@@ -509,7 +509,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  fGeoAgree:"Geo agreement",fCoverage:"Check coverage",daysWord:"d",recentChange:"recent change",
  stableOrigin:"stable",countryWord:"country",cityWord:"city",roasWord:"ROAs",
  yes:"Yes",noNotProven:"No / not proven",suspected:"Suspected",notFlagged:"Not flagged",nonePtr:"none · no PTR",
- checkedAt:"Checked",mapNoLoc:"location not checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
+ checkedAt:"Checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
  checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",checkingWord:"checking…",
  purityLine:"purity",gradeWord:"grade",doneWord:"done.",
  indType:"Line type",indNative:"Native",indConnection:"Connection type",connIsp:"ISP",connHosting:"Hosting",connMobile:"Mobile",connBusiness:"Business",connEducation:"Education",connGovernment:"Government",fRegion:"Region",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
@@ -548,7 +548,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  fGeoAgree:"地理投票一致度",fCoverage:"检测完整度",daysWord:"天",recentChange:"近期换手",
  stableOrigin:"稳定",countryWord:"国家",cityWord:"城市",roasWord:"条 ROA",
  yes:"是",noNotProven:"否 / 未证实",suspected:"疑似",notFlagged:"未标记",nonePtr:"无 PTR",
- checkedAt:"检测于",mapNoLoc:"位置未查",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
+ checkedAt:"检测于",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
  checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",checkingWord:"查询中…",
  purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。",
  indType:"线路类型",indNative:"是否原生",indConnection:"连接类型",connIsp:"ISP",connHosting:"机房",connMobile:"移动",connBusiness:"商宽",connEducation:"教育网",connGovernment:"政务网",fRegion:"地区",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
@@ -712,11 +712,9 @@ function renderSkeleton(ip){
  $("#risks").innerHTML=Array.from({length:6},()=>
    `<div class="risk-row"><span class="skel w40"></span><span class="risk-bar"><i style="width:0%"></i></span><span class="num">—</span></div>`).join("")+
    `<p class="note">${t("riskAggNote")}</p>`;
- $("#mapLabel").textContent=t("checkingWord");
  $("#rFoot").textContent=t("checkingWord");
 }
-function drawSkeletonMap(){drawMap(null,"","",null,null);
- $("#mapLabel").textContent=t("checkingWord");}
+function drawSkeletonMap(){drawMap(null,"","",null,null);}
 /* home only prints the IP; the wait happens here, on the result page */
 function enterResult(){
  $("#home").classList.add("gone");$("#result").classList.add("on");scrollTo(0,0);
@@ -945,9 +943,9 @@ function decodeMap(){
 }
 function drawMap(country,cname,city,lat,lon,grade){
  const gc=RING_COLORS[grade]||[242,122,52]; /* highlight follows purity grade, same colour as the ring */
- const wrap=$("#mapWrap"),cv=$("#mapCanvas"),lab=$("#mapLabel");
+ const wrap=$("#mapWrap"),cv=$("#mapCanvas");
  if(!wrap||!cv)return;
- const W=wrap.clientWidth,H=wrap.clientHeight;
+ const W=wrap.clientWidth,H=cv.clientHeight||wrap.clientHeight;
  if(!W||!H)return;
  const dpr=Math.min(window.devicePixelRatio||1,2);
  cv.width=W*dpr;cv.height=H*dpr;
@@ -983,16 +981,22 @@ function drawMap(country,cname,city,lat,lon,grade){
    ctx.beginPath();ctx.arc(mx,my,6.5,0,6.2832);ctx.stroke();
    ctx.fillStyle=`rgb(${gc[0]},${gc[1]},${gc[2]})`;ctx.beginPath();ctx.arc(mx,my,2.4,0,6.2832);ctx.fill();
    if(city){
+     /* dark backing plate so the city name never interpenetrates land dots;
+        flips to the left of the marker near the right edge, clamped inside */
      ctx.font="600 11px 'Courier New',monospace";
-     const tw=ctx.measureText(city).width;
-     let tx=mx+11;if(tx+tw>W-4)tx=mx-11-tw;
-     const ty=Math.max(12,Math.min(H-6,my+4));
-     ctx.shadowColor="rgba(0,0,0,.85)";ctx.shadowBlur=4;
-     ctx.fillStyle="rgba(255,244,220,.96)";ctx.fillText(city,tx,ty);
-     ctx.shadowBlur=0;
+     const tw=ctx.measureText(city).width,padX=5,plateH=16;
+     let tx=mx+11;if(tx+tw+padX>W-2)tx=mx-11-tw;
+     tx=Math.max(padX+1,Math.min(W-tw-padX-1,tx));
+     const ty=Math.max(plateH/2+1,Math.min(H-plateH/2-1,my));
+     ctx.beginPath();
+     if(ctx.roundRect)ctx.roundRect(tx-padX,ty-plateH/2,tw+padX*2,plateH,5);
+     else ctx.rect(tx-padX,ty-plateH/2,tw+padX*2,plateH);
+     ctx.fillStyle="rgba(22,24,27,.62)";ctx.fill();
+     ctx.strokeStyle="rgba(243,237,219,.22)";ctx.lineWidth=1;ctx.stroke();
+     ctx.fillStyle="rgba(255,244,220,.97)";ctx.textBaseline="middle";
+     ctx.fillText(city,tx,ty+0.5);ctx.textBaseline="alphabetic";
    }
  }
- lab.textContent=[cname,country].filter(Boolean).join(" · ")+(hasLoc?"":" · "+t("mapNoLoc"));
 }
 let mapResizeT=null;
 addEventListener("resize",()=>{clearTimeout(mapResizeT);mapResizeT=setTimeout(()=>{

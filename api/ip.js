@@ -1,5 +1,6 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.4
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.5
+   v3.7.5 变更（外部批评四条全修）：双标签收紧——「代理转售」只认 residential-proxy 主张（≥2 家族），单源降「疑似转售」，普通 proxy 只挂弱标签「代理信号」，且代理主张未反映进定级时纯净度固定扣分（消除 85 分+转售徽标矛盾）；多起源 RPKI 聚合四值 valid/invalid/partial（valid+invalid 并存，非法起源不再被 valid 掩盖）/unknown-partial（invalid+查询失败不冒充全 invalid）；PeeringDB 选记录严格排序 ok > status 缺失 > 非 ok。前端：L1 登记国与落点国对质相符才「一致」，L2 引入 RPKI（invalid/partial 有分歧）。
    v3.7.4 变更（分层样本测试两项）：mobile 与代理转售并存时双标签呈现（attribute.tags / secondaryAttribute，不再二选一埋掉 mobile）；Scamalytics 单源旧住宅代理记录（>14 天、无其他家族印证）纯净度扣分按年龄衰减（14–30 天半扣、31–90 天四分之一扣、>90 天近零），有印证不衰减，level 仍如实 contested。
    v3.7.3 变更（外部批评五条全修）：RDAP label 只认国家名整名映射、两字母代码过 ISO 白名单（防 CA 州代码误判加拿大）；AbuseIPDB 未来/无效举报日期不计近期、类别不入集；ASN 确定性选取（RIPEstat 优先、固定回退序，不再竞速），多起源逐个查 RPKI（任一 valid 即 valid、全部 invalid 才 invalid，origins 明细入字段）；Scamalytics 日期字段存在但无效/未来降为 info 不当当前证据；PeeringDB 按 asn 精确匹配+status=ok 选记录，ISP/cable/dsl 自报降 grade C 弱旁证且不进 registry 家族票（运营方类型不证明本 IP 住宅）。
    v3.7.2 变更（原生判定稳定性）：结果缓存键加入 apiVersion，旧版缓存
@@ -83,8 +84,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.4 (+https://ondvv.com)';
-const V = '3.7.4';
+const UA = 'ondvv-ipcheck/3.7.5 (+https://ondvv.com)';
+const V = '3.7.5';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -555,15 +556,30 @@ async function s_rpki(asn, prefix) {
     facts: { rpki: data.status || null }
   };
 }
-/* 多起源 RPKI 聚合（v3.7.3）：任一有效起源 valid 即整体 valid（ROA 授权
-   任一起源宣告即合规）；全部已知起源都 invalid 才 invalid；其余
-   （notfound/unknown 混杂、无 ROA）不冒充 invalid。纯函数供离线测试。 */
+/* 多起源 RPKI 聚合（v3.7.5 四值）：按 RFC 6811 每个起源宣告独立校验，
+   聚合不得掩盖非法起源——
+   - valid：至少一起源 valid 且无 invalid（查询失败的起源在 say 里注明，
+     不改变 valid 结论：已有合规宣告在路由）；
+   - partial：valid 与 invalid 并存（或 invalid 与 notfound 并存）——
+     存在非法起源宣告，触发 warning 旗标，不再被 valid 掩盖；
+   - invalid：全部已知起源 invalid 且无查询失败；
+   - unknown-partial：已知起源全 invalid 但另有起源查询失败——未知起源
+     可能 valid，不冒充全 invalid；
+   - notfound：无 valid/invalid，只有无 ROA（+可能的查询失败，say 注明）；
+   - 全部查询失败返回 null。纯函数供离线测试。 */
 function aggregateRpki(origins) {
-  const known = (origins || []).filter(o => o && o.status);
+  const list = (origins || []).filter(Boolean);
+  const known = list.filter(o => o.status && !/^unknown$/i.test(o.status));
+  const failed = list.length - known.length;
   if (!known.length) return null;
-  if (known.some(o => /^valid$/i.test(o.status))) return 'valid';
-  if (known.every(o => /^invalid/i.test(o.status))) return 'invalid';
-  if (known.some(o => /notfound/i.test(o.status))) return 'notfound';
+  const hasValid = known.some(o => /^valid$/i.test(o.status));
+  const hasInvalid = known.some(o => /^invalid/i.test(o.status));
+  const hasNotfound = known.some(o => /notfound/i.test(o.status));
+  if (hasValid && hasInvalid) return 'partial';
+  if (hasInvalid && hasNotfound) return 'partial';
+  if (hasValid) return 'valid';
+  if (hasInvalid) return failed ? 'unknown-partial' : 'invalid';
+  if (hasNotfound) return 'notfound';
   return known[0].status;
 }
 async function s_rpki_multi(asns, prefix) {
@@ -589,7 +605,11 @@ async function s_rpki_multi(asns, prefix) {
     id: 'rpki', name: 'RIPEstat RPKI', group: 'reg', keyless: true,
     say: 'RPKI 校验状态：' + status + '（多起源 ' +
       settled.map(o => o.asn + '=' + (o.status || '查询失败')).join('、') +
-      '；任一 valid 即 valid，全部 invalid 才 invalid）',
+      (status === 'partial' ? '；存在非法起源宣告，与合规/无 ROA 起源并存'
+          + (settled.some(o => !o.status) ? '，且另一起源查询失败未查明' : '')
+        : status === 'unknown-partial' ? '；已知起源 invalid，另一起源查询失败未查明，不冒充全 invalid'
+        : settled.some(o => !o.status) ? '；另一起源查询失败未查明'
+        : '；各起源结论一致') + '）',
     score: null,
     fields: { status, roas, origins: settled, description: null },
     ev: [],
@@ -657,15 +677,22 @@ async function s_routing_history(prefix, asn) {
   };
 }
 
-/* PeeringDB 多条记录选记录（v3.7.3）：asn 精确匹配优先、其中 status=ok
-   优先；无精确匹配回退第一条。旧版直接取 data[0]，多条时可能取到
-   已删除/待审或别的网络的记录。纯函数供离线测试。 */
+/* PeeringDB 多条记录选记录（v3.7.5 严格排序）：状态等级 ok(0) >
+   status 缺失(1) > 非 ok(2，如 deleted/pending)，同级内 asn 精确匹配
+   优先、再按原序。旧版把 status 缺失当 ok 同等优先，排前面的无状态
+   记录会胜过后面的 ok 记录；非 ok 精确记录也不再优先于 ok 记录。
+   纯函数供离线测试。 */
 function selectPdbRecord(records, asn) {
   const list = Array.isArray(records) ? records.filter(Boolean) : [];
   if (!list.length) return null;
-  const exact = list.filter(r => r.asn != null && String(r.asn) === String(asn));
-  if (!exact.length) return list[0];
-  return exact.find(r => !r.status || /^ok$/i.test(String(r.status))) || exact[0];
+  const rank = r => !r.status ? 1 : /^ok$/i.test(String(r.status)) ? 0 : 2;
+  return list
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) =>
+      rank(a.r) - rank(b.r) ||
+      ((b.r.asn != null && String(b.r.asn) === String(asn)) ? 1 : 0) -
+      ((a.r.asn != null && String(a.r.asn) === String(asn)) ? 1 : 0) ||
+      a.i - b.i)[0].r;
 }
 /* PeeringDB：运营方在库里的自报网络类型 */
 async function s_pdb(asn) {
@@ -2071,19 +2098,37 @@ function buildConsensus(input) {
     });
   }
   if (torListHit) level = 'confirmed';
-  /* 双标签（v3.7.4）：mobile 是接入属性、代理转售是行为属性，两者可同时
-     成立（移动出口被住宅代理网络征用，分层测试 172.58.123.1）。verdict
-     只剩一个时另一属性进 tags / secondaryAttribute 并列呈现，不埋进
-     claims 让用户自己挖。mobile 认定：mobile 主张有家族票，或连接类型
-     （ipregistryType）为 mobile；代理转售认定：residential-proxy / proxy
-     主张有家族票。 */
+  /* 双标签（v3.7.4，v3.7.5 收紧）：mobile 是接入属性、代理转售是行为
+     属性，两者可同时成立（移动出口被住宅代理网络征用，分层测试
+     172.58.123.1）。verdict 只剩一个时另一属性进 tags /
+     secondaryAttribute 并列呈现。文案强度必须与证据强度对齐：
+     - 「代理转售」proxy-resale 只认 residential-proxy 主张且 ≥2 家族
+       印证——普通 proxy 信号（某库一个标记）不证明住宅转售；
+     - residential-proxy 单源降「疑似转售」proxy-resale-suspected；
+     - 只有普通 proxy 主张挂弱标签「代理信号」proxy-signal。
+     mobile 认定：mobile 主张有家族票，或连接类型为 mobile。 */
   const tags = [];
-  const mobileBacked = !!(claims['mobile'] && claims['mobile'].families.size >= 1)
-    || String(input.connectionType || '').toLowerCase() === 'mobile';
-  const resaleBacked = !!((claims['residential-proxy'] && claims['residential-proxy'].families.size >= 1)
-    || (claims['proxy'] && claims['proxy'].families.size >= 1));
+  /* mobile 标签来源分开记（对抗审查 1）：家族主张印证 vs 仅连接类型
+     字段——后者只是单字段分类，note 必须注明来源，不得称「mobile
+     证据成立」。 */
+  const mobileClaimBacked = !!(claims['mobile'] && claims['mobile'].families.size >= 1);
+  const mobileConnOnly = !mobileClaimBacked
+    && String(input.connectionType || '').toLowerCase() === 'mobile';
+  const mobileBacked = mobileClaimBacked || mobileConnOnly;
+  const rpFamilies = claims['residential-proxy'] ? claims['residential-proxy'].families.size : 0;
+  const proxyFamilies = claims['proxy'] ? claims['proxy'].families.size : 0;
   if ((verdict === 'residential-proxy' || verdict === 'proxy') && mobileBacked) tags.push('mobile');
-  else if (verdict === 'mobile' && resaleBacked) tags.push('proxy-resale');
+  else if (verdict === 'mobile' || verdict === 'residential') {
+    if (rpFamilies >= 2) tags.push('proxy-resale');
+    else if (rpFamilies === 1) tags.push('proxy-resale-suspected');
+    else if (proxyFamilies >= 1) tags.push('proxy-signal');
+  }
+  /* 非互斥并列主张（对抗审查 2）：与 verdict 不互斥、故未进 opposing
+     的其他主张（如 mobile 旁的 proxy、residential 旁的 mobile）。
+     level=confirmed 时若存在 tags 或这类主张，「无家族反对」是假话
+     ——反对没计票不等于不存在，note 改并列口径。 */
+  const coexisting = Object.keys(claims).filter(c =>
+    c !== verdict && claims[c].families.size >= 1 && !incompatible(c, verdict));
   const attribute = {
     verdict, level, tags, secondaryAttribute: tags[0] || null,
     familiesSupporting: verdict === 'unknown' ? 0 : claims[verdict].families.size,
@@ -2095,7 +2140,12 @@ function buildConsensus(input) {
       : level === 'contested'
         ? '不同家族给出了互斥的属性证据，双方都已列明 —— 应展示为有争议，不得只取一侧。'
         : level === 'confirmed'
-          ? '≥2 个独立家族同向且无家族反对，属性结论成立。'
+          ? (tags.length || coexisting.length
+            ? '主属性多源确认，但另有 ' + (coexisting.length
+                ? coexisting.join(' / ') + ' 主张并列（与主属性非互斥、未计入反对）'
+                : '双标签（' + tags.join(' / ') + '）并列')
+              + '，两个属性并列呈现，不称无反对。'
+            : '≥2 个独立家族同向且无家族反对，属性结论成立。')
           : '没有任何来源给出可计票的属性证据。'
   };
   if (specialistNote && !vpnProvider && !torListHit) attribute.note += ' ' + specialistNote;
@@ -2107,8 +2157,23 @@ function buildConsensus(input) {
     attribute.note = 'Tor 官方出口名单命中：该 IP 是 Tor Project 公布的当前出口节点（名单事实），单独确认 tor，不适用单源定级规则。' +
       (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出互斥属性证据，已在 opposing 列明。' : '');
   }
-  if (tags.includes('mobile')) attribute.note += ' 双标签：该出口同时是移动网络（mobile 证据成立）且被代理转售，两个属性并列呈现。';
-  if (tags.includes('proxy-resale')) attribute.note += ' 双标签：该出口是移动网络，同时有代理转售记录，两个属性并列呈现。';
+  if (tags.includes('mobile')) {
+    /* note 按 verdict 分叉（对抗审查 1）：普通 proxy 只说代理信号，
+       residential-proxy 才说转售（单源降疑似）；mobile 来源如实标注 */
+    const mobileSrc = mobileConnOnly
+      ? '连接类型字段为 mobile（无 mobile 家族主张印证，来源是连接类型字段）'
+      : 'mobile 家族主张成立';
+    attribute.note += verdict === 'proxy'
+      ? ' 双标签：该出口同时是移动网络（' + mobileSrc + '）且有代理信号，两个属性并列呈现；普通代理信号不证明住宅转售。'
+      : rpFamilies >= 2
+        ? ' 双标签：该出口同时是移动网络（' + mobileSrc + '）且被住宅代理转售（≥2 家族印证），两个属性并列呈现。'
+        : ' 双标签：该出口同时是移动网络（' + mobileSrc + '），另有单个家族的住宅代理转售记录——只作疑似转售呈现，不得按已确认转售展示。';
+  }
+  if (tags.includes('proxy-resale')) attribute.note += ' 双标签：主属性之外，≥2 个家族印证该出口被住宅代理转售，两个属性并列呈现。';
+  if (tags.includes('proxy-resale-suspected')) attribute.note += ' 双标签：主属性之外，单个家族给出住宅代理转售记录，未获第二家族印证——只作疑似转售呈现，不得按已确认转售展示。';
+  if (tags.includes('proxy-signal')) attribute.note += proxyFamilies >= 3
+    ? ' 双标签：主属性之外，≥3 个家族给出普通代理信号（不证明住宅转售）——多家族印证不再是弱信号，按强代理信号呈现。'
+    : ' 双标签：主属性之外，有普通代理信号（不证明住宅转售），只作弱标签呈现。';
 
   /* ---------- 2) 地理共识：逐字段投票（家族加权优先，票数次之） ---------- */
   const GEO_FIELDS = ['country', 'countryName', 'region', 'city', 'timezone', 'asn', 'org'];
@@ -2270,6 +2335,16 @@ function buildConsensus(input) {
         type: 'rpki-invalid', severity: 'warning',
         txt: 'RPKI 校验为 ' + regFacts.rpkiStatus + '：该前缀的 BGP 宣告与 ROA 登记不一致（起源 AS 或前缀长度对不上），是路由层硬异常，与地址块的登记事实矛盾。'
       });
+    } else if (regFacts.rpkiStatus === 'partial') {
+      flags.push({
+        type: 'rpki-partial', severity: 'warning',
+        txt: 'RPKI 多起源校验为 partial：存在非法起源宣告（某起源的 BGP 宣告与 ROA 登记不一致），与合规/无 ROA 起源并存——非法起源不因另一起源 valid 而消失，明细见 rpki.origins。'
+      });
+    } else if (regFacts.rpkiStatus === 'unknown-partial') {
+      flags.push({
+        type: 'rpki-unknown-partial', severity: 'notice',
+        txt: 'RPKI 多起源校验为 unknown-partial：已知起源 invalid，另一起源查询失败未查明——未知起源可能 valid，不冒充全 invalid，明细见 rpki.origins。'
+      });
     } else if (regFacts.rpkiStatus && /notfound/i.test(regFacts.rpkiStatus)) {
       flags.push({
         type: 'rpki-notfound', severity: 'info',
@@ -2411,8 +2486,32 @@ function buildConsensus(input) {
       }
     }
 
+    /* (e3) 代理主张扣分（v3.7.5）：mobile 与 proxy/residential-proxy 不
+       互斥，代理主张不进 opposing、level 仍 confirmed 时，基底 85 与
+       「代理转售/代理信号」徽标自相矛盾。口径：verdict 为 mobile/
+       residential 且存在 proxy/residential-proxy 主张、但 level 不是
+       contested（contested 基底已为争议定价，不重复扣）时固定扣分——
+       residential-proxy ≥3 家族 -26、2 家族 -20、单源 -12、普通
+       proxy ≥3 家族 -18、2 家族 -12、单源 -8（对抗审查 3 阶梯：
+       家族越多证据越硬，扣分与标签强度同步加大，2 家族维持现行）；
+       Scamalytics 单源旧记录按 scamStaleFactor 同步
+       衰减扣分。level 不改，争议/疑似如实呈现，只修分数与标签对齐。 */
+    let proxyAdj = 0, proxyInfo = null;
+    if ((verdict === 'mobile' || verdict === 'residential') && level !== 'contested'
+        && (rpFamilies >= 1 || proxyFamilies >= 1)) {
+      let deduction = rpFamilies >= 3 ? 26 : rpFamilies === 2 ? 20 : rpFamilies === 1 ? 12
+        : proxyFamilies >= 3 ? 18 : proxyFamilies === 2 ? 12 : 8;
+      const scamEv2 = evidence.find(e => e.k === 'residentialProxy' && e.src === 'Scamalytics' && e.ageDays != null);
+      if (rpFamilies === 1 && claims['residential-proxy'].families.has('scamalytics') && scamEv2) {
+        deduction = Math.round(deduction * scamStaleFactor(scamEv2.ageDays));
+      }
+      proxyAdj = -deduction;
+      proxyInfo = { claim: rpFamilies >= 1 ? 'residential-proxy' : 'proxy',
+        families: rpFamilies >= 1 ? rpFamilies : proxyFamilies, adj: proxyAdj };
+    }
+
     /* (f) 不确定性 shrink：向 50 压缩 */
-    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj + staleAdj;
+    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj + staleAdj + proxyAdj;
     const raw = Math.max(0, Math.min(100, rawUnclamped));
     const rawCapped = capApplied != null ? Math.min(raw, capApplied) : raw;
     let factor;
@@ -2448,6 +2547,7 @@ function buildConsensus(input) {
     if (blAdj) drivers.push('黑名单命中 ' + (blacklist.hits || 0) + ' 调整 ' + blAdj);
     if (ptrAdj) drivers.push('PTR 调整 ' + (ptrAdj > 0 ? '+' : '') + ptrAdj);
     if (staleAdj) drivers.push('Scamalytics 单源旧记录（' + staleInfo.ageDays + ' 天前）扣分衰减 +' + staleAdj);
+    if (proxyAdj) drivers.push('代理主张（' + proxyInfo.claim + '，' + proxyInfo.families + ' 家族）未反映进定级，固定扣分 ' + proxyAdj);
     if (factor < 1) drivers.push('不确定性压缩 ×' + factor);
     const basis = drivers.join('；') + '。';
 
@@ -2460,6 +2560,7 @@ function buildConsensus(input) {
         blacklist: { hits: blacklist.hits || 0, checkedCount: blChecked.length, adj: blAdj },
         ptr: { status: ptrSection.status, classification: ptrSection.classification != null ? ptrSection.classification : null, adj: ptrAdj },
         staleRecord: staleInfo,
+        proxySignal: proxyInfo,
         shrink: { factor, preShrink: rawCapped, reason: shrinkReason }
       },
       note: 'shrink 规则：不确定性向 50 压缩 —— confirmed/high 不压缩，置信越低、定级越弱（suspected 0.85 / contested 0.75 / unknown 0.6）压缩越强，contested/unknown 因此永不产出极端分数；风险分 spread>50 时额外加强 shrink 而非加罚。已知局限：ISP 地址段上的商业代理盲区出口在数据库眼里与真住宅无异，本分仍会偏高，需 L4 探针实测才能揭穿，公式层面无法修复。'
@@ -3038,6 +3139,7 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.5 外部批评四条全修：转售标签只认 residential-proxy 多家族印证（单源疑似、普通 proxy 弱标签），代理主张未反映进定级时纯净度固定扣分；多起源 RPKI 聚合四值（partial 不掩盖非法起源、unknown-partial 不冒充全 invalid）；PeeringDB 严格排序选记录。');
   notes.push('v3.7.4 分层测试两项：mobile 与代理转售并存双标签（attribute.tags）；Scamalytics 单源旧记录（>14 天）纯净度扣分按年龄衰减，有印证不衰减。');
   notes.push('v3.7.3 外部批评五条全修：RDAP label 只认国家名（CA 州代码不误判加拿大）、两字母过 ISO 白名单；AbuseIPDB 未来/无效日期不计近期；ASN 确定性选取（RIPEstat 优先）+ 多起源 RPKI；Scamalytics 日期异常不当当前证据；PeeringDB 精确选记录、ISP 自报降弱旁证不计票。');
   notes.push('v3.7.2 原生判定稳定性：缓存键含 apiVersion（旧版缓存自然失效）；RDAP 超时/5xx 重试一次；RDAP 失败的响应不缓存，防原生待核被粘住。');

@@ -262,6 +262,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .row p{color:var(--muted);line-height:1.5;flex:1}
 .row .st{font-weight:650;white-space:nowrap}
 .st.ok{color:var(--sage)} .st.bad{color:var(--accent-text)} .st.warn{color:var(--lamp)}
+.st.nc{color:#a9b39b} .st.grey{color:rgba(243,237,219,.45)}
+.purity-heuristic{margin-top:9px;font-size:12px;letter-spacing:.03em;color:rgba(207,200,176,.78)}
 .risk-row{display:flex;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid rgba(243,237,219,.14);font-size:14px}
 .risk-row:last-child{border-bottom:none}
 .risk-row b{flex:1;color:var(--cream);font-weight:600}
@@ -452,6 +454,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
       <div class="label" data-i18n="purityScore">Purity Score</div>
       <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div><div class="ring-tip" id="ringTip"></div></div>
         <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas></div></div>
+      <p class="purity-heuristic" data-i18n="purityHeuristic">Heuristic score, not a probability</p>
       <div class="ind-band" id="rIndicators"></div>
     </section>
     <section class="card ord4">
@@ -511,7 +514,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  sourcesWord:"sources",checkBtn:"check →",checkAnother:"← check another",ownV4:"my IPv4",ownV6:"my IPv6",purityScore:"Purity Score",
  verdict:"Verdict",purityDots:"Purity, in dots",clean:"clean",
  youHere:"you are here",burnedWord:"burned",fiveLayers:"Five layers, cross-examined",
- layersNote:"Consistent values stay in cream. Only the value that argues back is coloured.",
+ layersNote:"Agree means sources corroborate each other. No conflict is weaker — a single source, or nothing arguing back.",
  riskFactors:"Risk factors",platformGates:"Platform gates · inferred",
  gatesNote:"Green low risk, amber medium, red high. Inference from databases — a gate can still say no.",
  basicFacts:"Basic facts",footNote:"Database inference — not a live probe. Not checked ≠ clean.",
@@ -522,7 +525,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  basis:"Basis: ",alsoSaid:"also said",probeArb:"probe arbitration",
  familiesSupport:"families support",familiesObject:"families object",sourcesAnswered:"sources answered",
  checkCompleteness:"check completeness",supports:"supports",disagrees:"disagrees",answered:"answered",
- consistent:"Consistent",disputed:"Disputed",notCheckedSt:"Not checked",
+ consistent:"Agree",noConflict:"No conflict",disputed:"Disagree",notCheckedSt:"Not checked",purityHeuristic:"Heuristic score, not a probability",
  layerRegistry:"L1 · Registry",layerRouting:"L2 · Routing",layerNames:"L3 · Names",
  layerBehaviour:"L4 · Behaviour",layerGeography:"L5 · Geography",
  recentOrigin:"recent origin change",noPtr:"no PTR record",ptrPrefix:"PTR ",
@@ -550,7 +553,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
  youHere:"你在这里",burnedWord:"污染",fiveLayers:"五层对质",
- layersNote:"一致的值保持米白，只有唱反调的那个值上色。",
+ layersNote:"「一致」是多源互相印证；「未见冲突」弱一档——单源，或只是没人唱反调。",
  riskFactors:"风险因子",platformGates:"平台门禁 · 数据库推断",
  gatesNote:"绿低风险、琥珀中、红高。数据库推断——门禁仍可能说不。",
  basicFacts:"基础信息",footNote:"数据库推断，非实时探针。未查 ≠ 干净。",
@@ -561,7 +564,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  basis:"依据：",alsoSaid:"另一源说",probeArb:"探针仲裁",
  familiesSupport:"个家族支持",familiesObject:"个家族反对",sourcesAnswered:"源已应答",
  checkCompleteness:"检测完整度",supports:"支持",disagrees:"唱反调",answered:"已应答",
- consistent:"一致",disputed:"有分歧",notCheckedSt:"未查",
+ consistent:"一致",noConflict:"未见冲突",disputed:"有分歧",notCheckedSt:"未查",purityHeuristic:"启发式评分，非概率",
  layerRegistry:"L1 · 登记",layerRouting:"L2 · 路由",layerNames:"L3 · 名称",
  layerBehaviour:"L4 · 行为",layerGeography:"L5 · 地理",
  recentOrigin:"近期换起源",noPtr:"无 PTR 记录",ptrPrefix:"PTR ",
@@ -1098,22 +1101,32 @@ function renderResult(d){
    conf.score!=null?Math.round(conf.score*100)+"%":"—",conf.level==="high"?"ok":"warn"]);
  $("#evidenceList").innerHTML=evRows.map(([x,y,z,cls])=>
    `<div class="row"><b>${esc(x)}</b><p>${esc(y)}</p><span class="st ${cls}">${esc(z)}</span></div>`).join("")||nc();
- /* five layers from consensus.facts / ptr / attribute / geo */
+ /* five layers, four states (v3.7.3): Agree = corroborated, No conflict =
+    single source / nothing arguing back (weaker), Disagree, Not checked.
+    Absence of conflict is not corroboration. */
  const f=c.facts||{},reg=f.registration||{},rt=f.routing||{},ptr=c.ptr||{};
+ const ST={agree:[t("consistent"),"ok"],nc:[t("noConflict"),"nc"],
+   disagree:[t("disputed"),"bad"],notChecked:[t("notCheckedSt"),"grey"]};
+ const regMismatch=(f.flags||[]).some(x=>x.type==="reg-geo-country-mismatch")||
+   (reg.country&&country&&String(reg.country).toUpperCase()!==String(country).toUpperCase());
+ const ls1=regMismatch?ST.disagree:(reg.holder&&reg.country)?ST.agree:
+   (reg.holder||reg.country||reg.blockName)?ST.nc:ST.notChecked;
+ const ls2=(rt.history&&rt.history.recentOriginChange)?ST.disagree:rt.prefix?ST.agree:ST.notChecked;
+ /* L3 is a single DoH source: present or definitively absent, it cannot
+    corroborate or conflict with itself — No conflict either way */
+ const ls3=(ptr.hostname||ptr.status==="absent")?ST.nc:ST.notChecked;
+ const ls4=a.level==="confirmed"?ST.agree:a.level==="contested"?ST.disagree:
+   a.level==="suspected"?ST.nc:ST.notChecked;
+ const cityVote=(gf.city&&gf.city.votes&&city)?gf.city.votes[city]:null;
+ const cityBackers=cityVote?Math.max(cityVote.count||0,(cityVote.families||[]).length):0;
+ const ls5=!city?ST.notChecked:cityVotes.length?ST.disagree:cityBackers>=2?ST.agree:ST.nc;
  const layers=[
-  [t("layerRegistry"),[reg.holder,reg.blockName,reg.country].filter(Boolean).join(" · ")||nc(),
-   reg.holder||reg.country?t("consistent"):t("notCheckedSt"),reg.holder||reg.country?"ok":"warn"],
+  [t("layerRegistry"),[reg.holder,reg.blockName,reg.country].filter(Boolean).join(" · ")||nc(),...ls1],
   [t("layerRouting"),[rt.prefix,rt.asHolder,f.rpki?("RPKI "+f.rpki.status):null,
-     rt.history&&rt.history.recentOriginChange?t("recentOrigin"):""].filter(Boolean).join(" · ")||nc(),
-   rt.history&&rt.history.recentOriginChange?t("disputed"):t("consistent"),
-   rt.history&&rt.history.recentOriginChange?"bad":"ok"],
-  [t("layerNames"),ptr.hostname?(t("ptrPrefix")+ptr.hostname):ptr.status==="absent"?t("noPtr"):nc(),
-   ptr.hostname?t("consistent"):ptr.status==="absent"?t("disputed"):t("notCheckedSt"),
-   ptr.hostname?"ok":ptr.status==="absent"?"bad":"warn"],
-  [t("layerBehaviour"),`${v} · ${a.familiesSupporting??"—"} ${t("supportingWord")} / ${a.familiesOpposing??"—"} ${t("opposingWord")}`,
-   a.level==="contested"?t("disputed"):t("consistent"),a.level==="contested"?"bad":"ok"],
-  [t("layerGeography"),[city,cityVotes.length?(t("alsoSaidShort")+" "+cityVotes.join(" / ")):"",arb&&arb.winner?(t("probeShort")+": "+arb.winner):""].filter(Boolean).join(" · ")||nc(),
-   cityVotes.length?t("disputed"):t("consistent"),cityVotes.length?"bad":"ok"]];
+     rt.history&&rt.history.recentOriginChange?t("recentOrigin"):""].filter(Boolean).join(" · ")||nc(),...ls2],
+  [t("layerNames"),ptr.hostname?(t("ptrPrefix")+ptr.hostname):ptr.status==="absent"?t("noPtr"):nc(),...ls3],
+  [t("layerBehaviour"),`${v} · ${a.familiesSupporting??"—"} ${t("supportingWord")} / ${a.familiesOpposing??"—"} ${t("opposingWord")}`,...ls4],
+  [t("layerGeography"),[city,cityVotes.length?(t("alsoSaidShort")+" "+cityVotes.join(" / ")):"",arb&&arb.winner?(t("probeShort")+": "+arb.winner):""].filter(Boolean).join(" · ")||nc(),...ls5]];
  $("#layers").innerHTML=layers.map(([x,y,z,cls])=>
    `<div class="row"><b>${esc(x)}</b><p>${esc(y)}</p><span class="st ${cls}">${esc(z)}</span></div>`).join("");
  const bl=c.blacklist||{};

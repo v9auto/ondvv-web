@@ -150,6 +150,37 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .bar-meta{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:var(--muted)}
 .bar-meta .here{color:var(--cream-dim)}
 .bar-meta .here::before{content:"● ";color:var(--accent);font-size:9px;vertical-align:2px}
+
+/* main indicator band: type + native, gradient, grain-frosted */
+.ind-band{margin-top:22px;padding-top:20px;border-top:1px solid rgba(243,237,219,.16)}
+.ind-badge{position:relative;overflow:hidden;border-radius:20px;padding:14px 20px 15px;
+  box-shadow:inset 0 1px 0 rgba(255,244,214,.35),inset 0 -14px 28px rgba(20,18,12,.22),0 10px 24px rgba(0,0,0,.30)}
+.ind-badge::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='190' height='190' filter='url(%23n)' opacity='0.30'/%3E%3C/svg%3E")}
+.ind-badge>*{position:relative;z-index:1}
+.ind-kicker{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;opacity:.78}
+.ind-word{font-size:clamp(28px,2.6vw,36px);font-weight:750;letter-spacing:-.01em;line-height:1.15;margin-top:2px}
+.ind-pure{background:linear-gradient(100deg,#93b07c,#5d8a5a 72%);color:#121a0e}
+.ind-pending{background:linear-gradient(100deg,#bcc184,#8a9a52 75%);color:#191d0d}
+.ind-amber{background:linear-gradient(100deg,#dda94b,#b97a26 78%);color:#211505}
+.ind-orange{background:linear-gradient(100deg,#dc8340,#b34a24 80%);color:#fff6e8}
+.ind-redorange{background:linear-gradient(100deg,#cb6036,#9e3524 82%);color:#fff6e8}
+.ind-red{background:linear-gradient(100deg,#b44534,#7e2a22 82%);color:#fff6e8}
+.ind-deepred{background:linear-gradient(100deg,#93332b,#5c1e1e 85%);color:#fff6e8}
+.ind-bluegrey{background:linear-gradient(100deg,#8498ad,#54687e 82%);color:#f4f1e6}
+.ind-teal{background:linear-gradient(100deg,#74a89e,#41776f 82%);color:#f2f6ec}
+.ind-grey{background:linear-gradient(100deg,#8f8f85,#5f5f57 82%);color:#f4f1e6}
+.spectrum{position:relative;height:10px;border-radius:99px;margin:16px 2px 0;
+  background:linear-gradient(90deg,#6f9a63,#a9b45e 30%,#d9a441 52%,#d97b36 72%,#a83a2a 100%);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,244,214,.25)}
+.spectrum::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='190' height='190' filter='url(%23n)' opacity='0.30'/%3E%3C/svg%3E")}
+.spectrum i{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 35% 30%,#fff8e6,#e8dcc0 55%,#b3a37e);
+  border:2px solid rgba(24,22,16,.85);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.spectrum-meta{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--muted)}
+.ind-native{margin-top:16px}
+.ind-basis{margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:16px;font-size:13.5px;line-height:1.55;color:var(--muted)}
 .verdict-big{font-size:clamp(30px,3.2vw,44px);font-weight:650;letter-spacing:-.02em;line-height:1.12;margin-top:14px;color:var(--cream)}
 .verdict-big .zh{color:var(--cream-dim);font-size:.72em;font-weight:600}
@@ -316,6 +347,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
         <div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div>
       <div class="bar"><i id="rBar" style="width:0%"></i></div>
       <div class="bar-meta"><span data-i18n="burned">0 · burned</span><span class="here" id="rHere">—</span><span data-i18n="pristine">100 · pristine</span></div>
+      <div class="ind-band" id="rIndicators"></div>
       <p class="note" id="rPurityNote">Database records only — risk scores and blacklist presence. Latency and packet loss are not measured here.</p>
     </section>
 
@@ -325,6 +357,11 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="pills" id="rPills"></div>
       <p class="evidence" id="rEvidence"></p>
       <div class="stats" id="rStats"></div>
+    </section>
+
+    <section class="card w12">
+      <div class="label" data-i18n="basicFacts">Basic facts</div>
+      <div class="facts" id="facts"></div>
     </section>
 
     <section class="card w5">
@@ -339,31 +376,27 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
     </section>
 
     <section class="card w7">
-      <div class="label" data-i18n="fiveLayers">Five layers, cross-examined</div>
-      <div class="rows" id="layers"></div>
-      <p class="note" data-i18n="layersNote">Consistent values stay in cream. Only the value that argues back is coloured.</p>
-    </section>
-
-    <section class="card w4">
-      <div class="label" id="rBlLabel">Blacklists</div>
-      <div class="rows" id="blacklists"></div>
-    </section>
-
-    <section class="card w4">
-      <div class="label" data-i18n="riskFactors">Risk factors</div>
-      <div class="rows" id="risks"></div>
-    </section>
-
-    <section class="card w4">
       <div class="label" data-i18n="platformGates">Platform gates · inferred</div>
       <div class="gates" id="gates"></div>
       <p class="note" data-i18n="gatesNote">Green low risk, amber medium, red high. Inference from databases — a gate can still say no.</p>
     </section>
 
-    <section class="card w12">
-      <div class="label" data-i18n="basicFacts">Basic facts</div>
-      <div class="facts" id="facts"></div>
+    <section class="card w6">
+      <div class="label" id="rBlLabel">Blacklists</div>
+      <div class="rows" id="blacklists"></div>
     </section>
+
+    <section class="card w6">
+      <div class="label" data-i18n="riskFactors">Risk factors</div>
+      <div class="rows" id="risks"></div>
+    </section>
+
+    <section class="card w12">
+      <div class="label" data-i18n="fiveLayers">Five layers, cross-examined</div>
+      <div class="rows" id="layers"></div>
+      <p class="note" data-i18n="layersNote">Consistent values stay in cream. Only the value that argues back is coloured.</p>
+    </section>
+
   </div>
 
   <div class="r-rail"></div>
@@ -409,7 +442,13 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  yes:"Yes",noNotProven:"No / not proven",suspected:"Suspected",notFlagged:"Not flagged",nonePtr:"none · no PTR",
  checkedAt:"Checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
  checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",
- purityLine:"purity",gradeWord:"grade",doneWord:"done."},
+ purityLine:"purity",gradeWord:"grade",doneWord:"done.",
+ indType:"Line type",indNative:"Native",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
+ typePure:"Pure residential",typePending:"Residential — unconfirmed",typeSuspectedFake:"Suspected fake residential",
+ typeResDisputed:"Residential — disputed",typeFake:"Residential proxy",typeProxy:"Proxy",typeHosting:"Hosting / datacenter",
+ typeBusiness:"Business line",typeMobile:"Mobile network",typeVpn:"VPN",typeTor:"Tor exit",typeUnknown:"Unknown type",
+ nativeYes:"Native IP",nativeNo:"Non-native IP",nativeUnverified:"Native unverified",
+ nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located"},
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",purityScore:"纯净度",
  burned:"0 · 烧毁",pristine:"100 · 纯净",verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
@@ -439,7 +478,13 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  yes:"是",noNotProven:"否 / 未证实",suspected:"疑似",notFlagged:"未标记",nonePtr:"无 PTR",
  checkedAt:"检测于",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
  checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",
- purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。"}};
+ purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。",
+ indType:"线路类型",indNative:"是否原生",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
+ typePure:"纯正家宽",typePending:"家宽待核",typeSuspectedFake:"疑似伪家宽",
+ typeResDisputed:"家宽 · 有分歧",typeFake:"伪家宽",typeProxy:"代理",typeHosting:"机房托管",
+ typeBusiness:"商宽",typeMobile:"移动网络",typeVpn:"VPN",typeTor:"Tor 出口",typeUnknown:"类型未知",
+ nativeYes:"原生 IP",nativeNo:"非原生 IP",nativeUnverified:"原生待核",
+ nativeNoReg:"登记库未登记注册国",regCountry:"登记国",geoCountry:"落点国"}};
 let LANG="en";try{LANG=localStorage.getItem("ondvv-lang")==="zh"?"zh":"en";}catch(e){}
 const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
 const nc=()=>t("notChecked");
@@ -622,6 +667,52 @@ const LEVEL={"confirmed":{en:"Confirmed by multiple sources",zh:"多源确认"},
  "unknown":{en:"Insufficient evidence",zh:"证据不足"}};
 const verdictWord=v=>(VERDICT[v]||VERDICT.unknown)[LANG];
 const levelWord=l=>(LEVEL[l]||{en:l||"—",zh:l||"—"})[LANG];
+
+/* main indicators: line type + native, one-glance gradient badges */
+function typeIndicator(a){
+ const v=a.verdict||"unknown",lv=a.level||"unknown";
+ const oppClaims=new Set((a.opposing||[]).map(x=>x.claim));
+ const claimKeys=new Set(Object.keys(a.claims||{}));
+ const proxyOpposed=oppClaims.has("proxy")||oppClaims.has("residential-proxy")
+   ||claimKeys.has("proxy")||claimKeys.has("residential-proxy");
+ if(v==="residential"){
+   if(lv==="confirmed")return{key:"typePure",cls:"ind-pure",pos:6};
+   if(lv==="contested"&&proxyOpposed)return{key:"typeSuspectedFake",cls:"ind-amber",pos:48};
+   if(lv==="contested")return{key:"typeResDisputed",cls:"ind-amber",pos:38};
+   return{key:"typePending",cls:"ind-pending",pos:22};}
+ if(v==="residential-proxy")return{key:"typeFake",cls:"ind-orange",pos:62};
+ if(v==="proxy")return{key:"typeProxy",cls:"ind-redorange",pos:78};
+ if(v==="hosting")return{key:"typeHosting",cls:"ind-red",pos:92};
+ if(v==="business")return{key:"typeBusiness",cls:"ind-bluegrey",pos:56};
+ if(v==="mobile")return{key:"typeMobile",cls:"ind-teal",pos:30};
+ if(v==="vpn")return{key:"typeVpn",cls:"ind-deepred",pos:84};
+ if(v==="tor")return{key:"typeTor",cls:"ind-deepred",pos:97};
+ return{key:"typeUnknown",cls:"ind-grey",pos:50};}
+function nativeIndicator(c,geoCountry){
+ const f=c.facts||{},reg=f.registration||{};
+ let regCountry=reg.country||null;
+ const mismatch=(f.flags||[]).find(x=>x.type==="reg-geo-country-mismatch");
+ if(mismatch&&!regCountry){const m=/登记国\s*(\S+)\s*与地理投票国\s*(\S+)/.exec(mismatch.txt||"");
+   if(m)regCountry=m[1];}
+ const basisParts=[];
+ if(regCountry)basisParts.push(t("regCountry")+" "+regCountry);
+ if(geoCountry)basisParts.push(t("geoCountry")+" "+geoCountry);
+ if(mismatch||(regCountry&&geoCountry&&String(regCountry).toUpperCase()!==String(geoCountry).toUpperCase()))
+   return{key:"nativeNo",cls:"ind-orange",basis:basisParts.join(" · ")};
+ if(regCountry&&geoCountry)
+   return{key:"nativeYes",cls:"ind-pure",basis:basisParts.join(" · ")};
+ return{key:"nativeUnverified",cls:"ind-grey",
+   basis:(basisParts.length?basisParts.join(" · ")+" · ":"")+t("nativeNoReg")};}
+function renderIndicators(d,c,a,geoCountry){
+ const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry);
+ $("#rIndicators").innerHTML=
+  `<div class="ind-badge ${ti.cls}"><div class="ind-kicker">${esc(t("indType"))}</div>`+
+  `<div class="ind-word">${esc(t(ti.key))}</div></div>`+
+  `<div class="spectrum"><i style="left:${ti.pos}%"></i></div>`+
+  `<div class="spectrum-meta"><span>${esc(t("spectrumLeft"))}</span><span>${esc(t("spectrumRight"))}</span></div>`+
+  `<div class="ind-badge ind-native ${ni.cls}"><div class="ind-kicker">${esc(t("indNative"))}</div>`+
+  `<div class="ind-word">${esc(t(ni.key))}</div></div>`+
+  (ni.basis?`<div class="ind-basis">${esc(ni.basis)}</div>`:"");}
 function flagImg(code){const s=String(code||"").trim().toLowerCase();
  if(!/^[a-z]{2}$/.test(s))return "";
  return `<img src="https://flagcdn.com/w40/${s}.png" alt="${esc(s.toUpperCase())}" style="height:.95em;vertical-align:-.12em;border:1px solid rgba(243,237,219,.35);border-radius:2px" onerror="this.remove()"> `;}
@@ -643,6 +734,7 @@ function renderResult(d){
  $("#rBar").style.width=(score??0)+"%";$("#rHere").textContent=score??"—";
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
  $("#rPurityNote").textContent=(p.basis?(t("basis")+trFrag(p.basis)+" "):"")+t("purityNote");
+ renderIndicators(d,c,a,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>
    `<i class="${score!=null&&i===score-1?'hot':score!=null&&i<score-1?'':'dim'}"></i>`).join("");

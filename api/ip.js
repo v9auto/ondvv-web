@@ -1,5 +1,6 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.3
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.4
+   v3.7.4 变更（分层样本测试两项）：mobile 与代理转售并存时双标签呈现（attribute.tags / secondaryAttribute，不再二选一埋掉 mobile）；Scamalytics 单源旧住宅代理记录（>14 天、无其他家族印证）纯净度扣分按年龄衰减（14–30 天半扣、31–90 天四分之一扣、>90 天近零），有印证不衰减，level 仍如实 contested。
    v3.7.3 变更（外部批评五条全修）：RDAP label 只认国家名整名映射、两字母代码过 ISO 白名单（防 CA 州代码误判加拿大）；AbuseIPDB 未来/无效举报日期不计近期、类别不入集；ASN 确定性选取（RIPEstat 优先、固定回退序，不再竞速），多起源逐个查 RPKI（任一 valid 即 valid、全部 invalid 才 invalid，origins 明细入字段）；Scamalytics 日期字段存在但无效/未来降为 info 不当当前证据；PeeringDB 按 asn 精确匹配+status=ok 选记录，ISP/cable/dsl 自报降 grade C 弱旁证且不进 registry 家族票（运营方类型不证明本 IP 住宅）。
    v3.7.2 变更（原生判定稳定性）：结果缓存键加入 apiVersion，旧版缓存
    （含修复前 registration.country=null 的响应）自然失效，版本升级自动换键；
@@ -82,8 +83,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.3 (+https://ondvv.com)';
-const V = '3.7.3';
+const UA = 'ondvv-ipcheck/3.7.4 (+https://ondvv.com)';
+const V = '3.7.4';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -1525,7 +1526,7 @@ async function s_scamalytics(ip, key, user) {
     } else if (rpAgeDays != null && rpAgeDays > 180) {
       ev.push({ k: 'info', grade: 'C', txt: 'Scamalytics ' + rpDesc + '：最后活跃已超 180 天，只作历史说明，不证明当前仍在共享' });
     } else {
-      ev.push({ k: 'residentialProxy', grade: rpAgeDays != null && rpAgeDays > 30 ? 'C' : 'B',
+      ev.push({ k: 'residentialProxy', grade: rpAgeDays != null && rpAgeDays > 30 ? 'C' : 'B', ageDays: rpAgeDays,
         txt: 'Scamalytics ' + rpDesc + (rpAgeDays != null ? '（' + rpAgeDays + ' 天前活跃）' : '') });
     }
   } else if (p.boolResproxy === true) {
@@ -1874,6 +1875,19 @@ function normGeoVal(field, v) {
      okSourceIds,              // 本次成功的 source id 列表
      keyedExpected, keyedOk    // 密钥源应查 / 实查数（未配置时 keyedExpected=0）
    } */
+/* Scamalytics 单源旧记录扣分衰减因子（v3.7.4）：记录年龄 -> 扣分保留比例。
+   住宅代理征用是时变事实：动态地址几周后可能已易主/停止转售，单源旧
+   记录仍全额压分会把已恢复干净的住宅长期钉在 contested 低分区（分层
+   测试 45.30.66.96：28 天前单源记录压 ~20 分）。曲线：<=14 天全扣
+   （近期活跃就是当前证据）；15–30 天半扣；31–90 天四分之一扣；
+   >90 天保留 5%（近零，只留痕迹；>180 天本就降 info 不进计票）。
+   无年龄（纯布尔标记）不衰减——没日期不等于旧。 */
+function scamStaleFactor(ageDays) {
+  if (ageDays == null || !isFinite(ageDays) || ageDays <= 14) return 1;
+  if (ageDays <= 30) return 0.5;
+  if (ageDays <= 90) return 0.25;
+  return 0.05;
+}
 function buildConsensus(input) {
   const evidence = input.evidence || [];
   const geoBySource = input.geoBySource || [];
@@ -2057,8 +2071,21 @@ function buildConsensus(input) {
     });
   }
   if (torListHit) level = 'confirmed';
+  /* 双标签（v3.7.4）：mobile 是接入属性、代理转售是行为属性，两者可同时
+     成立（移动出口被住宅代理网络征用，分层测试 172.58.123.1）。verdict
+     只剩一个时另一属性进 tags / secondaryAttribute 并列呈现，不埋进
+     claims 让用户自己挖。mobile 认定：mobile 主张有家族票，或连接类型
+     （ipregistryType）为 mobile；代理转售认定：residential-proxy / proxy
+     主张有家族票。 */
+  const tags = [];
+  const mobileBacked = !!(claims['mobile'] && claims['mobile'].families.size >= 1)
+    || String(input.connectionType || '').toLowerCase() === 'mobile';
+  const resaleBacked = !!((claims['residential-proxy'] && claims['residential-proxy'].families.size >= 1)
+    || (claims['proxy'] && claims['proxy'].families.size >= 1));
+  if ((verdict === 'residential-proxy' || verdict === 'proxy') && mobileBacked) tags.push('mobile');
+  else if (verdict === 'mobile' && resaleBacked) tags.push('proxy-resale');
   const attribute = {
-    verdict, level,
+    verdict, level, tags, secondaryAttribute: tags[0] || null,
     familiesSupporting: verdict === 'unknown' ? 0 : claims[verdict].families.size,
     familiesOpposing: new Set(opposing.map(s => s.family)).size,
     supporting, opposing,
@@ -2080,6 +2107,8 @@ function buildConsensus(input) {
     attribute.note = 'Tor 官方出口名单命中：该 IP 是 Tor Project 公布的当前出口节点（名单事实），单独确认 tor，不适用单源定级规则。' +
       (attribute.familiesOpposing ? '另有 ' + attribute.familiesOpposing + ' 个家族给出互斥属性证据，已在 opposing 列明。' : '');
   }
+  if (tags.includes('mobile')) attribute.note += ' 双标签：该出口同时是移动网络（mobile 证据成立）且被代理转售，两个属性并列呈现。';
+  if (tags.includes('proxy-resale')) attribute.note += ' 双标签：该出口是移动网络，同时有代理转售记录，两个属性并列呈现。';
 
   /* ---------- 2) 地理共识：逐字段投票（家族加权优先，票数次之） ---------- */
   const GEO_FIELDS = ['country', 'countryName', 'region', 'city', 'timezone', 'asn', 'org'];
@@ -2350,8 +2379,40 @@ function buildConsensus(input) {
     else if (ptrSection.status === 'present' && ptrSection.classification === 'hosting-like') ptrAdj = -2;
     else if (ptrSection.status === 'present' && ptrSection.classification === 'residential-like') ptrAdj = 2;
 
+    /* (e2) Scamalytics 单源旧记录扣分衰减（v3.7.4）：residential-proxy
+       主张只有 scamalytics 一个家族（无印证）、且记录年龄 >14 天时，
+       把这条记录造成的基底扣分按 scamStaleFactor 衰减——以加回
+       (1-factor)*penalty 实现。penalty 口径：
+       - verdict 在基底表且 contested、且唯一反方家族就是 scamalytics：
+         penalty = confirmed 基底 - contested 基底（旧记录把定级拉成
+         contested 的那部分）；还有其他反方时 contested 不全怪它，不加回。
+       - verdict=residential-proxy 且仅 scamalytics 单源：penalty =
+         unknown 基底 50 - 18（单源旧记录单独定性的那部分）。
+       有其他家族印证（residential-proxy 家族数 >=2）不衰减；近期记录
+       factor=1 不衰减；level 不改——争议如实呈现，只修压分幅度。
+       Scamalytics 风险分本身是当前分，riskAdj 不衰减。 */
+    let staleAdj = 0, staleInfo = null;
+    {
+      const scamEv = evidence.find(e => e.k === 'residentialProxy' && e.src === 'Scamalytics' && e.ageDays != null);
+      const rpClaim = claims['residential-proxy'];
+      const singleSource = !!(rpClaim && rpClaim.families.size === 1 && rpClaim.families.has('scamalytics'));
+      if (scamEv && singleSource) {
+        const factor = scamStaleFactor(scamEv.ageDays);
+        let penalty = 0;
+        if (BASE_TABLE[verdict] && level === 'contested'
+            && attribute.familiesOpposing === 1
+            && opposing.every(x => x.family === 'scamalytics')) {
+          penalty = BASE_TABLE[verdict].confirmed - BASE_TABLE[verdict].contested;
+        } else if (verdict === 'residential-proxy') {
+          penalty = 50 - 18;
+        }
+        if (factor < 1 && penalty > 0) staleAdj = Math.round((1 - factor) * penalty);
+        staleInfo = { ageDays: scamEv.ageDays, factor, penalty, adj: staleAdj, singleSource: true };
+      }
+    }
+
     /* (f) 不确定性 shrink：向 50 压缩 */
-    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj;
+    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj + staleAdj;
     const raw = Math.max(0, Math.min(100, rawUnclamped));
     const rawCapped = capApplied != null ? Math.min(raw, capApplied) : raw;
     let factor;
@@ -2386,6 +2447,7 @@ function buildConsensus(input) {
     if (capApplied != null) drivers.push('名录命中上限 ' + capApplied);
     if (blAdj) drivers.push('黑名单命中 ' + (blacklist.hits || 0) + ' 调整 ' + blAdj);
     if (ptrAdj) drivers.push('PTR 调整 ' + (ptrAdj > 0 ? '+' : '') + ptrAdj);
+    if (staleAdj) drivers.push('Scamalytics 单源旧记录（' + staleInfo.ageDays + ' 天前）扣分衰减 +' + staleAdj);
     if (factor < 1) drivers.push('不确定性压缩 ×' + factor);
     const basis = drivers.join('；') + '。';
 
@@ -2397,6 +2459,7 @@ function buildConsensus(input) {
         lists: { tor: !!lh.tor, vpnProvider: lh.vpnProvider || null, vpnRange: !!lh.vpnRange, datacenterRange: !!lh.datacenterRange, capApplied, adj: 0 },
         blacklist: { hits: blacklist.hits || 0, checkedCount: blChecked.length, adj: blAdj },
         ptr: { status: ptrSection.status, classification: ptrSection.classification != null ? ptrSection.classification : null, adj: ptrAdj },
+        staleRecord: staleInfo,
         shrink: { factor, preShrink: rawCapped, reason: shrinkReason }
       },
       note: 'shrink 规则：不确定性向 50 压缩 —— confirmed/high 不压缩，置信越低、定级越弱（suspected 0.85 / contested 0.75 / unknown 0.6）压缩越强，contested/unknown 因此永不产出极端分数；风险分 spread>50 时额外加强 shrink 而非加罚。已知局限：ISP 地址段上的商业代理盲区出口在数据库眼里与真住宅无异，本分仍会偏高，需 L4 探针实测才能揭穿，公式层面无法修复。'
@@ -2739,7 +2802,9 @@ module.exports = async function (req, res) {
       });
     }
     (r.ev || []).forEach(e => {
-      out.evidence.push({ k: e.k, src: r.name, txt: e.txt, grade: e.grade || 'C' });
+      const evItem = { k: e.k, src: r.name, txt: e.txt, grade: e.grade || 'C' };
+      if (e.ageDays != null) evItem.ageDays = e.ageDays; /* 结构化年龄供共识层衰减（v3.7.4） */
+      out.evidence.push(evItem);
     });
     if (r.risk && r.risk.score != null) out.riskScores.push(r.risk);
     else if (r.risk) out.riskScores.push(r.risk);
@@ -2943,6 +3008,7 @@ module.exports = async function (req, res) {
     keyedOk: opt.filter(o => o && !o.__err).length,
     keyedSourceIds: opt.filter(o => o && !o.__err).map(o => o.id),
     ptr: ptrInfo,
+    connectionType: out.facts.ipregistryType || null,
     listHits: membership,
     regFacts
   };
@@ -2972,6 +3038,7 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.4 分层测试两项：mobile 与代理转售并存双标签（attribute.tags）；Scamalytics 单源旧记录（>14 天）纯净度扣分按年龄衰减，有印证不衰减。');
   notes.push('v3.7.3 外部批评五条全修：RDAP label 只认国家名（CA 州代码不误判加拿大）、两字母过 ISO 白名单；AbuseIPDB 未来/无效日期不计近期；ASN 确定性选取（RIPEstat 优先）+ 多起源 RPKI；Scamalytics 日期异常不当当前证据；PeeringDB 精确选记录、ISP 自报降弱旁证不计票。');
   notes.push('v3.7.2 原生判定稳定性：缓存键含 apiVersion（旧版缓存自然失效）；RDAP 超时/5xx 重试一次；RDAP 失败的响应不缓存，防原生待核被粘住。');
   notes.push('v3.7.1 源精简：删除 IPinfo / ip.sb / RIPEstat AS 概览 / AlienVault OTX（重复或不参与判定），sources 失败重复登记已清，coverage 为真实源数；地理家族改 ipwho 单源。');
@@ -3051,6 +3118,7 @@ module.exports = async function (req, res) {
 module.exports.ptrName = ptrName;
 module.exports.classifyPtr = classifyPtr;
 module.exports.buildConsensus = buildConsensus;
+module.exports.scamStaleFactor = scamStaleFactor;
 module.exports.s_layer3 = s_layer3;
 module.exports.s_shodan = s_shodan;
 module.exports.s_scamalytics = s_scamalytics;

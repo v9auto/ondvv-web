@@ -145,6 +145,20 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .grade{margin-left:auto;text-align:right;padding-bottom:6px}
 .grade b{display:block;font-size:52px;font-weight:650;line-height:1;color:var(--cream)}
 .grade span{font-size:13px;color:var(--muted)}
+
+/* sand-particle purity ring */
+.ring-wrap{position:relative;width:196px;height:196px;flex:none;margin-top:2px}
+.ring-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.ring-center .big{font-size:76px}
+.ring-center .big-sub{padding:0;margin-top:2px;font-size:15px}
+.ring-tip{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translate(-50%,4px);width:230px;z-index:5;
+  background:rgba(28,30,34,.94);border:1px solid rgba(243,237,219,.18);border-radius:12px;padding:10px 12px;
+  color:var(--cream);font-size:12.5px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.ring-tip b{display:block;font-size:14px;margin-bottom:2px}
+.ring-wrap:hover .ring-tip,.ring-wrap:focus-within .ring-tip,.ring-wrap.tip-on .ring-tip{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}}
 .bar{height:9px;border-radius:99px;background:rgba(0,0,0,.38);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);margin-top:26px;overflow:hidden}
 .bar i{display:block;height:100%;width:63%;border-radius:99px;background:linear-gradient(90deg,#e8dcc0,var(--lamp))}
 .bar-meta{display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:var(--muted)}
@@ -332,7 +346,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   <div class="grid">
     <section class="card w5">
       <div class="label" data-i18n="purityScore">Purity Score</div>
-      <div class="big-row"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div>
+      <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="ring-tip" id="ringTip"></div></div>
         <div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div>
       <div class="bar"><i id="rBar" style="width:0%"></i></div>
       <div class="bar-meta"><span data-i18n="burned">0 · burned</span><span class="here" id="rHere">—</span><span data-i18n="pristine">100 · pristine</span></div>
@@ -635,6 +649,7 @@ function startCheck(){
 function showResult(d){lastResult=d;renderResult(d);
  paper.classList.add("expand");
  setTimeout(()=>{$("#home").classList.add("gone");$("#result").classList.add("on");
+  if(window.__ringArgs)drawRing(...window.__ringArgs);
   scrollTo(0,0);setTimeout(()=>{$("#home").style.display="none";checking=false;},750);},reduced?60:620);}
 /* ---------- result render ---------- */
 const VERDICT={"residential":{en:"Residential line",zh:"纯正家宽"},
@@ -698,6 +713,65 @@ function renderIndicators(d,c,a,geoCountry){
 function flagImg(code){const s=String(code||"").trim().toLowerCase();
  if(!/^[a-z]{2}$/.test(s))return "";
  return `<img src="https://flagcdn.com/w40/${s}.png" alt="${esc(s.toUpperCase())}" style="height:.95em;vertical-align:-.12em;border:1px solid rgba(243,237,219,.35);border-radius:2px" onerror="this.remove()"> `;}
+
+/* ---- sand-particle purity ring ---- */
+const RING_COLORS={A:[126,178,110],B:[168,180,94],C:[217,164,65],D:[217,110,52],F:[196,62,44]};
+let ringRAF=null;
+function drawRing(score,grade,basis){
+ const wrap=$("#ringWrap"),cv=$("#ringCanvas"),tip=$("#ringTip");
+ if(!wrap||!cv)return;
+ const lvl=(BAND_LVL[grade]||"");
+ tip.innerHTML=score==null?"":`<b>${esc(t("purityScore"))} ${score} / 100 · ${esc(grade||"—")}</b>${esc(basis?trFrag(basis):t("purityNote"))}`;
+ wrap.setAttribute("aria-label",score==null?"purity ring":`${t("purityScore")} ${score}/100 ${grade||""}`);
+ if(ringRAF)cancelAnimationFrame(ringRAF);
+ const size=wrap.clientWidth||196,dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=size*dpr;cv.height=size*dpr;
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(score==null){ctx.clearRect(0,0,size,size);return;}
+ const mobile=window.innerWidth<=640,N=mobile?2800:5600;
+ const cx=size/2,cy=size/2,R=size*0.425,band=size*0.13;
+ const base=RING_COLORS[grade]||RING_COLORS.C;
+ let seed=1234567;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+ const parts=[];
+ for(let i=0;i<N;i++){
+   const frac=i/N,ang=-Math.PI/2+frac*Math.PI*2+(rnd()-.5)*0.012;
+   const rr=R+(rnd()+rnd()-1)*band*0.55;
+   const filled=frac<score/100;
+   const spark=rnd()<0.06;
+   const v=0.72+rnd()*0.55;
+   const col=filled?(spark?[245,240,220]:[Math.min(255,base[0]*v),Math.min(255,base[1]*v),Math.min(255,base[2]*v)])
+                   :[196*v,192*v,168*v];
+   const a=filled?0.55+rnd()*0.45:0.20+rnd()*0.26;
+   /* scattered start: random disc, biased outward */
+   const sa=rnd()*Math.PI*2,sr=Math.sqrt(rnd())*size*0.52;
+   parts.push({tx:cx+Math.cos(ang)*rr,ty:cy+Math.sin(ang)*rr,
+     sx:cx+Math.cos(sa)*sr,sy:cy+Math.sin(sa)*sr,
+     r:0.8+rnd()*1.25,col,a,delay:frac*0.45});
+ }
+ const paint=k=>{
+   ctx.clearRect(0,0,size,size);
+   ctx.strokeStyle="rgba(243,237,219,0.10)";ctx.lineWidth=band*0.92;
+   ctx.beginPath();ctx.arc(cx,cy,R,0,6.2832);ctx.stroke();
+   for(const q of parts){
+     let t=(k-q.delay)/(1-0.45);t=t<0?0:t>1?1:t;
+     const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+     const x=q.sx+(q.tx-q.sx)*e,y=q.sy+(q.ty-q.sy)*e;
+     ctx.fillStyle=`rgba(${q.col[0]|0},${q.col[1]|0},${q.col[2]|0},${q.a*(0.25+0.75*e)})`;
+     ctx.beginPath();ctx.arc(x,y,q.r,0,6.2832);ctx.fill();
+   }
+ };
+ if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){paint(1);return;}
+ const t0=performance.now(),DUR=1250;
+ const step=now=>{const k=Math.min(1,(now-t0)/DUR);paint(k);
+   if(k<1)ringRAF=requestAnimationFrame(step);else ringRAF=null;};
+ ringRAF=requestAnimationFrame(step);
+}
+const BAND_LVL={A:"pristine",B:"clean",C:"fair",D:"risky",F:"burned"};
+(function(){const w=document.getElementById("ringWrap");if(!w)return;
+ w.addEventListener("touchstart",()=>w.classList.toggle("tip-on"),{passive:true});
+ document.addEventListener("touchstart",e=>{if(!w.contains(e.target))w.classList.remove("tip-on");},{passive:true});
+})();
+
 function renderResult(d){
  const c=d.consensus||{},a=c.attribute||{},p=c.purity||{},g=d.geo||{},gf=(c.geo&&c.geo.fields)||{};
  $("#rIpInput").value=d.ip||"";rIpValidate();
@@ -716,6 +790,8 @@ function renderResult(d){
  $("#rBar").style.width=(score??0)+"%";$("#rHere").textContent=score??"—";
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
  $("#rPurityNote").textContent=(p.basis?(t("basis")+trFrag(p.basis)+" "):"")+t("purityNote");
+ window.__ringArgs=[score,p.grade,p.basis];
+ if(document.getElementById("result").classList.contains("on"))drawRing(score,p.grade,p.basis);
  renderIndicators(d,c,a,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>

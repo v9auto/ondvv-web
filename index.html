@@ -221,6 +221,11 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   border:2px solid rgba(24,22,16,.85);box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .spectrum-meta{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--muted)}
 .ind-native{margin-top:12px}
+.ind-pair{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;margin-top:12px}
+.ind-pair .ind-native{margin-top:0}
+.ind-pair .ind-word{font-size:clamp(22px,2vw,29px)}
+.ind-conn-word{text-transform:uppercase;letter-spacing:.02em}
+@media(max-width:640px){.ind-pair{grid-template-columns:1.35fr 1fr;gap:9px}.ind-pair .ind-word{font-size:20px}.ind-pair .ind-badge{padding:10px 13px 11px}.ind-pair .ind-kicker{font-size:9.5px;letter-spacing:.12em;white-space:nowrap}}
 .ind-basis{margin-top:7px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--muted)}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:10px 9px;margin-top:15px;justify-items:center}
@@ -484,7 +489,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  checkedAt:"Checked",mapNoLoc:"location not checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
  checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",checkingWord:"checking…",
  purityLine:"purity",gradeWord:"grade",doneWord:"done.",
- indType:"Line type",indNative:"Native",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
+ indType:"Line type",indNative:"Native",indConnection:"Connection type",connIsp:"ISP",connHosting:"Hosting",connMobile:"Mobile",connBusiness:"Business",connEducation:"Education",connGovernment:"Government",fRegion:"Region",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
  typePure:"Pure residential",typePending:"Residential — unconfirmed",typeSuspectedFake:"Suspected fake residential",
  typeResDisputed:"Residential — disputed",typeFake:"Residential proxy",typeProxy:"Proxy",typeHosting:"Hosting / datacenter",
  typeBusiness:"Business line",typeMobile:"Mobile network",typeVpn:"VPN",typeTor:"Tor exit",typeUnknown:"Unknown type",
@@ -523,7 +528,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  checkedAt:"检测于",mapNoLoc:"位置未查",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
  checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",checkingWord:"查询中…",
  purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。",
- indType:"线路类型",indNative:"是否原生",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
+ indType:"线路类型",indNative:"是否原生",indConnection:"连接类型",connIsp:"ISP",connHosting:"机房",connMobile:"移动",connBusiness:"商宽",connEducation:"教育网",connGovernment:"政务网",fRegion:"地区",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
  typePure:"纯正家宽",typePending:"家宽待核",typeSuspectedFake:"疑似伪家宽",
  typeResDisputed:"家宽 · 有分歧",typeFake:"伪家宽",typeProxy:"代理",typeHosting:"机房托管",
  typeBusiness:"商宽",typeMobile:"移动网络",typeVpn:"VPN",typeTor:"Tor 出口",typeUnknown:"类型未知",
@@ -749,15 +754,24 @@ function nativeIndicator(c,geoCountry){
    return{key:"nativeYes",cls:"ind-pure",basis:basisParts.join(" · ")};
  return{key:"nativeUnverified",cls:"ind-grey",
    basis:(basisParts.length?basisParts.join(" · ")+" · ":"")+t("nativeNoReg")};}
+function connectionIndicator(d){
+ const raw=String((d.facts&&d.facts.ipregistryType)||"").trim().toLowerCase();
+ const map={isp:["connIsp","ind-bluegrey"],hosting:["connHosting","ind-red"],
+  mobile:["connMobile","ind-teal"],business:["connBusiness","ind-bluegrey"],
+  education:["connEducation","ind-bluegrey"],government:["connGovernment","ind-bluegrey"]};
+ if(map[raw])return{word:t(map[raw][0]),cls:map[raw][1]};
+ return{word:raw?raw:nc(),cls:"ind-grey"};}
 function renderIndicators(d,c,a,geoCountry){
- const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry);
+ const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry),ci=connectionIndicator(d);
  $("#rIndicators").innerHTML=
   `<div class="ind-badge ${ti.cls}"><div class="ind-kicker">${esc(t("indType"))}</div>`+
   `<div class="ind-word">${esc(t(ti.key))}</div></div>`+
   `<div class="spectrum"><i style="left:${ti.pos}%"></i></div>`+
   `<div class="spectrum-meta"><span>${esc(t("spectrumLeft"))}</span><span>${esc(t("spectrumRight"))}</span></div>`+
-  `<div class="ind-badge ind-native ${ni.cls}"><div class="ind-kicker">${esc(t("indNative"))}</div>`+
+  `<div class="ind-pair"><div class="ind-badge ind-native ${ni.cls}"><div class="ind-kicker">${esc(t("indNative"))}</div>`+
   `<div class="ind-word">${esc(t(ni.key))}</div></div>`+
+  `<div class="ind-badge ${ci.cls}"><div class="ind-kicker">${esc(t("indConnection"))}</div>`+
+  `<div class="ind-word ind-conn-word">${esc(ci.word)}</div></div></div>`+
   (ni.basis?`<div class="ind-basis">${esc(ni.basis)}</div>`:"");}
 function flagImg(code){const s=String(code||"").trim().toLowerCase();
  if(!/^[a-z]{2}$/.test(s))return "";
@@ -1037,7 +1051,7 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
   [t("fCoordinates"),(g.lat!=null&&g.lon!=null)?g.lat+", "+g.lon:nc()],
   [t("fAsn"),asn||nc()],[t("fOperator"),org||nc(),gf.org&&gf.org.disputed?"dispute":""],
   [t("fPtr"),ptr.hostname||(ptr.status==="absent"?t("nonePtr"):nc())],
-  [t("fConnection"),(d.facts&&d.facts.ipregistryType)||nc()],
+  [t("fRegion"),g.region||nc()],
   [t("fIpVersion"),String(d.ip||"").includes(":")?"IPv6":"IPv4"],
   [t("fRegistry"),reg.country||reg.holder||nc()],[t("fTimezone"),tz||nc()],
   [t("fPrefix"),rt.prefix||(d.facts&&d.facts.bgpPrefix)||nc()],

@@ -241,7 +241,16 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .ind-pair .ind-native{margin-top:0}
 .ind-pair .ind-word{font-size:clamp(22px,2vw,29px)}
 .ind-conn-word{text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
-@media(max-width:640px){.ind-pair{grid-template-columns:1.35fr 1fr;gap:9px}.ind-pair .ind-word{font-size:20px}.ind-pair .ind-badge{padding:10px 13px 11px}.ind-pair .ind-kicker{font-size:9.5px;letter-spacing:.12em;white-space:nowrap}}
+@media(max-width:640px){.ind-pair{grid-template-columns:1.35fr 1fr;gap:9px}.ind-pair .ind-word{font-size:18px}.ind-pair .ind-badge{padding:10px 13px 11px}.ind-pair .ind-kicker{font-size:9.5px;letter-spacing:.12em;white-space:nowrap}}
+.ind-type-row{display:flex;gap:12px;align-items:stretch}
+.ind-type-row .ind-main{flex:1;min-width:0}
+.ind-tag{flex:0 1 auto;display:flex;flex-direction:column;justify-content:center}
+.ind-tag{padding-left:15px;padding-right:15px}
+.ind-tag .ind-word{font-size:clamp(18px,1.6vw,22px)}
+.ind-type-row.has-tag .ind-main .ind-word{font-size:clamp(23px,2vw,28px)}
+@media(max-width:640px){.ind-type-row{gap:9px}.ind-tag{padding:10px 12px 11px}
+.ind-tag .ind-word{font-size:16px}.ind-tag .ind-kicker{font-size:9px;letter-spacing:.12em;white-space:nowrap}
+.ind-type-row.has-tag .ind-main .ind-word{font-size:16px}.ind-type-row.has-tag .ind-main{padding-left:12px;padding-right:8px}.ind-tag{padding-left:11px;padding-right:11px}.ind-tag .ind-word{font-size:14px}}
 .ind-basis{margin-top:7px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--muted)}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:10px 9px;margin-top:15px;justify-items:center}
@@ -548,7 +557,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  typeResDisputed:"Residential — disputed",typeFake:"Residential proxy",typeProxy:"Proxy",typeHosting:"Hosting / datacenter",
  typeBusiness:"Business line",typeMobile:"Mobile network",typeVpn:"VPN",typeTor:"Tor exit",typeUnknown:"Unknown type",
  nativeYes:"Native IP",nativeNo:"Non-native IP",nativeUnverified:"Native unverified",
- nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located"},
+ nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located",tagAlso:"Also",tagMobile:"Mobile network",tagProxyResale:"Proxy resale"},
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
@@ -587,7 +596,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  typeResDisputed:"家宽 · 有分歧",typeFake:"伪家宽",typeProxy:"代理",typeHosting:"机房托管",
  typeBusiness:"商宽",typeMobile:"移动网络",typeVpn:"VPN",typeTor:"Tor 出口",typeUnknown:"类型未知",
  nativeYes:"原生 IP",nativeNo:"非原生 IP",nativeUnverified:"原生待核",
- nativeNoReg:"登记库未登记注册国",regCountry:"登记国",geoCountry:"落点国"}};
+ nativeNoReg:"登记库未登记注册国",regCountry:"登记国",geoCountry:"落点国",tagAlso:"同时是",tagMobile:"移动网络",tagProxyResale:"代理转售"}};
 let LANG="en";try{LANG=localStorage.getItem("ondvv-lang")==="zh"?"zh":"en";}catch(e){}
 const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
 const nc=()=>t("notChecked");
@@ -865,11 +874,26 @@ function connectionIndicator(d){
   education:["connEducation","ind-bluegrey"],government:["connGovernment","ind-bluegrey"]};
  if(map[raw])return{word:t(map[raw][0]),cls:map[raw][1]};
  return{word:raw?raw:nc(),cls:"ind-grey"};}
+function secondaryTag(a,d){
+ /* v3.7.4 双标签：后端 attribute.tags 为准；旧缓存无 tags 时按 claims/
+    连接类型同规则兜底推导，不让 mobile 属性被埋 */
+ let tags=Array.isArray(a.tags)?a.tags:[];
+ if(!tags.length){
+  const claims=a.claims||{};
+  const mobileBacked=!!claims.mobile||String((d.facts&&d.facts.ipregistryType)||"").toLowerCase()==="mobile";
+  const resaleBacked=!!(claims["residential-proxy"]||claims.proxy);
+  if((a.verdict==="residential-proxy"||a.verdict==="proxy")&&mobileBacked)tags=["mobile"];
+  else if(a.verdict==="mobile"&&resaleBacked)tags=["proxy-resale"];}
+ if(tags.includes("mobile"))return{key:"tagMobile",cls:"ind-teal"};
+ if(tags.includes("proxy-resale"))return{key:"tagProxyResale",cls:"ind-orange"};
+ return null;}
 function renderIndicators(d,c,a,geoCountry){
- const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry),ci=connectionIndicator(d);
+ const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry),ci=connectionIndicator(d),tag=secondaryTag(a,d);
  $("#rIndicators").innerHTML=
-  `<div class="ind-badge ${ti.cls}"><div class="ind-kicker">${esc(t("indType"))}</div>`+
+  `<div class="ind-type-row${tag?" has-tag":""}"><div class="ind-badge ind-main ${ti.cls}"><div class="ind-kicker">${esc(t("indType"))}</div>`+
   `<div class="ind-word">${esc(t(ti.key))}</div></div>`+
+  (tag?`<div class="ind-badge ind-tag ${tag.cls}"><div class="ind-kicker">${esc(t("tagAlso"))}</div>`+
+  `<div class="ind-word">${esc(t(tag.key))}</div></div>`:"")+`</div>`+
   `<div class="spectrum"><i style="left:${ti.pos}%"></i></div>`+
   `<div class="spectrum-meta"><span>${esc(t("spectrumLeft"))}</span><span>${esc(t("spectrumRight"))}</span></div>`+
   `<div class="ind-pair"><div class="ind-badge ind-native ${ni.cls}"><div class="ind-kicker">${esc(t("indNative"))}</div>`+

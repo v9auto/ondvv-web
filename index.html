@@ -557,7 +557,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  typeResDisputed:"Residential — disputed",typeFake:"Residential proxy",typeProxy:"Proxy",typeHosting:"Hosting / datacenter",
  typeBusiness:"Business line",typeMobile:"Mobile network",typeVpn:"VPN",typeTor:"Tor exit",typeUnknown:"Unknown type",
  nativeYes:"Native IP",nativeNo:"Non-native IP",nativeUnverified:"Native unverified",
- nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located",tagAlso:"Also",tagMobile:"Mobile network",tagProxyResale:"Proxy resale"},
+ nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located",tagAlso:"Also",tagMobile:"Mobile network",tagProxyResale:"Proxy resale",tagProxyResaleSuspected:"Suspected resale",tagProxySignal:"Proxy signal",tagProxySignalStrong:"Strong proxy signal",rpkiPartial:"illegal origin present",rpkiUnknownPartial:"one origin unchecked",rpkiKnownInvalid:"known origin invalid"},
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
@@ -596,7 +596,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  typeResDisputed:"家宽 · 有分歧",typeFake:"伪家宽",typeProxy:"代理",typeHosting:"机房托管",
  typeBusiness:"商宽",typeMobile:"移动网络",typeVpn:"VPN",typeTor:"Tor 出口",typeUnknown:"类型未知",
  nativeYes:"原生 IP",nativeNo:"非原生 IP",nativeUnverified:"原生待核",
- nativeNoReg:"登记库未登记注册国",regCountry:"登记国",geoCountry:"落点国",tagAlso:"同时是",tagMobile:"移动网络",tagProxyResale:"代理转售"}};
+ nativeNoReg:"登记库未登记注册国",regCountry:"登记国",geoCountry:"落点国",tagAlso:"同时是",tagMobile:"移动网络",tagProxyResale:"代理转售",tagProxyResaleSuspected:"疑似转售",tagProxySignal:"代理信号",tagProxySignalStrong:"强代理信号",rpkiPartial:"存在非法起源",rpkiUnknownPartial:"另一起源未查明",rpkiKnownInvalid:"已知起源 invalid"}};
 let LANG="en";try{LANG=localStorage.getItem("ondvv-lang")==="zh"?"zh":"en";}catch(e){}
 const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
 const nc=()=>t("notChecked");
@@ -875,17 +875,27 @@ function connectionIndicator(d){
  if(map[raw])return{word:t(map[raw][0]),cls:map[raw][1]};
  return{word:raw?raw:nc(),cls:"ind-grey"};}
 function secondaryTag(a,d){
- /* v3.7.4 双标签：后端 attribute.tags 为准；旧缓存无 tags 时按 claims/
-    连接类型同规则兜底推导，不让 mobile 属性被埋 */
+ /* v3.7.4 双标签，v3.7.5 收紧：后端 attribute.tags 为准；旧缓存无 tags
+    时按 claims 同规则兜底——「代理转售」只认 residential-proxy 且
+    ≥2 家族，单源「疑似转售」，普通 proxy 只挂弱标签「代理信号」 */
  let tags=Array.isArray(a.tags)?a.tags:[];
  if(!tags.length){
   const claims=a.claims||{};
+  const fam=c=>claims[c]?(claims[c].familyCount??(claims[c].families||[]).length):0;
   const mobileBacked=!!claims.mobile||String((d.facts&&d.facts.ipregistryType)||"").toLowerCase()==="mobile";
-  const resaleBacked=!!(claims["residential-proxy"]||claims.proxy);
   if((a.verdict==="residential-proxy"||a.verdict==="proxy")&&mobileBacked)tags=["mobile"];
-  else if(a.verdict==="mobile"&&resaleBacked)tags=["proxy-resale"];}
+  else if(a.verdict==="mobile"||a.verdict==="residential"){
+   if(fam("residential-proxy")>=2)tags=["proxy-resale"];
+   else if(fam("residential-proxy")===1)tags=["proxy-resale-suspected"];
+   else if(fam("proxy")>=1)tags=["proxy-signal"];}}
  if(tags.includes("mobile"))return{key:"tagMobile",cls:"ind-teal"};
  if(tags.includes("proxy-resale"))return{key:"tagProxyResale",cls:"ind-orange"};
+ if(tags.includes("proxy-resale-suspected"))return{key:"tagProxyResaleSuspected",cls:"ind-amber"};
+ if(tags.includes("proxy-signal")){
+  /* >=3 families is corroborated, not a weak signal (adversarial 3):
+     label strength tracks the deduction ladder */
+  const cl=a.claims||{},pf=cl.proxy?(cl.proxy.familyCount??(cl.proxy.families||[]).length):0;
+  return pf>=3?{key:"tagProxySignalStrong",cls:"ind-amber"}:{key:"tagProxySignal",cls:"ind-grey"};}
  return null;}
 function renderIndicators(d,c,a,geoCountry){
  const ti=typeIndicator(a),ni=nativeIndicator(c,geoCountry),ci=connectionIndicator(d),tag=secondaryTag(a,d);
@@ -1133,20 +1143,39 @@ function renderResult(d){
    disagree:[t("disputed"),"bad"],notChecked:[t("notCheckedSt"),"grey"]};
  const regMismatch=(f.flags||[]).some(x=>x.type==="reg-geo-country-mismatch")||
    (reg.country&&country&&String(reg.country).toUpperCase()!==String(country).toUpperCase());
- const ls1=regMismatch?ST.disagree:(reg.holder&&reg.country)?ST.agree:
+ /* L1 v3.7.5: holder+country are two fields of ONE RDAP record, not
+    corroboration. Agree only when registry country and located country
+    (two independent layers) actually match; mismatch Disagree; anything
+    less is No conflict. */
+ const regGeoMatch=!!(reg.country&&country&&String(reg.country).toUpperCase()===String(country).toUpperCase());
+ const ls1=regMismatch?ST.disagree:regGeoMatch?ST.agree:
    (reg.holder||reg.country||reg.blockName)?ST.nc:ST.notChecked;
- const ls2=(rt.history&&rt.history.recentOriginChange)?ST.disagree:rt.prefix?ST.agree:ST.notChecked;
+ /* L2 v3.7.5: prefix alone is not agreement. RPKI invalid/partial (illegal
+    origin present) is Disagree even with a prefix; valid+prefix Agree;
+    notfound/unchecked No conflict; no prefix Not checked.
+    Adversarial fix: unknown-partial means a KNOWN origin is invalid (only
+    the other origin is unchecked) -> Disagree, annotated known-invalid;
+    aggregate valid with an errored origin is not full corroboration ->
+    No conflict, annotated one origin unchecked. */
+ const rpkiSt=f.rpki?String(f.rpki.status||""):"";
+ const rpkiErrOrigin=!!(f.rpki&&Array.isArray(f.rpki.origins)&&f.rpki.origins.some(o=>o&&!o.status));
+ const ls2=!rt.prefix?ST.notChecked:
+   (rt.history&&rt.history.recentOriginChange)||/^invalid/i.test(rpkiSt)||rpkiSt==="partial"||rpkiSt==="unknown-partial"?ST.disagree:
+   /^valid$/i.test(rpkiSt)&&!rpkiErrOrigin?ST.agree:ST.nc;
  /* L3 is a single DoH source: present or definitively absent, it cannot
     corroborate or conflict with itself — No conflict either way */
  const ls3=(ptr.hostname||ptr.status==="absent")?ST.nc:ST.notChecked;
- const ls4=a.level==="confirmed"?ST.agree:a.level==="contested"?ST.disagree:
+ /* L4 adversarial fix: confirmed WITH a coexisting dual tag is not clean
+    corroboration -> No conflict, matching the backend note wording */
+ const ls4=a.level==="confirmed"?(Array.isArray(a.tags)&&a.tags.length?ST.nc:ST.agree):
+   a.level==="contested"?ST.disagree:
    a.level==="suspected"?ST.nc:ST.notChecked;
  const cityVote=(gf.city&&gf.city.votes&&city)?gf.city.votes[city]:null;
  const cityBackers=cityVote?Math.max(cityVote.count||0,(cityVote.families||[]).length):0;
  const ls5=!city?ST.notChecked:cityVotes.length?ST.disagree:cityBackers>=2?ST.agree:ST.nc;
  const layers=[
   [t("layerRegistry"),[reg.holder,reg.blockName,reg.country].filter(Boolean).join(" · ")||nc(),...ls1],
-  [t("layerRouting"),[rt.prefix,rt.asHolder,f.rpki?("RPKI "+f.rpki.status):null,
+  [t("layerRouting"),[rt.prefix,rt.asHolder,f.rpki?("RPKI "+f.rpki.status+(rpkiSt==="partial"?" · "+t("rpkiPartial")+(rpkiErrOrigin?" · "+t("rpkiUnknownPartial"):""):rpkiSt==="unknown-partial"?" · "+t("rpkiKnownInvalid")+" · "+t("rpkiUnknownPartial"):rpkiErrOrigin?" · "+t("rpkiUnknownPartial"):"")):null,
      rt.history&&rt.history.recentOriginChange?t("recentOrigin"):""].filter(Boolean).join(" · ")||nc(),...ls2],
   [t("layerNames"),ptr.hostname?(t("ptrPrefix")+ptr.hostname):ptr.status==="absent"?t("noPtr"):nc(),...ls3],
   [t("layerBehaviour"),`${v} · ${a.familiesSupporting??"—"} ${t("supportingWord")} / ${a.familiesOpposing??"—"} ${t("opposingWord")}`,...ls4],
@@ -1203,7 +1232,7 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
   [t("fHosting"),a.verdict==="hosting"?t("yes"):t("noNotProven")],
   [t("fProxy"),(a.claims&&a.claims.proxy)?t("suspected"):t("notFlagged"),(a.claims&&a.claims.proxy)?"dispute":""],
   [t("fRpki"),f.rpki&&f.rpki.status?(f.rpki.status+(f.rpki.roas!=null?" · "+f.rpki.roas+" "+t("roasWord"):"")):nc(),
-   f.rpki&&f.rpki.status==="invalid"?"dispute":""],
+   f.rpki&&/^(invalid|partial)/.test(f.rpki.status||"")?"dispute":""],
   [t("fHolder"),reg.holder||nc()],[t("fBlock"),reg.blockName||nc()],
   [t("fOriginAge"),rt.history&&rt.history.currentOriginAgeDays!=null
     ?rt.history.currentOriginAgeDays+t("daysWord")+" · "+(rt.history.recentOriginChange?t("recentChange"):t("stableOrigin")):nc(),

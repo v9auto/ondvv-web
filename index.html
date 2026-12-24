@@ -159,14 +159,9 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .ring-tip b{display:block;font-size:14px;margin-bottom:2px}
 .ring-wrap:hover .ring-tip,.ring-wrap:focus-within .ring-tip,.ring-wrap.tip-on .ring-tip{opacity:1;transform:translate(-50%,0)}
 @media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}}
-.bar{height:9px;border-radius:99px;background:rgba(0,0,0,.38);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);margin-top:17px;overflow:hidden}
-.bar i{display:block;height:100%;width:63%;border-radius:99px;background:linear-gradient(90deg,#e8dcc0,var(--lamp))}
-.bar-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
-.bar-meta .here{color:var(--cream-dim)}
-.bar-meta .here::before{content:"● ";color:var(--accent);font-size:9px;vertical-align:2px}
 
 /* main indicator band: type + native, gradient, grain-frosted */
-.ind-band{margin-top:16px;padding-top:15px;border-top:1px solid rgba(243,237,219,.16)}
+.ind-band{margin-top:13px;padding-top:14px;border-top:1px solid rgba(243,237,219,.16)}
 .ind-badge{position:relative;overflow:hidden;border-radius:18px;padding:11px 18px 12px;
   box-shadow:inset 0 1px 0 rgba(255,244,214,.35),inset 0 -14px 28px rgba(20,18,12,.22),0 10px 24px rgba(0,0,0,.30)}
 .ind-badge::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;mix-blend-mode:overlay;
@@ -196,8 +191,6 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .ind-native{margin-top:12px}
 .ind-basis{margin-top:7px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--muted)}
-.ind-evidence{margin-top:11px;padding-top:10px;border-top:1px solid rgba(243,237,219,.16);font-size:13.5px;color:var(--cream-dim);line-height:1.55}
-.ind-evidence .dispute{color:var(--accent-text);font-weight:650}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:10px 9px;margin-top:15px;justify-items:center}
 .dots i{width:9px;height:9px;border-radius:50%;background:var(--cream)}
 .dots i.dim{background:rgba(243,237,219,.20)}
@@ -236,7 +229,11 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .gate i{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(20,20,17,.35)}
 .gate i.lo{background:var(--sage)} .gate i.mid{background:var(--lamp)} .gate i.hi{background:var(--accent)}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.col-l{grid-column:span 5}.col-r{grid-column:span 7}
+.layers-card .row{flex-wrap:wrap;padding:6px 0}
+.layers-card .row b{flex:none}
+.layers-card .row p{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.layers-card .row .st{margin-left:auto;text-align:right}
+.col-l{grid-column:span 6}.col-r{grid-column:span 6}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 22px;margin-top:13px}
 .facts .label{font-size:10px}
 .facts b{display:block;margin-top:5px;font-size:15px;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
@@ -285,6 +282,10 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   .facts{grid-template-columns:repeat(2,1fr)}
   .src-list{grid-template-columns:1fr}
   .gates{grid-template-columns:repeat(3,1fr)}
+  .row{flex-wrap:wrap}
+  .row b{flex:1 1 52%}
+  .row p{flex:1 1 28%}
+  .row .st{margin-left:auto;text-align:right}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -361,11 +362,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="label" data-i18n="purityScore">Purity Score</div>
       <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="ring-tip" id="ringTip"></div></div>
         <div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div>
-      <div class="bar"><i id="rBar" style="width:0%"></i></div>
-      <div class="bar-meta"><span data-i18n="burned">0 · burned</span><span class="here" id="rHere">—</span><span data-i18n="pristine">100 · pristine</span></div>
       <div class="ind-band" id="rIndicators"></div>
-      <div class="ind-evidence" id="rEvidenceLine"></div>
-      <p class="note" id="rPurityNote">Database records only — risk scores and blacklist presence. Latency and packet loss are not measured here.</p>
     </section>
     <section class="card ord4">
       <div class="label-row"><span class="label" data-i18n="purityDots">Purity, in dots</span><span class="count" id="rDotCount">— / 100</span></div>
@@ -378,6 +375,11 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="src-list" id="srcList"></div>
       <div class="label" style="margin-top:16px" data-i18n="evidenceFamilies">Evidence by family</div>
       <div class="rows" id="evidenceList"></div>
+    </section>
+    <section class="card layers-card ord7">
+      <div class="label" data-i18n="fiveLayers">Five layers, cross-examined</div>
+      <div class="rows" id="layers"></div>
+      <p class="note" data-i18n="layersNote">Consistent values stay in cream. Only the value that argues back is coloured.</p>
     </section>
     </div>
     <div class="col col-r">
@@ -399,11 +401,6 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="rows" id="risks"></div>
     </section>
     </div>
-    <section class="card w12 ord7">
-      <div class="label" data-i18n="fiveLayers">Five layers, cross-examined</div>
-      <div class="rows" id="layers"></div>
-      <p class="note" data-i18n="layersNote">Consistent values stay in cream. Only the value that argues back is coloured.</p>
-    </section>
   </div>
 
   <div class="r-rail"></div>
@@ -422,7 +419,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const I18N={
 en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"check this ip →",checkOwn:"or check my own",
  sourcesWord:"sources",checkBtn:"check →",checkAnother:"← check another",purityScore:"Purity Score",
- burned:"0 · burned",pristine:"100 · pristine",verdict:"Verdict",purityDots:"Purity, in dots",clean:"clean",
+ verdict:"Verdict",purityDots:"Purity, in dots",clean:"clean",
  youHere:"you are here",burnedWord:"burned",fiveLayers:"Five layers, cross-examined",
  layersNote:"Consistent values stay in cream. Only the value that argues back is coloured.",
  riskFactors:"Risk factors",platformGates:"Platform gates · inferred",
@@ -461,7 +458,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located"},
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",purityScore:"纯净度",
- burned:"0 · 烧毁",pristine:"100 · 纯净",verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
+ verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
  youHere:"你在这里",burnedWord:"烧毁",fiveLayers:"五层对质",
  layersNote:"一致的值保持米白，只有唱反调的那个值上色。",
  riskFactors:"风险因子",platformGates:"平台门禁 · 数据库推断",
@@ -804,9 +801,7 @@ function renderResult(d){
  $("#rScore").textContent=score??"—";$("#rGrade").textContent=p.grade||"—";
  const BAND={pristine:{en:"pristine",zh:"纯净"},clean:{en:"clean",zh:"干净"},fair:{en:"fair",zh:"一般"},risky:{en:"high risk",zh:"高风险"},burned:{en:"burned",zh:"烧毁"}};
  $("#rLevel").textContent=(BAND[p.band]&&BAND[p.band][LANG])||trFrag(p.level)||t("grade");
- $("#rBar").style.width=(score??0)+"%";$("#rHere").textContent=score??"—";
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
- $("#rPurityNote").textContent=(p.basis?(t("basis")+trFrag(p.basis)+" "):"")+t("purityNote");
  window.__ringArgs=[score,p.grade,p.basis];
  if(document.getElementById("result").classList.contains("on"))drawRing(score,p.grade,p.basis);
  renderIndicators(d,c,a,country);
@@ -815,10 +810,6 @@ function renderResult(d){
    `<i class="${score!=null&&i===score-1?'hot':score!=null&&i<score-1?'':'dim'}"></i>`).join("");
  const v=verdictWord(a.verdict);
  const cov=d.coverage||{};
- $("#rEvidenceLine").innerHTML=
-   `${esc(a.familiesSupporting??"—")} ${t("familiesSupport")} · `+
-   (a.familiesOpposing?`<span class="dispute">${esc(a.familiesOpposing)} ${t("familiesObject")}</span> · `:"")+
-   `${esc(levelWord(a.level))} · ${esc(cov.ok??"—")}/${esc(cov.total??"—")} ${t("sourcesAnswered")}`;
  const supNames=new Set((a.supporting||[]).map(x=>x.source));
  const oppNames=new Set((a.opposing||[]).map(x=>x.source));
  $("#srcList").innerHTML=(d.sources||[]).map(s=>{

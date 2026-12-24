@@ -30,14 +30,14 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     radial-gradient(340px 240px at 44% 40%,rgba(120,128,140,.10),transparent 70%),
     linear-gradient(180deg,var(--night1) 0%,#2a313d 45%,var(--night2) 100%)}
 /* old-photo sediment + vignette over the night, under content */
-.age{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;opacity:.75;
+.age{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;opacity:.75;transform:translateZ(0);
   background:
     radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(0,0,0,.55) 100%),
     radial-gradient(600px 420px at 24% 30%,rgba(210,190,150,.20),transparent 70%),
     radial-gradient(700px 500px at 78% 66%,rgba(0,0,0,.34),transparent 72%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.007' numOctaves='4' seed='7'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='900' height='900' filter='url(%23b)' opacity='0.38'/%3E%3C/svg%3E")}
-#grainCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:61;opacity:.85;mix-blend-mode:overlay}
-.noise{position:fixed;inset:0;pointer-events:none;z-index:60}
+#grainCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:61;opacity:.85;mix-blend-mode:overlay;transform:translateZ(0)}
+.noise{position:fixed;inset:0;pointer-events:none;z-index:60;transform:translateZ(0)}
 .noise::before,.noise::after{content:"";position:absolute;inset:0}
 /* fine sand */
 .noise::before{opacity:.55;mix-blend-mode:overlay;
@@ -280,13 +280,15 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .gate .gname{font-size:10px;line-height:1.15;text-align:center;color:var(--cream-dim);font-weight:600;overflow-wrap:anywhere}
 .gate i{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;
   background:rgb(var(--dot));box-shadow:0 0 0 2px rgba(20,20,17,.35),0 0 6px 1px rgba(var(--dot),.45);
-  animation:gateBreath 3.2s ease-in-out infinite}
+  animation:gateBreath var(--gdur,3.2s) ease-in-out var(--gd,0s) infinite;
+  will-change:transform,opacity}
 .gate i::after{content:"";position:absolute;inset:-1px;border-radius:50%;
-  border:1px solid rgba(var(--dot),.55);animation:gateHalo 3.2s ease-out infinite;
-  animation-delay:inherit;animation-duration:inherit}
+  border:1px solid rgba(var(--dot),.55);
+  animation:gateHalo var(--gdur,3.2s) ease-out var(--gd,0s) infinite;
+  will-change:transform,opacity}
 .gate i.lo{--dot:183,211,168} .gate i.mid{--dot:240,190,120} .gate i.hi{--dot:228,87,46}
-@keyframes gateBreath{0%,100%{filter:brightness(.82);box-shadow:0 0 0 2px rgba(20,20,17,.35),0 0 3px 0 rgba(var(--dot),.25)}
-  50%{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(20,20,17,.30),0 0 9px 2px rgba(var(--dot),.55)}}
+@keyframes gateBreath{0%,100%{opacity:.72;transform:scale(.9);box-shadow:0 0 0 2px rgba(20,20,17,.35),0 0 3px 0 rgba(var(--dot),.25)}
+  50%{opacity:1;transform:scale(1.12);box-shadow:0 0 0 2px rgba(20,20,17,.30),0 0 9px 2px rgba(var(--dot),.55)}}
 @keyframes gateHalo{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(2.7);opacity:0}}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}
 .layers-card .row{flex-wrap:wrap;padding:6px 0}
@@ -328,6 +330,20 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #rCheckBtn{background:none;border:none;cursor:pointer;font-family:var(--mono);font-size:15px;color:var(--cream);
   padding:0 0 3px;border-bottom:1px solid rgba(243,237,219,.75)}
 #rCheckBtn:hover{color:#fff}
+/* own-address chips under the result input: rendered only for stacks that
+   actually answered, so an absent stack leaves no placeholder gap */
+.own-chips{display:flex;gap:8px;flex-wrap:wrap;max-width:100%}
+.own-chips:not(:empty){margin-top:11px}
+.own-chip{display:inline-flex;align-items:baseline;gap:8px;max-width:100%;cursor:pointer;
+  font-family:var(--mono);font-size:12px;color:var(--cream);text-align:left;
+  padding:6px 12px;border-radius:99px;border:1px solid rgba(243,237,219,.22);
+  background:linear-gradient(165deg,rgba(30,30,26,.50),rgba(20,20,17,.58));
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.12),0 6px 16px rgba(0,0,0,.28);
+  transition:border-color .2s,transform .15s}
+.own-chip span{color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+.own-chip b{font-weight:600;overflow-wrap:anywhere}
+.own-chip:hover{border-color:rgba(240,190,120,.7)}
+.own-chip:active{transform:scale(.97)}
 @media (max-width:700px){
   #paper{left:6vw;right:0;width:auto;min-width:0;top:11vh;bottom:6vh}
   .sheet{left:6vw;right:6vw;width:auto;top:24%}
@@ -347,7 +363,17 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   .row p{flex:1 1 28%}
   .row .st{margin-left:auto;text-align:right}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Reduced motion (e.g. iPhone 减弱动态效果): still only large displacement /
+   page transitions — result rise, home fade, paper expand. Small-scale
+   feedback motion (typewriter, sand-ring morph/sweep, gate breathing,
+   skeleton shimmer, score pulse, rSweep) is kept on purpose: the owner
+   explicitly wants the phone to move, and none of it shifts layout.
+   The old blanket *{animation:none!important} made the site look dead
+   on Reduce-Motion phones; do not restore it. */
+@media (prefers-reduced-motion:reduce){
+  #result.on{animation:none}
+  #home,#paper{transition:none}
+}
 </style>
 </head>
 <body>
@@ -408,6 +434,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
         <span class="r-ipwrap"><input id="rIpInput" value="142.249.179.62" spellcheck="false" autocomplete="off" aria-label="IP address"><span id="rIpDot"></span></span>
         <button id="rCheckBtn" data-i18n="checkBtn">check →</button>
       </div>
+      <div class="own-chips" id="ownChips"></div>
       <div class="r-where" id="rWhere">—</div>
     </div>
     <div class="r-side">
@@ -480,7 +507,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ---------- i18n (default English, remembered) ---------- */
 const I18N={
 en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"check this ip →",checkOwn:"or check my own",
- sourcesWord:"sources",checkBtn:"check →",checkAnother:"← check another",purityScore:"Purity Score",
+ sourcesWord:"sources",checkBtn:"check →",checkAnother:"← check another",ownV4:"my IPv4",ownV6:"my IPv6",purityScore:"Purity Score",
  verdict:"Verdict",purityDots:"Purity, in dots",clean:"clean",
  youHere:"you are here",burnedWord:"burned",fiveLayers:"Five layers, cross-examined",
  layersNote:"Consistent values stay in cream. Only the value that argues back is coloured.",
@@ -519,7 +546,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  nativeYes:"Native IP",nativeNo:"Non-native IP",nativeUnverified:"Native unverified",
  nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located"},
 zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
- sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",purityScore:"纯净度",
+ sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
  youHere:"你在这里",burnedWord:"烧毁",fiveLayers:"五层对质",
  layersNote:"一致的值保持米白，只有唱反调的那个值上色。",
@@ -565,7 +592,7 @@ function applyStatic(){document.documentElement.lang=LANG==="zh"?"zh-CN":"en";do
  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
  document.querySelectorAll(".lang-toggle button").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));}
 function setLang(l){LANG=l==="zh"?"zh":"en";try{localStorage.setItem("ondvv-lang",LANG);}catch(e){}
- applyStatic();dateline();validate();
+ applyStatic();dateline();validate();renderOwnChips();
  if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);
  else if(skeletonIP&&!lastResult){renderSkeleton(skeletonIP);
    if(checking){drawSkeletonMap();startRingLoading();}
@@ -607,6 +634,9 @@ const FACTOR_EN={"网络类型":"Network type","代理":"Proxy","住宅代理":"
  "VPN":"VPN","Tor":"Tor","风险":"Risk"};
 const FACTOR_VAL_EN={"是":"Yes","否":"No","Business":"Business","Residential":"Residential"};
 
+/* reduced motion stills only large transitions (home fade timing in
+   enterResult; rise/paper in CSS). Typewriter and the sand ring keep
+   moving — see the CSS note; owner wants motion on the phone. */
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* dateline + postmark date */
 (function(){const d=new Date(),mon=d.toLocaleString("en-US",{month:"short"});
@@ -666,7 +696,6 @@ input.addEventListener("click",()=>{userTook=true;syncHome();});
 input.addEventListener("keydown",e=>{userTook=true;if(e.key==="Enter")startCheck();});
 addEventListener("resize",syncHome);
 function typeInto(target,done){let i=0;input.value="";
- if(reduced){input.value=target;validate();syncHome();done&&done();return;}
  const tick=()=>{if(userTook&&input.value!==target.slice(0,i))return;
   input.value=target.slice(0,++i);input.setSelectionRange(i,i);validate();syncHome();
   if(i<target.length)setTimeout(tick,70);else done&&done();};
@@ -674,8 +703,30 @@ function typeInto(target,done){let i=0;input.value="";
 function fetchJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
  .catch(e=>{clearTimeout(t);throw e;});}
-function detectOwn(){return fetchJSON("https://ipwho.is/?fields=ip",12000).then(d=>d.ip)
- .catch(()=>fetchJSON("/api/ip",15000).then(d=>d.ip));}
+/* own address, per stack: api4/api6.ipify answer only on their own stack,
+   so a v6-only answer can no longer ambush the home typewriter. Both are
+   probed in parallel with a short timeout and fail silently; whichever
+   stack answers gets a chip under the result input, the other leaves no
+   placeholder. Typing prefers IPv4 and waits for its verdict before
+   falling back to IPv6, then to the old ipwho / own-API routes. */
+let ownV4=null,ownV6=null,ownV4P=null,ownV6P=null;
+function renderOwnChips(){const box=$("#ownChips");if(!box)return;
+ const chip=(label,ip)=>ip?`<button type="button" class="own-chip" data-ip="${esc(ip)}" title="${esc(label)}"><span>${esc(label)}</span><b>${esc(ip)}</b></button>`:"";
+ box.innerHTML=chip(t("ownV4"),ownV4)+chip(t("ownV6"),ownV6);}
+function noteOwn(ip){if(!validIP(ip))return null;
+ if(ip.includes(":"))ownV6=ownV6||ip;else ownV4=ownV4||ip;
+ renderOwnChips();return ip;}
+function startOwnProbe(){if(ownV4P)return;
+ const get=(url,v6)=>fetchJSON(url,3500).then(d=>{
+   const ip=String((d&&d.ip)||"").trim();
+   return validIP(ip)&&ip.includes(":")===v6?noteOwn(ip):null;}).catch(()=>null);
+ ownV4P=get("https://api4.ipify.org?format=json",false);
+ ownV6P=get("https://api6.ipify.org?format=json",true);}
+function detectOwn(){startOwnProbe();
+ return ownV4P.then(v4=>v4||ownV6P)
+  .then(ip=>ip||fetchJSON("https://ipwho.is/?fields=ip",6000).then(d=>noteOwn(String(d.ip||"").trim())))
+  .then(ip=>ip||fetchJSON("/api/ip",12000).then(d=>noteOwn(String(d.ip||"").trim())))
+  .then(ip=>{if(!ip)throw new Error("no own ip");return ip;});}
 /* ---------- checking ---------- */
 const EXPECTED=["Layer3 Intel","ipregistry","Scamalytics","proxycheck.io","ip-api","ipapi.is","ipwho.is","Shodan InternetDB","RDAP 注册库","RIPEstat BGP","RIPEstat RPKI","PeeringDB","StopForumSpam","rDNS (DoH)","公开名录对质","RIPEstat 路由历史"];
 let skeletonIP=null;
@@ -872,7 +923,6 @@ function drawRing(score,grade,basis){
      ctx.beginPath();ctx.arc(x,y,q.r,0,6.2832);ctx.fill();
    }
  };
- if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){paint(1);return;}
  const t0=performance.now(),DUR=1250;
  const step=now=>{const k=Math.min(1,(now-t0)/DUR);paint(k);
    if(k<1)ringRAF=requestAnimationFrame(step);else ringRAF=null;};
@@ -913,7 +963,6 @@ function startRingLoading(){
      ctx.beginPath();ctx.arc(q.x,q.y,q.r*(0.85+0.4*glow),0,6.2832);ctx.fill();
    }
  };
- if(reduced){paint(0.25);return;}                  /* static frame; text says checking */
  const t0=performance.now();
  const step=now=>{paint(((now-t0)/2600)%1);ringRAF=requestAnimationFrame(step);};
  ringRAF=requestAnimationFrame(step);
@@ -1102,7 +1151,7 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
    const tip=x.name+" · "+tierWord+" — "+(x.reasons||[]).map(trFrag).join(LANG==="zh"?"；":"; ");
    const glyph=GATE_ICONS[k]?`<svg class="${k==="primevideo"||k==="hulu"?"wide":""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${GATE_ICONS[k]}"/></svg>`
      :`<span class="mono" aria-hidden="true">${esc(GATE_MONO[k]||x.name.slice(0,1))}</span>`;
-   const breath=`animation-delay:${(-((gi*0.53)%3.2)).toFixed(2)}s;animation-duration:${(2.9+((gi*7)%5)*0.22).toFixed(2)}s`;
+   const breath=`--gd:${(-((gi*0.53)%3.2)).toFixed(2)}s;--gdur:${(2.9+((gi*7)%5)*0.22).toFixed(2)}s`;
    return `<span class="gate" title="${esc(tip)}"><i class="${tierCls}" style="${breath}"></i>${glyph}<span class="gname">${esc(x.name)}</span></span>`;}).join("")||nc();
  const org=gf.org?gf.org.value:g.org,asn=gf.asn?gf.asn.value:g.asn,tz=gf.timezone?gf.timezone.value:g.timezone;
  const facts=[[t("fLocation"),[city,country].filter(Boolean).join(" · ")||nc()],
@@ -1133,7 +1182,7 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
 $("#checkBtn").addEventListener("click",startCheck);
 $("#myIpBtn").addEventListener("click",()=>{userTook=true;
  const go=ip=>{ownIP=ip;typeInto(ip,()=>startCheck());};
- if(ownIP)go(ownIP);else detectOwn().then(go).catch(()=>{$("#hint").textContent=t("hintNoOwn");});});
+ if(ownV4||ownIP)go(ownV4||ownIP);else detectOwn().then(go).catch(()=>{$("#hint").textContent=t("hintNoOwn");});});
 $("#againBtn").addEventListener("click",()=>{location.href=location.pathname;});
 /* result-page IP input: re-check in place, never back to the home paper.
    Old cards dim, the sand ring sweeps while loading, failure stays here. */
@@ -1147,11 +1196,15 @@ function recheckFromResult(){if(checking)return;
 rIpInput.addEventListener("input",rIpValidate);
 rIpInput.addEventListener("keydown",e=>{if(e.key==="Enter")recheckFromResult();});
 $("#rCheckBtn").addEventListener("click",recheckFromResult);
+$("#ownChips").addEventListener("click",e=>{
+ const chip=e.target.closest(".own-chip");if(!chip||checking)return;
+ rIpInput.value=chip.dataset.ip;rIpValidate();
+ runResultCheck(chip.dataset.ip,false);});
 document.querySelectorAll(".lang-toggle button").forEach(b=>
  b.addEventListener("click",()=>setLang(b.dataset.lang)));
 applyStatic();
 /* boot: ?ip= deep link, else auto-detect own IP, type it, check it */
-(function(){syncHome();
+(function(){syncHome();startOwnProbe();   /* chips fill in whenever stacks answer */
  const q=new URLSearchParams(location.search).get("ip");
  if(q&&validIP(q)){input.value=q;validate();startCheck();return;}
  detectOwn().then(ip=>{ownIP=ip;if(userTook||checking)return;

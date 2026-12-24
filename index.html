@@ -150,9 +150,9 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .map-label{position:absolute;left:6px;top:2px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   text-transform:uppercase;color:rgba(243,237,219,.78);text-shadow:0 1px 4px rgba(0,0,0,.75);pointer-events:none}
-.ring-wrap .grade{position:absolute;right:-8px;bottom:-4px;z-index:3;margin:0;padding:2px 4px 0 8px;
+.ring-wrap .grade{position:absolute;right:-42px;bottom:-14px;z-index:3;margin:0;padding:2px 4px 0 8px;
   text-align:right;pointer-events:none}
-.ring-wrap .grade b{font-size:44px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+.ring-wrap .grade b{font-size:40px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
 .ring-wrap .grade span{font-size:12px;text-shadow:0 1px 5px rgba(0,0,0,.85)}
 /* gradient score numeral + grade letter, tinted by grade */
 .ring-center .big,.grade b{background:linear-gradient(180deg,var(--score-hi,#f3eddb),var(--score-lo,#cfc4a4));
@@ -172,7 +172,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .ring-tip b{display:block;font-size:14px;margin-bottom:2px}
 .ring-wrap:hover .ring-tip,.ring-wrap:focus-within .ring-tip,.ring-wrap.tip-on .ring-tip{opacity:1;transform:translate(-50%,0)}
 @media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}
-.ring-wrap .grade{right:-6px;bottom:-3px}.ring-wrap .grade b{font-size:36px}.ring-wrap .grade span{font-size:11px}}
+.ring-wrap .grade{right:-38px;bottom:-12px}.ring-wrap .grade b{font-size:34px}.ring-wrap .grade span{font-size:11px}}
 
 /* main indicator band: type + native, gradient, grain-frosted */
 .ind-band{margin-top:13px;padding-top:14px;border-top:1px solid rgba(243,237,219,.16)}

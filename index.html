@@ -122,7 +122,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .r-where .dispute{color:var(--accent-text);font-weight:600}
 #againBtn{background:none;border:none;cursor:pointer;font-family:var(--mono);font-size:14px;color:var(--cream-dim);
   border-bottom:1px dotted rgba(243,237,219,.45);padding:0 0 3px;margin-top:26px}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;margin-top:26px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;margin-top:26px;align-items:start}
 .card{position:relative;grid-column:span 6;border-radius:40px;padding:30px 36px 32px;
   background:
     radial-gradient(520px 300px at 22% 0%,rgba(240,210,160,.13),transparent 65%),
@@ -227,8 +227,9 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .gate{font-size:13px;font-weight:600;color:var(--cream);border:1px solid rgba(243,237,219,.28);border-radius:99px;padding:7px 14px}
 .gate i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}
 .gate .lo{background:var(--sage)} .gate .mid{background:var(--lamp)} .gate .hi{background:var(--accent)}
-.card:has(>#facts){display:flex;flex-direction:column}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 24px;margin-top:22px;flex:1;align-content:space-between}
+.col{display:flex;flex-direction:column;gap:22px;min-width:0}
+.col-l{grid-column:span 5}.col-r{grid-column:span 7}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 24px;margin-top:18px}
 .facts .label{font-size:10px}
 .facts b{display:block;margin-top:7px;font-size:15px;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
 .facts b.dispute{color:var(--accent-text)}
@@ -270,6 +271,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   .line{font-size:13px}
   .emboss{right:12px;width:108px;height:86px}
   .card,.card.w7,.card.w5,.card.w4{grid-column:span 12;border-radius:34px;padding:26px 26px 28px}
+  .col{display:contents}
+  .ord1{order:1}.ord2{order:2}.ord3{order:3}.ord4{order:4}.ord5{order:5}.ord6{order:6}.ord7{order:7}
   .dots{grid-template-columns:repeat(10,1fr)}
   .facts{grid-template-columns:repeat(2,1fr)}
   .src-list{grid-template-columns:1fr}
@@ -344,7 +347,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   </div>
 
   <div class="grid">
-    <section class="card w5">
+    <div class="col col-l">
+    <section class="card ord1">
       <div class="label" data-i18n="purityScore">Purity Score</div>
       <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="ring-tip" id="ringTip"></div></div>
         <div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div>
@@ -354,13 +358,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="ind-evidence" id="rEvidenceLine"></div>
       <p class="note" id="rPurityNote">Database records only — risk scores and blacklist presence. Latency and packet loss are not measured here.</p>
     </section>
-
-    <section class="card w7">
-      <div class="label" data-i18n="basicFacts">Basic facts</div>
-      <div class="facts" id="facts"></div>
-    </section>
-
-    <section class="card w5">
+    <section class="card ord4">
       <div class="label-row"><span class="label" data-i18n="purityDots">Purity, in dots</span><span class="count" id="rDotCount">— / 100</span></div>
       <div class="dots" id="dots"></div>
       <div class="legend">
@@ -370,29 +368,31 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       </div>
       <div class="src-list" id="srcList"></div>
     </section>
-
-    <section class="card w7">
+    </div>
+    <div class="col col-r">
+    <section class="card ord2">
+      <div class="label" data-i18n="basicFacts">Basic facts</div>
+      <div class="facts" id="facts"></div>
+    </section>
+    <section class="card ord3">
       <div class="label" data-i18n="platformGates">Platform gates · inferred</div>
       <div class="gates" id="gates"></div>
       <p class="note" data-i18n="gatesNote">Green low risk, amber medium, red high. Inference from databases — a gate can still say no.</p>
     </section>
-
-    <section class="card w6">
+    <section class="card ord5">
       <div class="label" id="rBlLabel">Blacklists</div>
       <div class="rows" id="blacklists"></div>
     </section>
-
-    <section class="card w6">
+    <section class="card ord6">
       <div class="label" data-i18n="riskFactors">Risk factors</div>
       <div class="rows" id="risks"></div>
     </section>
-
-    <section class="card w12">
+    </div>
+    <section class="card w12 ord7">
       <div class="label" data-i18n="fiveLayers">Five layers, cross-examined</div>
       <div class="rows" id="layers"></div>
       <p class="note" data-i18n="layersNote">Consistent values stay in cream. Only the value that argues back is coloured.</p>
     </section>
-
   </div>
 
   <div class="r-rail"></div>
@@ -435,6 +435,9 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  fLocation:"Location",fCoordinates:"Coordinates",fAsn:"ASN",fOperator:"Operator",fPtr:"PTR",
  fConnection:"Connection",fIpVersion:"IP version",fRegistry:"Registry",fTimezone:"Timezone",
  fPrefix:"Prefix",fHosting:"Hosting",fProxy:"Proxy",
+ fRpki:"RPKI",fHolder:"Registered holder",fBlock:"Address block",fOriginAge:"Origin age",
+ fGeoAgree:"Geo agreement",fCoverage:"Check coverage",daysWord:"d",recentChange:"recent change",
+ stableOrigin:"stable",countryWord:"country",cityWord:"city",roasWord:"ROAs",
  yes:"Yes",noNotProven:"No / not proven",suspected:"Suspected",notFlagged:"Not flagged",nonePtr:"none · no PTR",
  checkedAt:"Checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
  checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",
@@ -471,6 +474,9 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  fLocation:"归属地",fCoordinates:"坐标",fAsn:"ASN",fOperator:"运营商",fPtr:"PTR",
  fConnection:"连接类型",fIpVersion:"IP 版本",fRegistry:"登记",fTimezone:"时区",
  fPrefix:"前缀",fHosting:"机房托管",fProxy:"代理",
+ fRpki:"RPKI",fHolder:"登记主体",fBlock:"地址块",fOriginAge:"起源年龄",
+ fGeoAgree:"地理投票一致度",fCoverage:"检测完整度",daysWord:"天",recentChange:"近期换手",
+ stableOrigin:"稳定",countryWord:"国家",cityWord:"城市",roasWord:"条 ROA",
  yes:"是",noNotProven:"否 / 未证实",suspected:"疑似",notFlagged:"未标记",nonePtr:"无 PTR",
  checkedAt:"检测于",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
  checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",
@@ -849,7 +855,17 @@ function renderResult(d){
   [t("fRegistry"),reg.country||reg.holder||nc()],[t("fTimezone"),tz||nc()],
   [t("fPrefix"),rt.prefix||(d.facts&&d.facts.bgpPrefix)||nc()],
   [t("fHosting"),a.verdict==="hosting"?t("yes"):t("noNotProven")],
-  [t("fProxy"),(a.claims&&a.claims.proxy)?t("suspected"):t("notFlagged"),(a.claims&&a.claims.proxy)?"dispute":""]];
+  [t("fProxy"),(a.claims&&a.claims.proxy)?t("suspected"):t("notFlagged"),(a.claims&&a.claims.proxy)?"dispute":""],
+  [t("fRpki"),f.rpki&&f.rpki.status?(f.rpki.status+(f.rpki.roas!=null?" · "+f.rpki.roas+" "+t("roasWord"):"")):nc(),
+   f.rpki&&f.rpki.status==="invalid"?"dispute":""],
+  [t("fHolder"),reg.holder||nc()],[t("fBlock"),reg.blockName||nc()],
+  [t("fOriginAge"),rt.history&&rt.history.currentOriginAgeDays!=null
+    ?rt.history.currentOriginAgeDays+t("daysWord")+" · "+(rt.history.recentOriginChange?t("recentChange"):t("stableOrigin")):nc(),
+   rt.history&&rt.history.recentOriginChange?"dispute":""],
+  [t("fGeoAgree"),(gf.country&&gf.country.agreement!=null)
+    ?t("countryWord")+" "+Math.round(gf.country.agreement*100)+"%"+(gf.city&&gf.city.agreement!=null?" · "+t("cityWord")+" "+Math.round(gf.city.agreement*100)+"%":""):nc(),
+   gf.city&&gf.city.disputed?"dispute":""],
+  [t("fCoverage"),(cov.ok!=null&&cov.total)?cov.ok+"/"+cov.total+" · "+Math.round(cov.ok/cov.total*100)+"%":nc()]];
  $("#facts").innerHTML=facts.map(([k,val,cls])=>
    `<div><span class="label">${esc(k)}</span><b class="${cls||""}">${esc(val)}</b></div>`).join("");
  $("#rFoot").textContent=`${t("checkedAt")} ${d.queriedAt?new Date(d.queriedAt).toLocaleString(LANG==="zh"?"zh-CN":"en-US"):"—"} · consensus ${c.version||"—"} · api ${d.apiVersion||"—"} · ${d.elapsedMs?Math.round(d.elapsedMs/100)/10+"s":""}`;

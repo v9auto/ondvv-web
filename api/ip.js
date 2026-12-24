@@ -1,5 +1,10 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.1
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.2
+   v3.7.2 变更（原生判定稳定性）：结果缓存键加入 apiVersion，旧版缓存
+   （含修复前 registration.country=null 的响应）自然失效，版本升级自动换键；
+   RDAP 超时/网络错误/5xx/429 时重试一次（首试 4s、重试 4s，404 无记录
+   不重试），仍失败保持待核不猜；RDAP 失败或 degraded 的响应不进内存
+   缓存且 cache-control 降为 no-store，防「原生待核」被缓存粘住 5 分钟。
    v3.7.1 变更：ARIN RDAP 无顶层 country，登记国改从登记主体 entity 的
    vCard adr（组件 country 位 / label 末行国家名）提取，countrySource 标
    rdap-entity-address；修复美国段 IP 原生判定永远待核。同版源精简：
@@ -76,14 +81,16 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.1 (+https://ondvv.com)';
-const V = '3.7.1';
+const UA = 'ondvv-ipcheck/3.7.2 (+https://ondvv.com)';
+const V = '3.7.2';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
    同一个 IP 连查两次就可能少几张票、分数与结论跟着跳。这里把「查干净」的完整响应
    在热实例内存里留 5 分钟，并给 CDN 一个 s-maxage=300 的公共缓存头。
-   只有显式 ?ip= 的查询才缓存；不带 ?ip=（按请求方 X-Forwarded-For 自检）一律 no-store。 */
+   只有显式 ?ip= 的查询才缓存；不带 ?ip=（按请求方 X-Forwarded-For 自检）一律 no-store。
+   缓存键含 apiVersion（见 handler 的 cacheKey）：发版后旧键自然失效，
+   不会把上一版的结论（例如原生修复前的 country=null）继续喂给新版。 */
 const CACHE_TTL = 5 * 60 * 1000;
 const CACHE_MAX = 500;
 const CACHE = new Map();
@@ -439,9 +446,23 @@ function classifyRdapSemantic(text) {
   return { residential: res ? res[1].toLowerCase() : null, hosting: host ? host[1].toLowerCase() : null };
 }
 
-/* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR） */
+/* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR）。
+   登记国是原生判定的唯一依据，RDAP 一超时整段登记事实就缺失、原生变待核，
+   且同 IP 时好时坏。超时/网络错误/5xx/429 重试一次（首试 4s、重试 4s，
+   总上限与旧单试 7.5s 相当）；404 是「无注册记录」的确定答复，不重试。
+   两试都失败照旧抛错，上层登记为未查、原生保持待核，不猜。 */
 async function s_rdap(ip) {
-  const d = await getJSON('https://rdap.org/ip/' + encodeURIComponent(ip), 7500);
+  const url = 'https://rdap.org/ip/' + encodeURIComponent(ip);
+  let d;
+  try {
+    d = await getJSON(url, 4000);
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const retryable = /abort|timeout|timed out|fetch failed|network|socket|ECONN|ETIMEDOUT|EAI_AGAIN/i.test(msg) ||
+      /^HTTP (429|5\d\d)$/.test(msg);
+    if (!retryable) throw e;
+    d = await getJSON(url, 4000);
+  }
   if (!d || (!d.name && !d.handle && !d.startAddress)) throw new Error('无注册记录');
   let holder = null;
   (d.entities || []).forEach(e => {
@@ -2497,7 +2518,9 @@ module.exports = async function (req, res) {
   const ip = String(q || xff).trim().replace(/^\[|\]$/, '');
   const explicit = !!String(q || '').trim();          /* 显式 ?ip= 才允许被缓存 */
   const deep = String((req.query && req.query.deep) || '') === '1';  /* ?deep=1：放宽 L2 仲裁触发门槛 */
-  const cacheKey = ip + (deep ? ':deep' : '');
+  /* 缓存键带 apiVersion：旧版（含 v3.7.1 前 country=null 的旧响应）键不同、
+     自然不命中；以后每次升 V 都自动换键，不用手动清缓存。 */
+  const cacheKey = V + ':' + ip + (deep ? ':deep' : '');
 
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', explicit
@@ -2840,6 +2863,7 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.2 原生判定稳定性：缓存键含 apiVersion（旧版缓存自然失效）；RDAP 超时/5xx 重试一次；RDAP 失败的响应不缓存，防原生待核被粘住。');
   notes.push('v3.7.1 源精简：删除 IPinfo / ip.sb / RIPEstat AS 概览 / AlienVault OTX（重复或不参与判定），sources 失败重复登记已清，coverage 为真实源数；地理家族改 ipwho 单源。');
   notes.push('v3.7.1：ARIN 登记国补提取——顶层无 country 时取登记主体地址国家（countrySource=rdap-entity-address），美国段 IP 原生判定可实判。');
   notes.push('v3.7：新增 Shodan InternetDB 部署指纹源（404 未收录不反推家宽）；RDAP 地址池/托管语义进登记家族票；类型存疑时条件查 RIPEstat 路由历史，近期换起源出旗标；Scamalytics 带日期住宅代理记录按新近程度加权；AbuseIPDB 举报类别与时间衰减。');
@@ -2896,11 +2920,17 @@ module.exports = async function (req, res) {
   }
 
   const body = JSON.stringify(out);
-  /* 只留「查干净」的响应：后端整体成功且来源够（未 degraded）。
-     失败的查询缓存下来，5 分钟内每个人都会看到残缺结论。 */
-  if (explicit && out.ok && !out.degraded) {
+  /* 只留「查干净」的响应：后端整体成功、来源够（未 degraded）、且 RDAP
+     拿到登记事实。残缺响应缓存下来，5 分钟内每个人都会看到残缺结论——
+     RDAP 偶发超时时「原生待核」正是这样被粘住的。CDN 头同理：不进内存
+     缓存的响应也把 s-maxage 降为 no-store，边缘不再留旧结论。 */
+  const rdapOk = !!(rd && !rd.__err);
+  if (explicit && out.ok && !out.degraded && rdapOk) {
     cacheSet(cacheKey, body);
     res.setHeader('x-ondvv-cache', 'MISS');
+  } else if (explicit) {
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('x-ondvv-cache', 'BYPASS');
   }
 
   res.statusCode = 200;
@@ -2928,3 +2958,7 @@ module.exports.globalpingArbitrate = globalpingArbitrate;
 module.exports.globalpingSpotCheck = globalpingSpotCheck;
 module.exports.probeGeoFlag = probeGeoFlag;
 module.exports.haversineKm = haversineKm;
+module.exports.s_rdap = s_rdap;
+module.exports.cacheGet = cacheGet;
+module.exports.cacheSet = cacheSet;
+module.exports.API_VERSION = V;

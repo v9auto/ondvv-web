@@ -145,6 +145,18 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .grade{margin-left:auto;text-align:right;padding-bottom:6px}
 .grade b{display:block;font-size:52px;font-weight:650;line-height:1;color:var(--cream)}
 .grade span{font-size:13px;color:var(--muted)}
+/* dotted world map filling the space right of the ring */
+.map-wrap{position:relative;flex:1;min-width:0;height:196px;margin-top:2px}
+.map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map-label{position:absolute;left:6px;top:2px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(243,237,219,.78);text-shadow:0 1px 4px rgba(0,0,0,.75);pointer-events:none}
+.map-wrap .grade{position:absolute;right:8px;bottom:2px;margin:0;padding:0;pointer-events:none}
+.map-wrap .grade b{filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+.map-wrap .grade span{text-shadow:0 1px 5px rgba(0,0,0,.85)}
+/* gradient score numeral + grade letter, tinted by grade */
+.ring-center .big,.grade b{background:linear-gradient(180deg,var(--score-hi,#f3eddb),var(--score-lo,#cfc4a4));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:700px){.big-row{flex-wrap:wrap}.map-wrap{flex:1 1 100%;height:172px}}
 
 /* sand-particle purity ring */
 .ring-wrap{position:relative;width:196px;height:196px;flex:none;margin-top:2px}
@@ -330,7 +342,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
     <div class="bottom-icons">
       <span class="grp"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-4 4 3 4-4 5 5"/></svg></span>
       <span class="grp"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M15 9q3 3 0 6"/></svg></span>
-      <span class="grp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span id="srcCount">21</span> <span data-i18n="sourcesWord">sources</span></span>
+      <span class="grp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span id="srcCount">16</span> <span data-i18n="sourcesWord">sources</span></span>
     </div>
   </div>
   <div id="clines"></div>
@@ -361,7 +373,7 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
     <section class="card ord1">
       <div class="label" data-i18n="purityScore">Purity Score</div>
       <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="ring-tip" id="ringTip"></div></div>
-        <div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div>
+        <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas><div class="map-label" id="mapLabel"></div><div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div></div>
       <div class="ind-band" id="rIndicators"></div>
     </section>
     <section class="card ord4">
@@ -447,7 +459,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  fGeoAgree:"Geo agreement",fCoverage:"Check coverage",daysWord:"d",recentChange:"recent change",
  stableOrigin:"stable",countryWord:"country",cityWord:"city",roasWord:"ROAs",
  yes:"Yes",noNotProven:"No / not proven",suspected:"Suspected",notFlagged:"Not flagged",nonePtr:"none · no PTR",
- checkedAt:"Checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
+ checkedAt:"Checked",mapNoLoc:"location not checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
  checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",
  purityLine:"purity",gradeWord:"grade",doneWord:"done.",
  indType:"Line type",indNative:"Native",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
@@ -486,7 +498,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  fGeoAgree:"地理投票一致度",fCoverage:"检测完整度",daysWord:"天",recentChange:"近期换手",
  stableOrigin:"稳定",countryWord:"国家",cityWord:"城市",roasWord:"条 ROA",
  yes:"是",noNotProven:"否 / 未证实",suspected:"疑似",notFlagged:"未标记",nonePtr:"无 PTR",
- checkedAt:"检测于",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
+ checkedAt:"检测于",mapNoLoc:"位置未查",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
  checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",
  purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。",
  indType:"线路类型",indNative:"是否原生",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
@@ -612,7 +624,7 @@ function fetchJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>
 function detectOwn(){return fetchJSON("https://ipwho.is/?fields=ip",12000).then(d=>d.ip)
  .catch(()=>fetchJSON("/api/ip",15000).then(d=>d.ip));}
 /* ---------- checking ---------- */
-const EXPECTED=["Layer3 Intel","ipregistry","IPinfo","Scamalytics","proxycheck.io","ip-api","ipapi.is","ipwho.is","ip.sb","Shodan InternetDB","RDAP 注册库","RIPEstat BGP","RIPEstat RPKI","PeeringDB","StopForumSpam","AlienVault OTX","rDNS (DoH)","公开名录对质","RIPEstat 路由历史"];
+const EXPECTED=["Layer3 Intel","ipregistry","Scamalytics","proxycheck.io","ip-api","ipapi.is","ipwho.is","Shodan InternetDB","RDAP 注册库","RIPEstat BGP","RIPEstat RPKI","PeeringDB","StopForumSpam","rDNS (DoH)","公开名录对质","RIPEstat 路由历史"];
 let lineEls=[];
 function addLine(text,cls){const div=document.createElement("div");div.className="line"+(cls?" "+cls:"");
  div.textContent=text;clines.appendChild(div);lineEls.push(div);
@@ -664,6 +676,7 @@ function showResult(d){lastResult=d;renderResult(d);
  paper.classList.add("expand");
  setTimeout(()=>{$("#home").classList.add("gone");$("#result").classList.add("on");
   if(window.__ringArgs)drawRing(...window.__ringArgs);
+  if(window.__mapArgs)drawMap(...window.__mapArgs);
   scrollTo(0,0);setTimeout(()=>{$("#home").style.display="none";checking=false;},750);},reduced?60:620);}
 /* ---------- result render ---------- */
 const VERDICT={"residential":{en:"Residential line",zh:"纯正家宽"},
@@ -786,6 +799,78 @@ const BAND_LVL={A:"pristine",B:"clean",C:"fair",D:"risky",F:"burned"};
  document.addEventListener("touchstart",e=>{if(!w.contains(e.target))w.classList.remove("tip-on");},{passive:true});
 })();
 
+/* dotted world map: build-time grid from world-atlas countries-110m
+   (160x80, lat 80..-58, RLE per row, palette = ISO numeric ids).
+   Runtime zero external requests. Highlight = geo country; marker =
+   actual geo lat/lon with city label. */
+const MAPGRID={"cols":160,"rows":80,"lat0":80,"lat1":-58,"palette":["","000","004","012","024","031","032","036","040","044","050","051","056","064","068","070","072","076","084","090","100","104","108","112","116","120","124","140","144","148","152","156","158","170","178","180","188","191","192","203","204","208","214","218","222","226","231","232","233","238","246","250","266","268","270","276","288","300","304","320","324","328","340","348","352","356","360","364","368","372","376","380","384","392","398","400","404","408","410","417","418","426","428","430","434","440","450","454","458","466","478","484","496","498","499","504","508","512","516","524","528","540","554","558","562","566","578","586","591","598","600","604","608","616","620","624","642","643","646","682","686","688","694","704","705","706","710","716","724","728","729","732","740","752","756","760","762","764","768","780","784","788","792","795","800","804","807","818","826","834","840","854","858","860","862","887","894"],"grid":"x:0,1:q,4:0,3:q,1:0,4:q,4:0,l:1m,e:0,4:2y,x:0,2:39,1:0,1:39,y:0/r:0,1:q,d:0,4:q,5:0,l:1m,f:0,2:2y,12:0,1:39,x:0/s:0,5:q,1:0,3:q,2:0,1:q,2:0,2:q,a:0,h:1m,z:0,3:39,c:0,a:39,a:0,3:39,g:0/p:0,3:q,a:0,1:q,g:0,g:1m,x:0,2:39,d:0,a:39,v:0/o:0,9:q,2:0,2:q,3:0,4:q,1:0,1:q,9:0,e:1m,y:0,2:39,6:0,1:39,1:0,o:39,5:0,4:39,e:0/9:0,5:46,g:0,4:q,3:0,2:q,1:0,9:q,7:0,d:1m,l:0,4:2y,g:0,2:39,1:0,12:39,9:0/6:39,b:46,c:q,1:39,2:q,6:39,3:q,1:39,2:q,2:39,4:q,17:39,4:0,a:39,2:0,2:39,1:0,1:39,16:0,1:39,4:0/2:0,5:39,a:46,r:q,4:39,4:q,15:39,5:0,3:39,b:0,1:39,1b:0/2:39,1:0,3:39,b:46,o:q,5:39,4:q,1:39,1:q,15:39,3:0,2:39,1q:0/8:0,9:46,n:q,1:0,3:q,4:0,3:q,6:0,5:1m,9:0,1:1s,c:0,1:2y,4:3p,1:0,3:1e,1u:39,1:0/6:0,b:46,m:q,5:0,4:q,a:0,3:1m,l:0,3:2y,3:3p,2:0,4:1e,1m:39,1:0,5:39,2:0/7:0,5:46,1:0,1:46,2:0,2:46,k:q,8:0,3:q,b:0,1:1m,l:0,3:2y,3:3p,2:0,1:1e,2:0,1k:39,3:0,2:39,1:0,1:39,4:0/a:0,2:46,7:0,2:46,i:q,6:0,7:q,q:0,1:44,4:0,1:2y,1:0,2:3p,4:0,1:1c,1f:39,8:0,1:39,8:0/9:0,1:46,b:0,k:q,5:0,7:q,o:0,2:44,5:0,1:15,2:3p,2:0,3:2a,1d:39,8:0,3:39,8:0/7:0,1:46,e:0,l:q,2:0,9:q,o:0,1:44,a:0,1:39,2:2d,2:n,g:39,2:22,s:39,9:0,3:39,8:0/n:0,l:q,1:0,a:q,l:0,1:1x,1:0,2:44,2:0,1:2s,3:1j,5:35,3:n,d:39,8:22,j:39,1:v,9:39,5:0,2:39,9:0/n:0,l:q,1:0,a:q,n:0,3:44,1:0,1:2s,4:1j,3:35,3:41,1:n,1:41,7:39,2:22,3:39,8:22,9:39,1:2k,8:39,3:v,8:39,g:0/p:0,p:q,1:0,1:q,2:0,1:q,p:0,2:1f,1:c,3:1j,2:13,2:35,7:41,4:39,h:22,2:39,8:2k,2:39,2:2k,1:39,4:v,5:39,1:0,1:39,g:0/q:0,f:46,a:q,3:0,2:q,m:0,5:1f,3:1j,2:8,2:1r,2:41,1:2l,5:41,3:39,h:22,1:v,c:2k,7:v,1:39,1:v,2:39,i:0/p:0,i:46,6:q,1:46,1:q,s:0,4:1f,1:3q,2:1z,1:3g,1:11,1:1r,4:38,3:41,1:0,5:39,2:0,d:22,3:v,c:2k,7:v,2:39,j:0/p:0,i:46,3:q,4:46,1:0,1:q,r:0,4:1f,2:1z,2:0,2:f,1:3d,3:38,4:0,4:39,2:0,2:22,2:49,9:22,6:v,8:2k,8:v,3:39,2:0,1:21,g:0/p:0,i:46,2:q,4:46,r:0,4:3k,1:1f,4:0,1:1z,2:0,1:2m,1:3d,2:k,6:0,1:1h,2:39,2:0,2:22,4:49,4:22,2:27,1:22,7:v,6:2k,9:v,4:0,2:21,g:0/p:0,n:46,s:0,1:36,4:3k,5:0,1:1z,2:0,1:42,2:1l,1:3y,1:0,3:3y,1:0,1:3y,2:1h,1:5,2:0,3:3z,3:49,1:22,1:49,3:27,l:v,2:25,4:0,1:21,h:0/p:0,m:46,t:0,1:36,3:3k,7:0,1:1z,1:0,1:1l,2:0,8:3y,1:b,1:5,2:0,4:3z,2:49,2:3s,1:27,k:v,3:0,1:25,5:0,1:21,h:0/q:0,k:46,u:0,1:36,3:3k,6:0,1:1z,2:0,1:1l,2:0,8:3y,2:1v,2:0,1:3z,1:1v,4:3z,1:3s,1:2,1:3s,k:v,3:0,1:26,5:0,1:21,h:0/q:0,k:46,v:0,1:3k,2:0,4:3,1:3x,b:0,2:3r,2:1w,7:1v,1:3z,4:2,2:2z,k:v,2:0,2:26,2:0,3:21,h:0/r:0,i:46,w:0,2:2n,4:3,2:3x,b:0,2:3r,2:1w,7:1v,5:2,1:2z,2:1t,i:v,5:0,3:21,j:0/s:0,1:2j,f:46,w:0,3:2n,5:3,1:3x,1:2c,3:0,1:2c,6:0,1:3r,4:1w,6:1v,4:2,2:2z,2:1t,j:v,4:0,1:21,l:0/s:0,1:2j,1:0,3:2j,b:46,w:0,2:2n,6:3,4:2c,1:0,2:2c,4:43,1:1y,1:23,2:3b,2:1w,6:1v,3:2,3:2z,2:1t,j:v,q:0/u:0,5:2j,3:46,5:0,1:46,v:0,1:2n,8:3,7:2c,3:43,2:0,5:3b,2:0,4:1v,5:2z,4:1t,1:2r,5:v,1:1t,b:v,q:0/t:0,1:2j,1:0,5:2j,1:46,6:0,1:46,u:0,2:2n,8:3,7:2c,4:43,1:0,6:3b,1:0,5:1v,3:2z,6:1t,2:2r,1:v,1:d,2:1t,1:l,a:v,q:0/u:0,7:2j,10:0,2:2n,2:2i,7:3,7:2c,4:43,1:0,6:3b,4:0,1:1v,4:2z,8:1t,1:a,2:1t,2:l,9:v,r:0/w:0,5:2j,8:0,1:9,r:0,1:2n,1:3n,2:2i,2:2h,6:3,6:2c,5:43,1:0,6:3b,2:3w,5:0,9:1t,2:a,3:l,8:v,1:0,1:w,q:0/x:0,4:2j,5:0,1:12,1:0,1:12,s:0,1:2n,3:2i,3:2h,4:3,3:2w,1:t,3:2c,5:43,1:0,8:3b,2:2p,4:0,9:1t,1:0,3:l,1:v,2:3f,3:v,u:0/x:0,4:2j,3:0,1:2j,5:0,1:12,q:0,4:2i,4:2h,2:3,4:2w,3:t,1:2c,5:3m,2:0,7:3b,1:2p,6:0,7:1t,2:0,4:l,1:28,1:3f,x:0/y:0,3:2j,2:0,2:2j,7:0,2:16,n:0,4:2i,5:2h,5:2w,4:t,6:3m,1:0,4:3b,1:4b,2:2p,7:0,6:1t,4:0,1:l,2:3t,2:28,1:0,1:v,v:0/z:0,4:2j,1:1n,1:i,w:0,5:2i,4:2h,5:2w,4:t,5:3m,1:1b,2:0,5:4b,9:0,4:1t,5:0,2:l,3:3t,1:3f,5:0,1:34,q:0/13:0,2:1n,2:1q,t:0,2:3c,1:2i,6:2h,5:2w,4:t,6:3m,2:1b,1:0,4:4b,a:0,3:1t,7:0,1:l,3:3t,1:28,5:0,1:34,q:0/14:0,1:18,2:2v,u:0,1:1i,1:3c,4:2h,1:47,2:2w,1:2x,3:2w,4:t,6:3m,2:1a,1:1b,2:4b,c:0,3:1t,8:0,2:3t,2:o,1:3f,5:0,1:34,p:0/16:0,1:2v,u:0,1:37,2:1o,2:2h,3:47,1:2w,4:2x,1:p,3:t,4:3m,1:3l,1:3m,3:1a,3:0,1:3h,a:0,2:1t,b:0,1:o,2:3f,6:0,1:34,o:0/16:0,1:10,3:0,2:x,4:4a,1:3v,l:0,2:1o,2:20,1:47,1:1k,2:14,4:2x,1:p,3:t,1:3m,1:3l,2:3m,1:3l,4:1a,3:1,1:3h,b:0,1:1t,c:0,1:3f,w:0/17:0,1:30,1:0,1:30,2:x,5:4a,l:0,1:3e,1:2b,3:20,1:1k,1:3u,4:2x,2:p,1:t,3:r,4:3l,5:1a,1:1,1:3h,c:0,1:1t,1:s,8:0,1:3t,a:0,1:34,o:0/1a:0,3:x,4:4a,1:1p,l:0,1:2b,3:20,1:1k,1:3u,3:2x,3:p,5:r,3:3l,6:1a,1:3h,m:0,1:3t,a:0,1:34,o:0/1a:0,4:x,3:4a,1:1p,2:3o,1:1f,j:0,1:2b,5:0,2:2x,2:p,5:r,1:z,3:3l,1:24,3:1a,2:3h,l:0,1:1u,2:0,1:2g,5:0,2:2g,r:0/1a:0,4:x,1:4a,2:h,2:1p,1:3o,1:1f,r:0,3:p,1:y,6:z,1:40,3:24,3:3h,m:0,1:1u,1:0,1:2g,4:0,1:2g,1:1u,s:0/19:0,4:x,1:h,1:4a,7:h,q:0,1:19,1:1g,2:y,6:z,1:40,3:24,2:3h,o:0,1:1u,4:0,2:2g,2:1u,r:0/18:0,3:17,2:x,9:h,q:0,2:1g,2:y,5:z,2:40,3:24,1:3h,p:0,2:1u,2:0,4:1u,s:0/18:0,2:17,1:33,2:x,b:h,o:0,2:1g,1:y,6:z,1:3a,2:45,2:24,r:0,2:1u,2:0,3:1u,1:0,1:1u,5:0,1:1u,1:0,1:1u,i:0/18:0,1:17,4:33,e:h,m:0,2:y,6:z,1:m,3:45,1:24,r:0,2:1u,4:0,1:1u,7:0,4:1u,1:31,g:0/18:0,4:33,g:h,l:0,1:4,7:z,4:45,t:0,1:1u,6:0,2:1u,6:0,2:1u,2:31,2:0,1:31,c:0/19:0,2:33,i:h,l:0,1:4,6:z,5:45,t:0,3:1u,c:0,1:1u,2:31,f:0/19:0,2:33,h:h,m:0,4:4,3:z,1:4c,4:45,y:0,2:1u,9:0,1:31,1:0,1:31,5:0,1:j,8:0/19:0,4:33,1:h,1:e,d:h,m:0,4:4,3:z,2:4c,3:45,1q:0/1a:0,3:33,2:e,c:h,n:0,5:4,4:4c,3:2o,14:0,3:7,2:0,1:7,g:0/1a:0,3:33,4:e,a:h,m:0,5:4,5:4c,1:2f,2:2o,3:0,1:2e,y:0,1:7,1:0,2:7,3:0,1:7,g:0/1b:0,2:33,4:e,a:h,m:0,5:4,3:4c,2:2o,1:2f,2:2o,3:0,1:2e,x:0,6:7,2:0,2:7,f:0/1c:0,1:33,5:e,9:h,m:0,3:2q,2:4,1:2q,1:4c,3:3j,2:2o,3:0,2:2e,w:0,8:7,1:0,2:7,f:0/1d:0,5:e,8:h,o:0,3:2q,3:g,2:3j,2:2o,4:0,2:2e,w:0,b:7,f:0/1d:0,1:u,2:e,2:32,8:h,o:0,3:2q,3:g,2:3j,2:2o,4:0,2:2e,u:0,e:7,7:0,1:2t,6:0/1d:0,1:u,2:6,3:32,6:h,p:0,3:2q,4:g,1:3i,2:2o,3:0,2:2e,u:0,g:7,d:0/1d:0,1:u,4:6,2:32,3:h,r:0,3:2q,3:g,2:3i,2:2o,3:0,2:2e,t:0,i:7,c:0/1d:0,1:u,4:6,2:32,2:h,t:0,2:2q,1:g,4:3i,1:2o,z:0,i:7,c:0/1c:0,1:u,7:6,2:h,t:0,2:2q,5:3i,11:0,h:7,c:0/1c:0,1:u,6:6,3:h,u:0,4:3i,1:29,1:3i,11:0,h:7,c:0/1c:0,1:u,5:6,2:48,1:h,v:0,5:3i,12:0,h:7,c:0/1c:0,1:u,5:6,2:48,1:h,v:0,4:3i,13:0,4:7,5:0,7:7,d:0/1c:0,1:u,5:6,1:0,1:48,24:0,1:7,8:0,6:7,d:0/1c:0,1:u,6:6,2f:0,5:7,a:0,1:2u,2:0/1b:0,1:u,6:6,2h:0,3:7,c:0,1:2u,1:0/1b:0,1:u,4:6,2y:0,1:2u,1:0/1b:0,1:u,3:6,2l:0,2:7,a:0,1:2u,3:0/1c:0,3:6,2x:0,1:2u,3:0/1b:0,1:u,2:6,2w:0,2:2u,4:0/1b:0,1:u,2:6,32:0/1a:0,2:u,2:6,32:0/1a:0,1:u,2:6,33:0/1b:0,1:u,2:6,3:0,1:1d,2y:0/1b:0,1:u,1:0,1:6,32:0/1d:0,1:u,32:0/4g:0","alpha":{"AF":"004","DZ":"012","AO":"024","AR":"032","AM":"051","AU":"036","AT":"040","AZ":"031","BS":"044","BD":"050","BY":"112","BE":"056","BZ":"084","BJ":"204","BT":"064","BO":"068","BA":"070","BW":"072","BR":"076","BG":"100","BF":"854","BI":"108","KH":"116","CM":"120","CA":"124","CF":"140","TD":"148","CL":"152","CN":"156","CO":"170","CG":"178","CD":"180","CR":"188","CI":"384","HR":"191","CU":"192","CZ":"203","DK":"208","DO":"214","EC":"218","EG":"818","SV":"222","GQ":"226","ER":"232","EE":"233","ET":"231","FK":"238","FI":"246","FR":"250","GA":"266","GM":"270","GE":"268","DE":"276","GH":"288","GR":"300","GL":"304","GT":"320","GN":"324","GW":"624","GY":"328","HN":"340","HU":"348","IS":"352","IN":"356","ID":"360","IR":"364","IQ":"368","IE":"372","IL":"376","IT":"380","JP":"392","JO":"400","KZ":"398","KE":"404","KP":"408","KR":"410","KG":"417","LA":"418","LV":"428","LS":"426","LR":"430","LY":"434","LT":"440","MG":"450","MW":"454","MY":"458","ML":"466","MR":"478","MX":"484","MD":"498","MN":"496","ME":"499","MA":"504","MZ":"508","MM":"104","NA":"516","NP":"524","NL":"528","NC":"540","NZ":"554","NI":"558","NE":"562","NG":"566","MK":"807","NO":"578","OM":"512","PK":"586","PA":"591","PG":"598","PY":"600","PE":"604","PH":"608","PL":"616","PT":"620","RO":"642","RU":"643","RW":"646","SA":"682","SN":"686","RS":"688","SL":"694","SI":"705","SB":"090","SO":"706","ZA":"710","SS":"728","ES":"724","LK":"144","SD":"729","SR":"740","SE":"752","CH":"756","SY":"760","TW":"158","TJ":"762","TZ":"834","TH":"764","TG":"768","TT":"780","TN":"788","TR":"792","TM":"795","UG":"800","UA":"804","AE":"784","GB":"826","US":"840","UY":"858","UZ":"860","VE":"862","VN":"704","EH":"732","YE":"887","ZM":"894","ZW":"716","UK":"826","EU":"","AP":"","A1":"","A2":""}};
+let mapCells=null;
+function decodeMap(){
+ if(mapCells)return mapCells;
+ const pal=MAPGRID.palette;mapCells=[];
+ for(const row of MAPGRID.grid.split("/")){
+   const r=[];
+   for(const seg of row.split(",")){const [n,i]=seg.split(":");const v=pal[parseInt(i,36)];
+     for(let k=0;k<parseInt(n,36);k++)r.push(v);}
+   mapCells.push(r);
+ }
+ return mapCells;
+}
+function drawMap(country,cname,city,lat,lon){
+ const wrap=$("#mapWrap"),cv=$("#mapCanvas"),lab=$("#mapLabel");
+ if(!wrap||!cv)return;
+ const W=wrap.clientWidth,H=wrap.clientHeight;
+ if(!W||!H)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=W*dpr;cv.height=H*dpr;
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);
+ const cells=decodeMap(),cols=MAPGRID.cols,rows=MAPGRID.rows;
+ const num=country?MAPGRID.alpha[String(country).toUpperCase()]:null;
+ const sx=W/cols,sy=H/rows,rBase=Math.min(sx,sy)*0.44;
+ let seed=987654321;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+ /* two passes: grey land first, highlighted country on top, so later
+    grey neighbour dots can never paint over the highlight's edge */
+ const dots=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+   const v=cells[y][x];if(!v)continue;
+   dots.push({v,cx:(x+0.5)*sx+(rnd()-0.5)*0.5,cy:(y+0.5)*sy+(rnd()-0.5)*0.5,
+     r:rBase*(0.75+rnd()*0.55),j:rnd()});
+ }
+ for(const d of dots){
+   if(num&&d.v===num)continue;
+   ctx.fillStyle=`rgba(230,222,200,${0.34+d.j*0.26})`;
+   ctx.beginPath();ctx.arc(d.cx,d.cy,d.r*0.92,0,6.2832);ctx.fill();
+ }
+ if(num)for(const d of dots){
+   if(d.v!==num)continue;
+   ctx.fillStyle=`rgba(${242+d.j*13|0},${108+d.j*30|0},${42+d.j*20|0},0.98)`;
+   ctx.beginPath();ctx.arc(d.cx,d.cy,d.r*1.32,0,6.2832);ctx.fill();
+ }
+ const hasLoc=lat!=null&&lon!=null&&isFinite(Number(lat))&&isFinite(Number(lon));
+ if(hasLoc){
+   const mx=Math.max(8,Math.min(W-8,(Number(lon)+180)/360*W));
+   const my=Math.max(8,Math.min(H-8,(MAPGRID.lat0-Number(lat))/(MAPGRID.lat0-MAPGRID.lat1)*H));
+   ctx.strokeStyle="rgba(255,240,210,.95)";ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.arc(mx,my,6.5,0,6.2832);ctx.stroke();
+   ctx.fillStyle="#ff7a3c";ctx.beginPath();ctx.arc(mx,my,2.4,0,6.2832);ctx.fill();
+   if(city){
+     ctx.font="600 11px 'Courier New',monospace";
+     const tw=ctx.measureText(city).width;
+     let tx=mx+11;if(tx+tw>W-4)tx=mx-11-tw;
+     const ty=Math.max(12,Math.min(H-6,my+4));
+     ctx.shadowColor="rgba(0,0,0,.85)";ctx.shadowBlur=4;
+     ctx.fillStyle="rgba(255,244,220,.96)";ctx.fillText(city,tx,ty);
+     ctx.shadowBlur=0;
+   }
+ }
+ lab.textContent=[cname,country].filter(Boolean).join(" · ")+(hasLoc?"":" · "+t("mapNoLoc"));
+}
+let mapResizeT=null;
+addEventListener("resize",()=>{clearTimeout(mapResizeT);mapResizeT=setTimeout(()=>{
+ if(lastResult&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);},180);});
+
+
 function renderResult(d){
  const c=d.consensus||{},a=c.attribute||{},p=c.purity||{},g=d.geo||{},gf=(c.geo&&c.geo.fields)||{};
  $("#rIpInput").value=d.ip||"";rIpValidate();
@@ -803,7 +888,13 @@ function renderResult(d){
  $("#rLevel").textContent=(BAND[p.band]&&BAND[p.band][LANG])||trFrag(p.level)||t("grade");
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
  window.__ringArgs=[score,p.grade,p.basis];
- if(document.getElementById("result").classList.contains("on"))drawRing(score,p.grade,p.basis);
+ const gc=RING_COLORS[p.grade]||RING_COLORS.C;
+ const mix=(c,f)=>`rgb(${c.map(v=>Math.min(255,Math.round(v*f))).join(",")})`;
+ document.documentElement.style.setProperty("--score-hi",mix(gc,1.45));
+ document.documentElement.style.setProperty("--score-lo",mix(gc,0.82));
+ if(document.getElementById("result").classList.contains("on")){drawRing(score,p.grade,p.basis);
+   drawMap(country,cname,city,g.lat,g.lon);}
+ window.__mapArgs=[country,cname,city,g.lat,g.lon];
  renderIndicators(d,c,a,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>

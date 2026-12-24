@@ -171,6 +171,24 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   box-shadow:0 14px 30px rgba(0,0,0,.5)}
 .ring-tip b{display:block;font-size:14px;margin-bottom:2px}
 .ring-wrap:hover .ring-tip,.ring-wrap:focus-within .ring-tip,.ring-wrap.tip-on .ring-tip{opacity:1;transform:translate(-50%,0)}
+/* in-place recheck: old result dims, ring sweeps while loading */
+#result .grid .card{transition:opacity .45s ease,filter .45s ease}
+#result.rechecking .grid .card{opacity:.52;filter:saturate(.65)}
+#result.rechecking .grid .card.ord1{opacity:.94;filter:none}
+#result.rechecking .grid{pointer-events:none}
+.r-progress{height:3px;margin-top:16px;border-radius:99px;overflow:hidden;background:rgba(243,237,219,.12);
+ opacity:0;transition:opacity .3s}
+.r-progress i{display:block;height:100%;width:38%;border-radius:99px;
+ background:linear-gradient(90deg,transparent,#e8c98a,#d97b36,transparent);transform:translateX(-110%)}
+#result.rechecking .r-progress{opacity:1}
+#result.rechecking .r-progress i{animation:rSweep 1.5s ease-in-out infinite}
+@keyframes rSweep{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+.r-error{display:none;margin-top:14px;padding:11px 16px;border-radius:14px;font-size:14px;line-height:1.55;
+ color:#ffd9c4;background:rgba(150,58,36,.28);border:1px solid rgba(228,120,80,.45)}
+.r-error.on{display:block}
+#rCheckBtn:disabled{opacity:.55;cursor:wait}
+.ring-center .big.loading{animation:scorePulse 1.3s ease-in-out infinite}
+@keyframes scorePulse{0%,100%{opacity:.45}50%{opacity:1}}
 @media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}
 .ring-wrap .grade{right:-38px;bottom:-12px}.ring-wrap .grade b{font-size:34px}.ring-wrap .grade span{font-size:11px}}
 
@@ -370,6 +388,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
     </div>
   </div>
 
+  <div class="r-progress" aria-hidden="true"><i></i></div>
+  <div class="r-error" id="rError" role="alert"></div>
   <div class="grid">
     <div class="col col-l">
     <section class="card ord1">
@@ -462,7 +482,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  stableOrigin:"stable",countryWord:"country",cityWord:"city",roasWord:"ROAs",
  yes:"Yes",noNotProven:"No / not proven",suspected:"Suspected",notFlagged:"Not flagged",nonePtr:"none · no PTR",
  checkedAt:"Checked",mapNoLoc:"location not checked",asking:"asking…",stillAsking:"still asking — some sources are slow…",
- checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",
+ checkFailed:"the check failed",retryHint:"press enter to retry",noAnswer:"no answer",checkingWord:"checking…",
  purityLine:"purity",gradeWord:"grade",doneWord:"done.",
  indType:"Line type",indNative:"Native",spectrumLeft:"← Residential",spectrumRight:"Proxy / Hosting →",
  typePure:"Pure residential",typePending:"Residential — unconfirmed",typeSuspectedFake:"Suspected fake residential",
@@ -501,7 +521,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  stableOrigin:"稳定",countryWord:"国家",cityWord:"城市",roasWord:"条 ROA",
  yes:"是",noNotProven:"否 / 未证实",suspected:"疑似",notFlagged:"未标记",nonePtr:"无 PTR",
  checkedAt:"检测于",mapNoLoc:"位置未查",asking:"询问中…",stillAsking:"还在等——有些源比较慢…",
- checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",
+ checkFailed:"检测失败",retryHint:"按回车重试",noAnswer:"无应答",checkingWord:"查询中…",
  purityLine:"纯净度",gradeWord:"等级",doneWord:"完成。",
  indType:"线路类型",indNative:"是否原生",spectrumLeft:"← 家宽",spectrumRight:"代理 / 机房 →",
  typePure:"纯正家宽",typePending:"家宽待核",typeSuspectedFake:"疑似伪家宽",
@@ -518,7 +538,7 @@ function applyStatic(){document.documentElement.lang=LANG==="zh"?"zh-CN":"en";do
  document.querySelectorAll(".lang-toggle button").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));}
 function setLang(l){LANG=l==="zh"?"zh":"en";try{localStorage.setItem("ondvv-lang",LANG);}catch(e){}
  applyStatic();dateline();validate();
- if(lastResult&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);}
+ if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);}
 function dateline(){const d=new Date(),el=document.getElementById("dateline");if(!el)return;
  el.textContent=LANG==="zh"?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`
    :`${d.toLocaleString("en-US",{month:"short"})} ${d.getDate()}, ${d.getFullYear()}`;}
@@ -795,6 +815,46 @@ function drawRing(score,grade,basis){
    if(k<1)ringRAF=requestAnimationFrame(step);else ringRAF=null;};
  ringRAF=requestAnimationFrame(step);
 }
+/* loading ring: sand particles with a warm sweep travelling the circle */
+function startRingLoading(){
+ const wrap=$("#ringWrap"),cv=$("#ringCanvas"),tip=$("#ringTip");
+ if(!wrap||!cv)return;
+ tip.innerHTML="";wrap.setAttribute("aria-label",t("checkingWord"));
+ if(ringRAF)cancelAnimationFrame(ringRAF);ringRAF=null;
+ const size=wrap.clientWidth||196,dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=size*dpr;cv.height=size*dpr;
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ const mobile=window.innerWidth<=640,N=mobile?2800:5600;
+ const cx=size/2,cy=size/2,R=size*0.425,band=size*0.13;
+ let seed=987654;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+ const parts=[];
+ for(let i=0;i<N;i++){
+   const frac=i/N,ang=-Math.PI/2+frac*Math.PI*2+(rnd()-.5)*0.012;
+   const rr=R+(rnd()+rnd()-1)*band*0.55;
+   parts.push({x:cx+Math.cos(ang)*rr,y:cy+Math.sin(ang)*rr,frac,
+     r:0.8+rnd()*1.25,v:0.72+rnd()*0.55,spark:rnd()<0.06});
+ }
+ const paint=head=>{
+   ctx.clearRect(0,0,size,size);
+   ctx.strokeStyle="rgba(243,237,219,0.10)";ctx.lineWidth=band*0.92;
+   ctx.beginPath();ctx.arc(cx,cy,R,0,6.2832);ctx.stroke();
+   for(const q of parts){
+     let d=head-q.frac;d-=Math.floor(d);            /* 0 at sweep head, grows behind */
+     const glow=Math.exp(-d*4.2);                   /* warm arc trailing the head */
+     const breathe=0.85+0.15*Math.sin(head*6.2832*2+q.frac*6.2832);
+     const warm=[232,170,96],pale=[196,192,168];
+     const col=q.spark?[245,240,220]:
+       [pale[0]+(warm[0]-pale[0])*glow,pale[1]+(warm[1]-pale[1])*glow,pale[2]+(warm[2]-pale[2])*glow];
+     const a=(0.16+0.72*glow)*breathe;
+     ctx.fillStyle=`rgba(${col[0]*q.v|0},${col[1]*q.v|0},${col[2]*q.v|0},${a})`;
+     ctx.beginPath();ctx.arc(q.x,q.y,q.r*(0.85+0.4*glow),0,6.2832);ctx.fill();
+   }
+ };
+ if(reduced){paint(0.25);return;}                  /* static frame; text says checking */
+ const t0=performance.now();
+ const step=now=>{paint(((now-t0)/2600)%1);ringRAF=requestAnimationFrame(step);};
+ ringRAF=requestAnimationFrame(step);
+}
 const BAND_LVL={A:"pristine",B:"clean",C:"fair",D:"risky",F:"burned"};
 (function(){const w=document.getElementById("ringWrap");if(!w)return;
  w.addEventListener("touchstart",()=>w.classList.toggle("tip-on"),{passive:true});
@@ -870,7 +930,7 @@ function drawMap(country,cname,city,lat,lon){
 }
 let mapResizeT=null;
 addEventListener("resize",()=>{clearTimeout(mapResizeT);mapResizeT=setTimeout(()=>{
- if(lastResult&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);},180);});
+ if(lastResult&&!checking&&document.getElementById("result").classList.contains("on"))renderResult(lastResult);},180);});
 
 
 function renderResult(d){
@@ -885,7 +945,7 @@ function renderResult(d){
  if(arb&&arb.winner)where+=` · ${t("probeArb")}: ${esc(arb.winner)}`;
  $("#rWhere").innerHTML=where||nc();
  const score=(typeof p.score==="number")?p.score:null;
- $("#rScore").textContent=score??"—";$("#rGrade").textContent=p.grade||"—";
+ $("#rScore").textContent=score??"—";$("#rScore").classList.remove("loading");$("#rGrade").textContent=p.grade||"—";
  const BAND={pristine:{en:"pristine",zh:"纯净"},clean:{en:"clean",zh:"干净"},fair:{en:"fair",zh:"一般"},risky:{en:"high risk",zh:"高风险"},burned:{en:"burned",zh:"烧毁"}};
  $("#rLevel").textContent=(BAND[p.band]&&BAND[p.band][LANG])||trFrag(p.level)||t("grade");
  document.documentElement.style.setProperty("--score-x",(score??50)+"%");
@@ -1003,19 +1063,34 @@ $("#myIpBtn").addEventListener("click",()=>{userTook=true;
  const go=ip=>{ownIP=ip;typeInto(ip,()=>startCheck());};
  if(ownIP)go(ownIP);else detectOwn().then(go).catch(()=>{$("#hint").textContent=t("hintNoOwn");});});
 $("#againBtn").addEventListener("click",()=>{location.href=location.pathname;});
-/* result-page IP input: re-check in place via the same paper checking flow */
+/* result-page IP input: re-check in place, never back to the home paper.
+   Old cards dim, the sand ring sweeps while loading, failure stays here. */
 const rIpInput=$("#rIpInput");
 function rIpValidate(){const ok=validIP(rIpInput.value);
  rIpInput.classList.toggle("bad",!ok&&rIpInput.value.length>0);
  $("#rIpDot").classList.toggle("on",!ok&&rIpInput.value.length>0);return ok;}
 function recheckFromResult(){if(checking)return;
  if(!rIpValidate()){rIpInput.focus();return;}
- input.value=rIpInput.value.trim();userTook=true;
- $("#result").classList.remove("on");
- const home=$("#home");home.style.display="";home.classList.remove("gone");
- paper.classList.remove("expand");clines.style.display="none";
- $("#sheet").style.visibility="visible";
- validate();syncHome();startCheck();}
+ const ip=rIpInput.value.trim();
+ checking=true;userTook=true;input.value=ip;
+ history.replaceState(null,"","?ip="+encodeURIComponent(ip));
+ const res=$("#result"),btn=$("#rCheckBtn"),err=$("#rError");
+ err.classList.remove("on");err.textContent="";
+ res.classList.add("rechecking");res.setAttribute("aria-busy","true");
+ btn.disabled=true;btn.textContent=t("checkingWord");
+ $("#rScore").classList.add("loading");   /* old score pulses while ring sweeps */
+ $("#rLevel").textContent=t("checkingWord");
+ startRingLoading();
+ const finish=()=>{checking=false;res.classList.remove("rechecking");
+   res.removeAttribute("aria-busy");btn.disabled=false;btn.textContent=t("checkBtn");};
+ fetchJSON("/api/ip?ip="+encodeURIComponent(ip),60000)
+  .then(d=>{if(!d||d.ok===false)throw new Error(t("noAnswer"));
+    finish();lastResult=d;renderResult(d);})
+  .catch(e=>{finish();
+    if(lastResult)renderResult(lastResult);       /* restore old score + ring */
+    rIpInput.value=ip;rIpValidate();
+    err.textContent=t("checkFailed")+" — "+(e&&e.message?e.message:t("noAnswer"))+". "+t("retryHint")+".";
+    err.classList.add("on");rIpInput.focus();rIpInput.select();});}
 rIpInput.addEventListener("input",rIpValidate);
 rIpInput.addEventListener("keydown",e=>{if(e.key==="Enter")recheckFromResult();});
 $("#rCheckBtn").addEventListener("click",recheckFromResult);

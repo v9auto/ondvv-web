@@ -150,9 +150,10 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .map-label{position:absolute;left:6px;top:2px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   text-transform:uppercase;color:rgba(243,237,219,.78);text-shadow:0 1px 4px rgba(0,0,0,.75);pointer-events:none}
-.map-wrap .grade{position:absolute;right:8px;bottom:2px;margin:0;padding:0;pointer-events:none}
-.map-wrap .grade b{filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
-.map-wrap .grade span{text-shadow:0 1px 5px rgba(0,0,0,.85)}
+.ring-wrap .grade{position:absolute;right:-8px;bottom:-4px;z-index:3;margin:0;padding:2px 4px 0 8px;
+  text-align:right;pointer-events:none}
+.ring-wrap .grade b{font-size:44px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+.ring-wrap .grade span{font-size:12px;text-shadow:0 1px 5px rgba(0,0,0,.85)}
 /* gradient score numeral + grade letter, tinted by grade */
 .ring-center .big,.grade b{background:linear-gradient(180deg,var(--score-hi,#f3eddb),var(--score-lo,#cfc4a4));
   -webkit-background-clip:text;background-clip:text;color:transparent}
@@ -170,7 +171,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   box-shadow:0 14px 30px rgba(0,0,0,.5)}
 .ring-tip b{display:block;font-size:14px;margin-bottom:2px}
 .ring-wrap:hover .ring-tip,.ring-wrap:focus-within .ring-tip,.ring-wrap.tip-on .ring-tip{opacity:1;transform:translate(-50%,0)}
-@media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}}
+@media(max-width:640px){.ring-wrap{width:158px;height:158px}.ring-center .big{font-size:60px}.ring-tip{width:200px}
+.ring-wrap .grade{right:-6px;bottom:-3px}.ring-wrap .grade b{font-size:36px}.ring-wrap .grade span{font-size:11px}}
 
 /* main indicator band: type + native, gradient, grain-frosted */
 .ind-band{margin-top:13px;padding-top:14px;border-top:1px solid rgba(243,237,219,.16)}
@@ -372,8 +374,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
     <div class="col col-l">
     <section class="card ord1">
       <div class="label" data-i18n="purityScore">Purity Score</div>
-      <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="ring-tip" id="ringTip"></div></div>
-        <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas><div class="map-label" id="mapLabel"></div><div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div></div></div>
+      <div class="big-row"><div class="ring-wrap" id="ringWrap" tabindex="0" role="img" aria-label="purity ring"><canvas id="ringCanvas"></canvas><div class="ring-center"><div class="big" id="rScore">—</div><div class="big-sub">/ 100</div></div><div class="grade"><b id="rGrade">—</b><span id="rLevel">grade</span></div><div class="ring-tip" id="ringTip"></div></div>
+        <div class="map-wrap" id="mapWrap"><canvas id="mapCanvas" role="img" aria-label="dotted world map"></canvas><div class="map-label" id="mapLabel"></div></div></div>
       <div class="ind-band" id="rIndicators"></div>
     </section>
     <section class="card ord4">

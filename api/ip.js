@@ -1,5 +1,6 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.2
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.3
+   v3.7.3 变更（外部批评五条全修）：RDAP label 只认国家名整名映射、两字母代码过 ISO 白名单（防 CA 州代码误判加拿大）；AbuseIPDB 未来/无效举报日期不计近期、类别不入集；ASN 确定性选取（RIPEstat 优先、固定回退序，不再竞速），多起源逐个查 RPKI（任一 valid 即 valid、全部 invalid 才 invalid，origins 明细入字段）；Scamalytics 日期字段存在但无效/未来降为 info 不当当前证据；PeeringDB 按 asn 精确匹配+status=ok 选记录，ISP/cable/dsl 自报降 grade C 弱旁证且不进 registry 家族票（运营方类型不证明本 IP 住宅）。
    v3.7.2 变更（原生判定稳定性）：结果缓存键加入 apiVersion，旧版缓存
    （含修复前 registration.country=null 的响应）自然失效，版本升级自动换键；
    RDAP 超时/网络错误/5xx/429 时重试一次（首试 4s、重试 4s，404 无记录
@@ -81,8 +82,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.2 (+https://ondvv.com)';
-const V = '3.7.2';
+const UA = 'ondvv-ipcheck/3.7.3 (+https://ondvv.com)';
+const V = '3.7.3';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -358,10 +359,13 @@ const RDAP_COUNTRY_NAMES = {
   'costa rica': 'CR', 'bahamas': 'BS', 'bermuda': 'BM', 'cayman islands': 'KY',
   'british virgin islands': 'VG', 'virgin islands': 'VI', 'puerto rico': 'PR'
 };
+/* ISO 3166-1 alpha-2 已分配代码白名单（+UK 保留码，实际使用常见）：
+   两字母值只有在名单内才认作国家码，WA 这类州代码直接拒绝（v3.7.3）。 */
+const ISO_ALPHA2 = new Set(('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW UK').split(' '));
 function vcardCountry(entities) {
   const two = v => {
-    const s = String(v == null ? '' : v).trim();
-    return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : null;
+    const s = String(v == null ? '' : v).trim().toUpperCase();
+    return ISO_ALPHA2.has(s) ? s : null;
   };
   const byName = v => {
     const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -374,13 +378,16 @@ function vcardCountry(entities) {
       return two(c) || byName(c);
     }
     if (typeof val === 'string') {
+      /* 字符串形态不是结构化组件，尾段可能是州代码：只认国家名整名映射 */
       const parts = val.split(/[,;]/).map(s => s.trim()).filter(Boolean);
       const last = parts[parts.length - 1];
-      return two(last) || byName(last);
+      return byName(last);
     }
     return null;
   }
-  /* adr label 是格式化地址，国家名在末行（ARIN 用字面 \n 分隔） */
+  /* adr label 是格式化地址（RFC 9083 不保证行序），国家名在末行
+     （ARIN 用字面 \n 分隔）。只认国家名整名映射，绝不取末尾两字母：
+     地址以 "Mountain View, CA" 结尾时 CA 是加州、不是加拿大（v3.7.3）。 */
   function fromLabel(label) {
     if (!label) return null;
     const lines = String(label).split(/\\n|\n/).map(s => s.trim()).filter(Boolean);
@@ -388,7 +395,7 @@ function vcardCountry(entities) {
     const last = lines[lines.length - 1];
     const seg = last.split(',').map(s => s.trim()).filter(Boolean);
     const tail = seg[seg.length - 1];
-    return byName(tail) || byName(last) || two(tail);
+    return byName(tail) || byName(last);
   }
   function fromEntity(e) {
     const v = (e && e.vcardArray && e.vcardArray[1]) || [];
@@ -547,6 +554,58 @@ async function s_rpki(asn, prefix) {
     facts: { rpki: data.status || null }
   };
 }
+/* 多起源 RPKI 聚合（v3.7.3）：任一有效起源 valid 即整体 valid（ROA 授权
+   任一起源宣告即合规）；全部已知起源都 invalid 才 invalid；其余
+   （notfound/unknown 混杂、无 ROA）不冒充 invalid。纯函数供离线测试。 */
+function aggregateRpki(origins) {
+  const known = (origins || []).filter(o => o && o.status);
+  if (!known.length) return null;
+  if (known.some(o => /^valid$/i.test(o.status))) return 'valid';
+  if (known.every(o => /^invalid/i.test(o.status))) return 'invalid';
+  if (known.some(o => /notfound/i.test(o.status))) return 'notfound';
+  return known[0].status;
+}
+async function s_rpki_multi(asns, prefix) {
+  const uniq = Array.from(new Set((asns || []).map(a => String(a).replace(/^AS/i, '')).filter(Boolean)));
+  if (!uniq.length || !prefix) throw new Error('无 ASN / 前缀');
+  if (uniq.length === 1) {
+    const one = await s_rpki(uniq[0], prefix);
+    one.fields.origins = [{ asn: 'AS' + uniq[0], status: one.fields.status, roas: one.fields.roas }];
+    return one;
+  }
+  const settled = await Promise.all(uniq.map(async a => {
+    try {
+      const r = await s_rpki(a, prefix);
+      return { asn: 'AS' + a, status: r.fields.status, roas: r.fields.roas };
+    } catch (e) {
+      return { asn: 'AS' + a, status: null, roas: null, error: e.message };
+    }
+  }));
+  const status = aggregateRpki(settled);
+  if (!status) throw new Error('多起源 RPKI 全部查询失败');
+  const roas = settled.reduce((n, o) => n + (o.roas || 0), 0);
+  return {
+    id: 'rpki', name: 'RIPEstat RPKI', group: 'reg', keyless: true,
+    say: 'RPKI 校验状态：' + status + '（多起源 ' +
+      settled.map(o => o.asn + '=' + (o.status || '查询失败')).join('、') +
+      '；任一 valid 即 valid，全部 invalid 才 invalid）',
+    score: null,
+    fields: { status, roas, origins: settled, description: null },
+    ev: [],
+    facts: { rpki: status, rpkiOrigins: settled }
+  };
+}
+/* ASN 确定性选取（v3.7.3）：候选已按优先级排好（RIPEstat network-info
+   第一，与前缀同源同口径；回退 ip-api → ipapi.is → proxycheck → ipwho），
+   取第一个有效者。响应快慢不再影响选谁，两次查询结果可复现。 */
+function pickDeterministicAsn(candidates) {
+  for (const c of (candidates || [])) {
+    if (!c || c.asn == null) continue;
+    const a = String(c.asn).replace(/^AS/i, '').trim();
+    if (/^\d+$/.test(a)) return { asn: a, source: c.source || null };
+  }
+  return { asn: null, source: null };
+}
 
 /* RIPEstat routing-history 解析（v3.7）：接口会连覆盖前缀（less-specific）
    一起返回，必须只认与查询前缀完全一致的条目，否则起源数会被母段污染
@@ -597,19 +656,31 @@ async function s_routing_history(prefix, asn) {
   };
 }
 
+/* PeeringDB 多条记录选记录（v3.7.3）：asn 精确匹配优先、其中 status=ok
+   优先；无精确匹配回退第一条。旧版直接取 data[0]，多条时可能取到
+   已删除/待审或别的网络的记录。纯函数供离线测试。 */
+function selectPdbRecord(records, asn) {
+  const list = Array.isArray(records) ? records.filter(Boolean) : [];
+  if (!list.length) return null;
+  const exact = list.filter(r => r.asn != null && String(r.asn) === String(asn));
+  if (!exact.length) return list[0];
+  return exact.find(r => !r.status || /^ok$/i.test(String(r.status))) || exact[0];
+}
 /* PeeringDB：运营方在库里的自报网络类型 */
 async function s_pdb(asn) {
   if (!asn) throw new Error('无 ASN');
   const d = await getJSON('https://www.peeringdb.com/api/net?asn=' + asn, 9000);
-  const n = d && d.data && d.data[0];
+  const n = selectPdbRecord(d && d.data, asn);
   if (!n) throw new Error('未登记');
   const ev = [];
   const it = String(n.info_type || '');
-  /* 只有明确的消费级接入类型才是住宅证据。NSP（骨干 / 转接）、IXP、Route Server、Content、
-     Facility 描述的是「运营方属于哪一类网络」，不等于「这条地址是住宅还是企业」——
-     把 NSP 当住宅（旧版）会把 AT&T 这类真家宽算成企业/机构，属判定错误。 */
+  /* info_type 描述的是「运营方属于哪一类网络」，不等于「这条地址是住宅
+     还是企业」：大运营商 ASN 下同样挂机房/企业段。v3.7.3 起 ISP/cable/dsl
+     只作 grade C 弱旁证（k=info 不进家族计票），文案标明运营方自报；
+     Content/Enterprise 同为自报但指向部署侧，维持 grade B 计票不变，
+     避免无谓翻动既有 hosting/business 样本判定。 */
   if (/^isp$/i.test(it) || /cable|dsl/i.test(it)) {
-    ev.push({ k: 'residential', txt: 'PeeringDB 自报类型：' + it + '（消费级宽带 / ISP）', grade: 'B' });
+    ev.push({ k: 'info', txt: 'PeeringDB 运营方自报类型：' + it + '（运营方自报，只说明运营方网络类别，不证明本条 IP 是住宅，弱旁证不计票）', grade: 'C' });
   } else if (/content/i.test(it)) {
     ev.push({ k: 'hosting', txt: 'PeeringDB 自报类型：' + it + '（内容 / 托管侧）', grade: 'B' });
   } else if (/enterprise|network services reseller/i.test(it)) {
@@ -624,6 +695,8 @@ async function s_pdb(asn) {
          (ev.length ? '' : '；该类别只描述运营方，不构成本条地址的属性证据'),
     score: null,
     fields: {
+      asn: n.asn != null ? n.asn : null, status: n.status || null,
+      records: (d.data || []).length,
       name: n.name || null, info_type: n.info_type || null, policy_general: n.policy_general || null,
       ratio: n.ratio || null, irr_as_set: n.irr_as_set || null, traffic: n.info_traffic || null,
       looking_glass: n.looking_glass || null, updated: n.updated || null
@@ -1228,11 +1301,13 @@ function summarizeAbuseReports(reports, confidence, nowMs) {
   list.forEach(r => {
     const t = Date.parse(r && r.reportedAt);
     const cats = (r && r.categories) || [];
-    cats.forEach(c => catsAll.add(c));
+    /* 日期无法解析的举报整条跳过（类别也不入集）；未来日期（age 为负，
+       留 1 天时钟容差）不算近期举报，防坏数据阻止时间衰减（v3.7.3） */
     if (!isFinite(t)) return;
+    cats.forEach(c => catsAll.add(c));
     const age = (now - t) / 864e5;
-    if (age <= 30) r30++;
-    if (age <= 90) {
+    if (age >= -1 && age <= 30) r30++;
+    if (age >= -1 && age <= 90) {
       r90++;
       cats.forEach(c => cats90.add(c));
       if (r.reporterId != null) reporters90.add(r.reporterId);
@@ -1428,17 +1503,26 @@ async function s_scamalytics(ip, key, user) {
      不进计票，不等于当前共享）；只有布尔标记无日期 = 当前标记（grade B）。 */
   const ev = [];
   const rp = p.resproxy;
-  let rpAgeDays = null;
+  let rpAgeDays = null, rpDateAnomaly = false;
   if (rp && rp.lastSeenAt) {
     const t = Date.parse(String(rp.lastSeenAt).replace(' ', 'T') + (/Z|[+-]\d{2}:?\d{2}$/.test(String(rp.lastSeenAt)) ? '' : 'Z'));
-    if (isFinite(t)) rpAgeDays = Math.floor((Date.now() - t) / 864e5);
+    if (isFinite(t)) {
+      rpAgeDays = Math.floor((Date.now() - t) / 864e5);
+      /* 日期字段存在但为未来（留 1 天容差）：坏数据不当当前证据（v3.7.3） */
+      if (rpAgeDays < -1) rpDateAnomaly = true;
+    } else {
+      /* 日期字段存在却无法解析：与「无日期纯布尔标记」分开，不当当前证据 */
+      rpDateAnomaly = true;
+    }
   }
   const rpDesc = rp ? ('住宅代理记录' + (rp.provider ? '（服务商 ' + rp.provider + '）' : '') +
     (rp.firstSeenAt ? '，首次 ' + String(rp.firstSeenAt).slice(0, 10) : '') +
     (rp.lastSeenAt ? '，最后 ' + String(rp.lastSeenAt).slice(0, 10) : '') +
     (rp.daysSeen != null ? '，累计 ' + rp.daysSeen + ' 天' : '')) : null;
   if (rp && rp.isResproxy === true) {
-    if (rpAgeDays != null && rpAgeDays > 180) {
+    if (rpDateAnomaly) {
+      ev.push({ k: 'info', grade: 'C', txt: 'Scamalytics ' + rpDesc + '：日期异常（last_seen_at 无法解析或为未来日期），不当作当前住宅代理证据，只作记录说明' });
+    } else if (rpAgeDays != null && rpAgeDays > 180) {
       ev.push({ k: 'info', grade: 'C', txt: 'Scamalytics ' + rpDesc + '：最后活跃已超 180 天，只作历史说明，不证明当前仍在共享' });
     } else {
       ev.push({ k: 'residentialProxy', grade: rpAgeDays != null && rpAgeDays > 30 ? 'C' : 'B',
@@ -1454,7 +1538,7 @@ async function s_scamalytics(ip, key, user) {
       + (p.dc != null ? '；数据中心 ' + (p.dc ? '是' : '否') : '')
       + (rpDesc ? '；' + rpDesc : ''),
     score: num,
-    fields: { score: num, risk: p.r || null, proxy: p.px, datacenter: p.dc, external_blacklist: p.ext, residential_proxy: rp ? Object.assign({}, rp, { ageDays: rpAgeDays }) : null, status: (d && d.scamalytics && d.scamalytics.status) || (d && d.status) || null },
+    fields: { score: num, risk: p.r || null, proxy: p.px, datacenter: p.dc, external_blacklist: p.ext, residential_proxy: rp ? Object.assign({}, rp, { ageDays: rpAgeDays, dateAnomaly: rpDateAnomaly }) : null, status: (d && d.scamalytics && d.scamalytics.status) || (d && d.status) || null },
     ev,
     risk: { name: 'Scamalytics', score: num, say: '欺诈风险分 ' + num + '/100（0–19 低 / 20–59 中 / 60+ 高）' }
   };
@@ -1844,8 +1928,11 @@ function buildConsensus(input) {
     if (regFacts.pdbType) {
       const it = String(regFacts.pdbType);
       const asnLbl = regFacts.bgpAsns && regFacts.bgpAsns.length ? 'AS' + regFacts.bgpAsns[0] : '该 ASN';
-      if (/^isp$/i.test(it) || /cable|dsl/i.test(it)) addClaim('residential', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
-      else if (/content/i.test(it)) addClaim('hosting', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
+      /* ISP/cable/dsl 自报（v3.7.3）不再记 registry 家族住宅票：运营方
+         类型不证明本 IP 住宅，只在 evidence 里作 grade C 弱旁证展示。
+         最小改法理由：既有样本（142 proxy / 8.8.8.8 与 23 hosting）不靠
+         这一票，Content/Enterprise 票保留，判定面只收窄住宅误报一侧。 */
+      if (/content/i.test(it)) addClaim('hosting', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
       else if (/enterprise/i.test(it)) addClaim('business', 'registry', 'PeeringDB', 'PeeringDB 自报类型 ' + it + '（' + asnLbl + ' 运营方登记，登记 / 路由家族票）');
     }
     /* RDAP 语义（v3.7）：name+remarks 地址池/托管命名，登记家族票。
@@ -2173,6 +2260,7 @@ function buildConsensus(input) {
       rpki: regFacts.rpkiStatus ? {
         status: regFacts.rpkiStatus, roas: regFacts.rpkiRoas != null ? regFacts.rpkiRoas : null,
         originAsn: regFacts.bgpAsns && regFacts.bgpAsns.length ? 'AS' + regFacts.bgpAsns[0] : null,
+        origins: regFacts.rpkiOrigins || null,
         prefix: regFacts.bgpPrefix || null
       } : null,
       registration: {
@@ -2183,6 +2271,7 @@ function buildConsensus(input) {
       },
       routing: {
         prefix: regFacts.bgpPrefix || null, originAsns: regFacts.bgpAsns || [],
+        asnSource: regFacts.asnSource || null,
         asHolder: regFacts.asHolder || null, peeringdbType: regFacts.pdbType || null,
         history: rh
       },
@@ -2573,19 +2662,37 @@ module.exports = async function (req, res) {
     if (r.facts && r.facts.bgpAsns && r.facts.bgpAsns[0]) return String(r.facts.bgpAsns[0]).replace(/^AS/i, '');
     return null;
   }
-  /* ASN 一旦从任一来源拿到，立刻并行发起依赖它的三个查询，不等最慢的那个源 */
-  const asnP = new Promise(resolve => {
-    let done = false;
-    const take = a => { if (!done && a) { done = true; resolve(a); } };
-    [pPc, pIa, pIis, pWh, pNet].forEach(p => p.then(r => take(asnFrom(r))).catch(() => {}));
-    setTimeout(() => { if (!done) { done = true; resolve(null); } }, 7000);
-  });
-  const prefixP = pNet.then(r => (r && r.facts && r.facts.bgpPrefix) || null).catch(() => null);
-  const asn = await asnP;
-  const [rpki, pdb, prefix] = await Promise.all([
-    prefixP.then(pf => (asn && pf) ? s_rpki(asn, pf).catch(e => ({ __err: 'RIPEstat RPKI: ' + e.message })) : { __err: '未取得 ASN / 前缀，已跳过' }),
-    asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' }),
-    prefixP
+  /* ASN 确定性选取（v3.7.3）：请求仍全部并发，但决策按固定优先级等
+     结果——RIPEstat network-info 第一（与前缀同源同口径），回退
+     ip-api → ipapi.is → proxycheck → ipwho。旧版五源竞速谁先回用谁，
+     源间 ASN 不一致时 RPKI/PeeringDB 口径随响应顺序跳变。 */
+  const netR = await pNet;
+  const bgpAsns = (netR && !netR.__err && netR.facts && netR.facts.bgpAsns) || [];
+  let asnPick = pickDeterministicAsn([{ source: 'RIPEstat BGP', asn: bgpAsns[0] }]);
+  if (!asnPick.asn) {
+    const iaR = await pIa;
+    asnPick = pickDeterministicAsn([{ source: 'ip-api', asn: asnFrom(iaR) }]);
+    if (!asnPick.asn) {
+      const iisR = await pIis;
+      asnPick = pickDeterministicAsn([{ source: 'ipapi.is', asn: asnFrom(iisR) }]);
+      if (!asnPick.asn) {
+        const pcR = await pPc;
+        asnPick = pickDeterministicAsn([{ source: 'proxycheck.io', asn: asnFrom(pcR) }]);
+        if (!asnPick.asn) {
+          const whR = await pWh;
+          asnPick = pickDeterministicAsn([{ source: 'ipwho.is', asn: asnFrom(whR) }]);
+        }
+      }
+    }
+  }
+  const asn = asnPick.asn;
+  const asnSource = asnPick.source;
+  const prefix = (netR && !netR.__err && netR.facts && netR.facts.bgpPrefix) || null;
+  /* 多起源全部保留逐个查 RPKI；非 RIPEstat 回退 ASN 时只查该 ASN */
+  const rpkiAsns = bgpAsns.length ? bgpAsns : (asn ? [asn] : []);
+  const [rpki, pdb] = await Promise.all([
+    (rpkiAsns.length && prefix) ? s_rpki_multi(rpkiAsns, prefix).catch(e => ({ __err: 'RIPEstat RPKI: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN / 前缀，已跳过' }),
+    asn ? s_pdb(asn).catch(e => ({ __err: 'PeeringDB: ' + e.message })) : Promise.resolve({ __err: '未取得 ASN，已跳过' })
   ]);
   const [pc, ia, iis, wh, rd, net, ptr, sfs, l3, sh] = await Promise.all([pPc, pIa, pIis, pWh, pRd, pNet, pPtr, pSfs, pL3, pSh]);
 
@@ -2807,6 +2914,8 @@ module.exports = async function (req, res) {
   const regFacts = {
     rpkiStatus: (rpki && !rpki.__err && rpki.fields) ? rpki.fields.status : null,
     rpkiRoas: (rpki && !rpki.__err && rpki.fields) ? rpki.fields.roas : null,
+    rpkiOrigins: (rpki && !rpki.__err && rpki.fields) ? (rpki.fields.origins || null) : null,
+    asnSource,
     rdapCountry: (rd && !rd.__err && rd.facts) ? rd.facts.rdapCountry : null,
     rdapCountrySource: (rd && !rd.__err && rd.fields) ? rd.fields.countrySource : null,
     rdapName: (rd && !rd.__err && rd.facts) ? rd.facts.rdapName : null,
@@ -2863,6 +2972,7 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.3 外部批评五条全修：RDAP label 只认国家名（CA 州代码不误判加拿大）、两字母过 ISO 白名单；AbuseIPDB 未来/无效日期不计近期；ASN 确定性选取（RIPEstat 优先）+ 多起源 RPKI；Scamalytics 日期异常不当当前证据；PeeringDB 精确选记录、ISP 自报降弱旁证不计票。');
   notes.push('v3.7.2 原生判定稳定性：缓存键含 apiVersion（旧版缓存自然失效）；RDAP 超时/5xx 重试一次；RDAP 失败的响应不缓存，防原生待核被粘住。');
   notes.push('v3.7.1 源精简：删除 IPinfo / ip.sb / RIPEstat AS 概览 / AlienVault OTX（重复或不参与判定），sources 失败重复登记已清，coverage 为真实源数；地理家族改 ipwho 单源。');
   notes.push('v3.7.1：ARIN 登记国补提取——顶层无 country 时取登记主体地址国家（countrySource=rdap-entity-address），美国段 IP 原生判定可实判。');
@@ -2948,6 +3058,12 @@ module.exports.s_abuseipdb = s_abuseipdb;
 module.exports.classifyRdapSemantic = classifyRdapSemantic;
 module.exports.parseRoutingHistory = parseRoutingHistory;
 module.exports.summarizeAbuseReports = summarizeAbuseReports;
+module.exports.vcardCountry = vcardCountry;
+module.exports.pickDeterministicAsn = pickDeterministicAsn;
+module.exports.aggregateRpki = aggregateRpki;
+module.exports.s_rpki_multi = s_rpki_multi;
+module.exports.selectPdbRecord = selectPdbRecord;
+module.exports.s_pdb = s_pdb;
 module.exports.SOURCE_FAMILIES = SOURCE_FAMILIES;
 module.exports.parseCidr4 = parseCidr4;
 module.exports.inRanges4 = inRanges4;

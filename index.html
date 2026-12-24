@@ -182,19 +182,8 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .ind-native{margin-top:16px}
 .ind-basis{margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .note{margin-top:16px;font-size:13.5px;line-height:1.55;color:var(--muted)}
-.verdict-big{font-size:clamp(30px,3.2vw,44px);font-weight:650;letter-spacing:-.02em;line-height:1.12;margin-top:14px;color:var(--cream)}
-.verdict-big .zh{color:var(--cream-dim);font-size:.72em;font-weight:600}
-.pills{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
-.pill{font-size:12.5px;font-weight:600;color:var(--cream);background:rgba(0,0,0,.26);border-radius:99px;padding:7px 14px;
-  box-shadow:inset 0 1px 0 rgba(255,240,210,.12)}
-.pill::before{content:"● ";color:var(--accent);font-size:8px;vertical-align:2px}
-.pill.plain::before{content:""}
-.evidence{margin-top:20px;font-size:15.5px;line-height:1.65;color:var(--cream-dim)}
-.evidence .dispute{color:var(--accent-text);font-weight:600}
-.stats{display:flex;gap:52px;margin-top:24px;padding-top:22px;border-top:1px solid rgba(243,237,219,.16)}
-.stats b{display:block;font-size:34px;font-weight:650;color:var(--cream);font-variant-numeric:tabular-nums}
-.stats b.hot{color:var(--accent-text)}
-.stats span{font-size:13px;color:var(--muted)}
+.ind-evidence{margin-top:14px;padding-top:13px;border-top:1px solid rgba(243,237,219,.16);font-size:13.5px;color:var(--cream-dim);line-height:1.55}
+.ind-evidence .dispute{color:var(--accent-text);font-weight:650}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:13px 10px;margin-top:24px;justify-items:center}
 .dots i{width:9px;height:9px;border-radius:50%;background:var(--cream)}
 .dots i.dim{background:rgba(243,237,219,.20)}
@@ -224,9 +213,10 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
 .gate{font-size:13px;font-weight:600;color:var(--cream);border:1px solid rgba(243,237,219,.28);border-radius:99px;padding:7px 14px}
 .gate i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}
 .gate .lo{background:var(--sage)} .gate .mid{background:var(--lamp)} .gate .hi{background:var(--accent)}
-.facts{display:grid;grid-template-columns:repeat(6,1fr);gap:24px 28px;margin-top:22px}
+.card:has(>#facts){display:flex;flex-direction:column}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 24px;margin-top:22px;flex:1;align-content:space-between}
 .facts .label{font-size:10px}
-.facts b{display:block;margin-top:7px;font-size:16px;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
+.facts b{display:block;margin-top:7px;font-size:15px;font-weight:650;color:var(--cream);overflow-wrap:anywhere}
 .facts b.dispute{color:var(--accent-text)}
 .r-rail{position:relative;height:4px;border-radius:99px;background:linear-gradient(180deg,#6d6a5e,#2c2b26 50%,#15140f);
   box-shadow:0 1px 0 rgba(255,240,210,.16);margin:34px 0 18px}
@@ -269,7 +259,6 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
   .dots{grid-template-columns:repeat(10,1fr)}
   .facts{grid-template-columns:repeat(2,1fr)}
   .src-list{grid-template-columns:1fr}
-  .stats{gap:30px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -348,18 +337,11 @@ body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
       <div class="bar"><i id="rBar" style="width:0%"></i></div>
       <div class="bar-meta"><span data-i18n="burned">0 · burned</span><span class="here" id="rHere">—</span><span data-i18n="pristine">100 · pristine</span></div>
       <div class="ind-band" id="rIndicators"></div>
+      <div class="ind-evidence" id="rEvidenceLine"></div>
       <p class="note" id="rPurityNote">Database records only — risk scores and blacklist presence. Latency and packet loss are not measured here.</p>
     </section>
 
     <section class="card w7">
-      <div class="label" data-i18n="verdict">Verdict</div>
-      <div class="verdict-big" id="rVerdict">—</div>
-      <div class="pills" id="rPills"></div>
-      <p class="evidence" id="rEvidence"></p>
-      <div class="stats" id="rStats"></div>
-    </section>
-
-    <section class="card w12">
       <div class="label" data-i18n="basicFacts">Basic facts</div>
       <div class="facts" id="facts"></div>
     </section>
@@ -739,21 +721,11 @@ function renderResult(d){
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>
    `<i class="${score!=null&&i===score-1?'hot':score!=null&&i<score-1?'':'dim'}"></i>`).join("");
  const v=verdictWord(a.verdict);
- $("#rVerdict").textContent=v;
  const cov=d.coverage||{};
- $("#rPills").innerHTML=
-   `<span class="pill">${esc(levelWord(a.level))}</span>`+
-   `<span class="pill plain">${esc(a.familiesSupporting??"—")} ${t("familiesSupport")}</span>`+
-   (a.familiesOpposing?`<span class="pill">${esc(a.familiesOpposing)} ${t("familiesObject")}</span>`:"")+
-   `<span class="pill plain">${esc(cov.ok??"—")} / ${esc(cov.total??"—")} ${t("sourcesAnswered")}</span>`;
- const sup=(a.supporting||[]).slice(0,3).map(x=>esc(trFrag(x.txt))).join(" ");
- const opp=(a.opposing||[]).slice(0,2).map(x=>`<span class="dispute">${esc(trFrag(x.txt))}</span>`).join(" ");
- $("#rEvidence").innerHTML=[sup,opp].filter(Boolean).join(" ")||esc(trFrag(a.note)||nc());
- $("#rStats").innerHTML=
-   `<div><b>${esc(a.familiesSupporting??"—")}</b><span>${t("familiesSupport")}</span></div>`+
-   `<div><b class="${a.familiesOpposing?'hot':''}">${esc(a.familiesOpposing??"—")}</b><span>${t("familiesObject")}</span></div>`+
-   `<div><b>${esc(cov.ok??"—")}/${esc(cov.total??"—")}</b><span>${t("sourcesAnswered")}</span></div>`+
-   `<div><b>${esc(c.confidence?Math.round(c.confidence.score*100)+"%":"—")}</b><span>${t("checkCompleteness")}</span></div>`;
+ $("#rEvidenceLine").innerHTML=
+   `${esc(a.familiesSupporting??"—")} ${t("familiesSupport")} · `+
+   (a.familiesOpposing?`<span class="dispute">${esc(a.familiesOpposing)} ${t("familiesObject")}</span> · `:"")+
+   `${esc(levelWord(a.level))} · ${esc(cov.ok??"—")}/${esc(cov.total??"—")} ${t("sourcesAnswered")}`;
  const supNames=new Set((a.supporting||[]).map(x=>x.source));
  const oppNames=new Set((a.opposing||[]).map(x=>x.source));
  $("#srcList").innerHTML=(d.sources||[]).map(s=>{

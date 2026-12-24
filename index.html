@@ -17,7 +17,11 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;
+html{background:var(--night2)}
+body{font-family:var(--sans);color:var(--cream);overflow-x:hidden;background:var(--night2)}
+/* night backdrop on a fixed layer: body-height gradients tile at 100vh and
+   restart lighter below the fold, which drew a hard band across long pages */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
     radial-gradient(1100px 620px at 18% 8%,rgba(96,116,150,.30),transparent 62%),
     radial-gradient(900px 700px at 86% 22%,rgba(70,84,110,.22),transparent 60%),

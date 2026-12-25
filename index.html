@@ -79,48 +79,16 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #paper.expand{width:100vw;top:0;bottom:0}
 .emboss{position:absolute;top:20px;right:34px;width:158px;height:126px;opacity:.9;transform:rotate(-4deg);z-index:2}
 .sheet{position:absolute;left:8.5vw;top:27%;width:min(620px,58vw);z-index:3}
-.dateline{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:rgba(243,237,219,.62);margin-bottom:96px}
+.dateline{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:rgba(243,237,219,.62);margin-bottom:26px}
 .dateline::after{content:" —————";letter-spacing:0;color:rgba(243,237,219,.4)}
 #ipInput{display:block;width:100%;background:none;border:none;outline:none;padding:0;
   font-family:var(--mono);font-size:clamp(19px,1.65vw,25px);letter-spacing:.05em;color:var(--cream);caret-color:var(--lamp)}
 #ipInput::selection{background:rgba(240,190,120,.35)}
-/* old typewriter: auto-typed chars land as struck glyphs on a ghost line
-   over the (transparent) input; manual typing never sees the ghost */
-.typewrap{position:relative;transition:transform .1s cubic-bezier(.25,1.35,.45,1);will-change:transform}
-.typewrap.auto{transition-delay:.045s}
-.typewrap.returning{transition:transform .48s cubic-bezier(.55,-.1,.25,1.15)}
-#ipInput.auto{color:transparent;caret-color:transparent}
-#typeGhost{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;
-  font-family:var(--mono);font-size:clamp(19px,1.65vw,25px);letter-spacing:.05em;color:var(--cream)}
-#typeGhost.on{display:block}
-#typeGhost span{display:inline-block;transform-origin:50% 88%;animation:strike .14s cubic-bezier(.2,1.6,.4,1) both}
-#typeGhost span.dot{animation-name:strikeDot}
-@keyframes strike{0%{transform:scale(1.16) translateY(-1.5px);opacity:.35;filter:blur(1.2px);text-shadow:0 0 6px rgba(255,220,160,.8)}
- 55%{transform:scale(.985) translateY(.4px);opacity:1;filter:blur(0)}
- 100%{transform:scale(1) translateY(0);opacity:1;text-shadow:0 0 0 transparent}}
-@keyframes strikeDot{0%{transform:scale(1.45) translateY(-2.5px);opacity:.3;filter:blur(1.4px);text-shadow:0 0 8px rgba(255,220,160,.9)}
- 55%{transform:scale(.96) translateY(.8px);opacity:1;filter:blur(0)}
- 100%{transform:scale(1) translateY(0);opacity:1;text-shadow:0 0 0 transparent}}
-#typeBlock{display:inline-block;width:.44em;height:.96em;margin-left:.14em;vertical-align:-.14em;
-  background:linear-gradient(180deg,rgba(240,205,140,.95),rgba(190,148,86,.9));
-  box-shadow:inset 0 -3px 0 rgba(90,64,28,.55),0 0 10px rgba(255,214,150,.45);
-  animation:blockBlink 1.06s steps(1) infinite}
-@keyframes blockBlink{0%,55%{opacity:1}56%,100%{opacity:.18}}
-
-.sheet.jolt{animation:sheetJolt .19s ease-out}
-.sheet.joltDot{animation:sheetJoltDot .24s ease-out}
-@keyframes sheetJolt{0%{transform:translate(var(--jx,2px),var(--jy,1.6px)) rotate(var(--jr,.06deg))}
- 45%{transform:translate(calc(var(--jx,2px)*-.35),calc(var(--jy,1.6px)*-.4)) rotate(calc(var(--jr,.06deg)*-.5))}
- 100%{transform:translate(0,0) rotate(0)}}
-@keyframes sheetJoltDot{0%{transform:translate(var(--jx,3px),var(--jy,2.6px)) rotate(var(--jr,.11deg))}
- 45%{transform:translate(calc(var(--jx,3px)*-.35),calc(var(--jy,2.6px)*-.4)) rotate(calc(var(--jr,.11deg)*-.5))}
- 100%{transform:translate(0,0) rotate(0)}}
-
 .actions{margin-top:44px;font-family:var(--mono);font-size:14px;display:flex;gap:34px;align-items:baseline}
 .actions button{background:none;border:none;cursor:pointer;font:inherit;color:var(--cream);padding:0 0 3px;border-bottom:1px solid rgba(243,237,219,.75)}
 .actions button.dim{color:rgba(243,237,219,.55);border-bottom:1px dotted rgba(243,237,219,.4)}
 .actions button:hover{color:#fff}
-#hint{margin-top:20px;font-family:var(--mono);font-size:12px;color:rgba(243,237,219,.5);min-height:16px}
+#hint{margin-top:64px;font-family:var(--mono);font-size:12px;color:rgba(243,237,219,.5);min-height:16px}
 #hint.bad{color:var(--accent-text)}
 #hint.bad::before{content:"● ";color:var(--accent);font-size:9px;vertical-align:2px}
 #clines{position:absolute;left:30.5vw;width:min(640px,60vw);z-index:3;display:none}
@@ -131,48 +99,20 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:radial-gradient(circle,rgba(255,220,160,.44) 0%,rgba(242,196,124,.22) 34%,rgba(226,178,110,.10) 58%,transparent 72%);
   transition:transform .22s ease-out,opacity .4s}
 #lamp.dim{opacity:.35}
-/* true typewriter: strike point fixed, carriage (the line) steps left.
-   Typebar arm flies up from the fan basket below, ribbon lifts to the
-   glyph, spool turns a notch per strike. */
-#machine{position:absolute;z-index:6;pointer-events:none;width:0;height:0}
-#machine .ribbon{position:absolute;left:-196px;width:412px;top:-15px;height:13px;z-index:1;
-  background:linear-gradient(180deg,#2a2723 0 62%,#7a2e22 62% 100%);
-  box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,210,.16);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
-#machine .ribbon.lift{animation:ribbonLift .13s ease-out}
-#machine .ribbon.liftDot{animation:ribbonLiftDot .17s ease-out}
-@keyframes ribbonLift{0%{transform:translateY(0)}38%{transform:translateY(-5px)}100%{transform:translateY(0)}}
-@keyframes ribbonLiftDot{0%{transform:translateY(0)}38%{transform:translateY(-7px)}100%{transform:translateY(0)}}
-#machine .fork{position:absolute;left:-15px;top:-26px;width:30px;height:34px;z-index:3}
-#machine .fork::before,#machine .fork::after{content:"";position:absolute;top:0;width:4px;height:30px;border-radius:2px;
-  background:linear-gradient(180deg,#c9b586,#6f6046 70%,#3d3524);box-shadow:0 2px 5px rgba(0,0,0,.55)}
-#machine .fork::before{left:2px;transform:rotate(7deg)}
-#machine .fork::after{right:2px;transform:rotate(-7deg)}
-#machine .fork i{position:absolute;left:50%;top:-7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#f0e2ba,#8a795a 75%);box-shadow:0 1px 3px rgba(0,0,0,.6)}
-#machine .basket{position:absolute;left:-168px;top:-2px;width:336px;height:150px;z-index:0;opacity:.7;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 98%);mask-image:linear-gradient(180deg,#000 62%,transparent 98%)}
-#machine .typebar{position:absolute;left:-2.5px;top:6px;width:5px;height:126px;z-index:2;
-  transform-origin:50% 100%;transform:rotate(36deg)}
-#machine .typebar .arm{position:absolute;inset:0;border-radius:3px;
-  background:linear-gradient(90deg,#171611,#8a8574 45%,#2c2a24 90%);
-  box-shadow:2px 3px 7px rgba(0,0,0,.55)}
-#machine .typebar .slug{position:absolute;left:50%;top:-17px;width:21px;height:17px;margin-left:-10.5px;
-  display:flex;align-items:center;justify-content:center;border-radius:3px;
-  font-family:var(--mono);font-size:11px;color:#e8dcc0;
-  background:linear-gradient(165deg,#4c4a40,#1a1915 70%);border:1px solid #a08c62;
-  box-shadow:0 4px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,210,.35)}
-#machine .typebar.hit{animation:barHit .11s cubic-bezier(.3,1.8,.5,1)}
-#machine .typebar.hitDot{animation:barHitDot .15s cubic-bezier(.3,1.8,.5,1)}
-@keyframes barHit{0%{transform:rotate(36deg)}42%{transform:rotate(-1.5deg)}100%{transform:rotate(36deg)}}
-@keyframes barHitDot{0%{transform:rotate(38deg)}42%{transform:rotate(-2.5deg)}100%{transform:rotate(38deg)}}
-#machine .spool{position:absolute;left:var(--spool-x,178px);top:-64px;width:56px;height:56px;border-radius:50%;z-index:2;
-  transform:rotate(var(--spool-rot,0deg));transition:transform .14s cubic-bezier(.3,1.4,.5,1);
-  background:radial-gradient(circle,#d9c69c 0 5px,#14130f 6px 9px,transparent 10px),
-    repeating-conic-gradient(from 0deg,rgba(217,198,156,.75) 0 7deg,rgba(30,28,22,.9) 7deg 45deg);
-  box-shadow:inset 0 0 0 3px rgba(160,140,98,.85),inset 0 0 0 7px rgba(20,19,15,.85),0 8px 18px rgba(0,0,0,.55)}
-#machine .spool::after{content:"";position:absolute;inset:13px;border-radius:50%;
-  background:radial-gradient(circle,transparent 0 55%,rgba(122,46,34,.5) 78%,transparent 100%)}
+#rail{position:absolute;left:0;right:0;height:0;z-index:6}
+#rail .track{position:absolute;left:0;right:0;top:-2px;height:4px;
+  background:linear-gradient(180deg,#6d6a5e 0%,#2c2b26 45%,#15140f 100%);
+  box-shadow:0 1px 0 rgba(255,240,210,.16),0 6px 14px rgba(0,0,0,.5)}
+#rail .joint{position:absolute;top:-6px;width:8px;height:12px;background:linear-gradient(90deg,#3a382f,#191812,#3a382f);border-radius:2px}
+#knob{position:absolute;top:-11px;width:56px;height:21px;margin-left:-28px;border-radius:12px;z-index:2;
+  background:linear-gradient(180deg,#efe3c2 0%,#d9c69c 38%,#a08c62 72%,#6f6046 100%);
+  box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.8),inset 0 -2px 3px rgba(60,45,20,.55)}
+#knob::before{content:"";position:absolute;left:50%;top:-11px;width:2px;height:11px;margin-left:-1px;background:linear-gradient(180deg,#cbb98d,#7a6a4a)}
+#knob::after{content:"";position:absolute;left:50%;top:-14px;width:12px;height:4px;margin-left:-6px;border-radius:2px;
+  background:linear-gradient(180deg,#e6d7ae,#8a795a);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+#knob .ticks{position:absolute;left:9px;right:9px;top:8px;display:flex;justify-content:space-between}
+#knob .ticks i{width:1px;height:5px;background:rgba(70,55,30,.55)}
+#knob .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#5c4d33;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .bottom-icons{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;gap:26px;align-items:center;z-index:3;
   color:rgba(243,237,219,.48);font-family:var(--mono);font-size:12px}
 .bottom-icons svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5;display:block}
@@ -422,11 +362,6 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 @media (max-width:700px){
   #paper{left:6vw;right:0;width:auto;min-width:0;top:11vh;bottom:6vh}
   .sheet{left:6vw;right:6vw;width:auto;top:24%}
-  .dateline{margin-bottom:82px}
-  #machine .basket{left:-118px;top:-8px;width:236px;height:118px}
-  #machine .ribbon{left:-152px;width:316px}
-  #machine .typebar{height:96px}
-  #machine .spool{width:44px;height:44px;top:-52px}
   #clines{left:12vw;right:6vw;width:auto}
   .actions{gap:22px;flex-wrap:wrap}
   .line{font-size:13px}
@@ -486,11 +421,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     </svg>
     <div class="sheet" id="sheet">
       <div class="dateline" id="dateline"></div>
-      <div class="typewrap"><input id="ipInput" value="" spellcheck="false" autocomplete="off" aria-label="IP address"><div id="typeGhost" aria-hidden="true"><span id="typeChars"></span><i id="typeBlock"></i></div></div>
-      <div class="actions" id="actions">
-        <button id="checkBtn" data-i18n="checkThis">check this ip →</button>
-        <button id="myIpBtn" class="dim" data-i18n="checkOwn">or check my own</button>
-      </div>
+      <input id="ipInput" value="" spellcheck="false" autocomplete="off" aria-label="IP address">
       <div id="hint">sources, cross-examined. nothing here is in a hurry.</div>
     </div>
     <div class="bottom-icons">
@@ -501,7 +432,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   </div>
   <div id="clines"></div>
   <div id="lamp"></div>
-  <div id="machine" aria-hidden="true"><div class="ribbon" id="ribbon"></div><svg class="basket" viewBox="0 0 336 168" fill="none" aria-hidden="true"><g stroke="rgba(217,198,156,.34)" stroke-width="1.4"><path d="M18 158 A158 158 0 0 1 318 158"/><path d="M44 158 A132 132 0 0 1 292 158"/><path d="M70 158 A106 106 0 0 1 266 158"/></g><g stroke="rgba(217,198,156,.22)" stroke-width="1.2"><path d="M168 160 L40 96M168 160 L74 52M168 160 L118 24M168 160 L168 14M168 160 L218 24M168 160 L262 52M168 160 L296 96"/></g><circle cx="168" cy="160" r="6" fill="rgba(217,198,156,.5)"/></svg><div class="typebar" id="typebar"><div class="arm"></div><div class="slug" id="slug"></div></div><div class="fork"><i></i></div><div class="spool" id="spool"></div></div>
+  <div id="rail"><div class="track"></div><div class="joint" id="jointL"></div><div class="joint" id="jointR"></div>
+    <div id="knob"><div class="ticks"><i></i><i></i><i></i><i></i><i></i></div><div class="dot"></div></div></div>
 </section>
 
 <!-- ================= RESULT ================= -->
@@ -586,7 +518,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ---------- i18n (default English, remembered) ---------- */
 const I18N={
-en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"check this ip →",checkOwn:"or check my own",
+en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",
  sourcesWord:"sources",checkBtn:"check →",checkAnother:"← check another",ownV4:"my IPv4",ownV6:"my IPv6",purityScore:"Purity Score",
  verdict:"Verdict",purityDots:"Purity, in dots",clean:"clean",
  youHere:"you are here",burnedWord:"burned",fiveLayers:"Five layers, cross-examined",
@@ -625,7 +557,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  typeBusiness:"Business line",typeMobile:"Mobile network",typeVpn:"VPN",typeTor:"Tor exit",typeUnknown:"Unknown type",
  nativeYes:"Native IP",nativeNo:"Non-native IP",nativeUnverified:"Native unverified",
  nativeNoReg:"Registry has no registered country on file",regCountry:"Registered",geoCountry:"Located",tagAlso:"Also",tagMobile:"Mobile network",tagProxyResale:"Proxy resale",tagProxyResaleSuspected:"Suspected resale",tagProxySignal:"Proxy signal",tagProxySignalStrong:"Strong proxy signal",rpkiPartial:"illegal origin present",rpkiUnknownPartial:"one origin unchecked",rpkiKnownInvalid:"known origin invalid"},
-zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis:"检测这个 IP →",checkOwn:"或检测我自己的",
+zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",
  sourcesWord:"个数据源",checkBtn:"查询 →",checkAnother:"← 回首页再查",ownV4:"本机 IPv4",ownV6:"本机 IPv6",purityScore:"纯净度",
  verdict:"判定",purityDots:"纯净度 · 点阵",clean:"干净",
  youHere:"你在这里",burnedWord:"污染",fiveLayers:"五层对质",
@@ -748,105 +680,47 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
    g.fillStyle=`rgba(30,24,14,${0.10+rnd()*0.16})`;g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
  draw();let t;addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(draw,180);});})();
 /* ---------- home mechanics ---------- */
-const input=$("#ipInput"),lamp=$("#lamp"),machine=$("#machine"),typebar=$("#typebar"),ribbon=$("#ribbon"),spool=$("#spool"),slug=$("#slug"),paper=$("#paper"),clines=$("#clines"),typewrap=input.parentElement;
+const input=$("#ipInput"),lamp=$("#lamp"),rail=$("#rail"),knob=$("#knob"),paper=$("#paper"),clines=$("#clines");
 const ctx=document.createElement("canvas").getContext("2d");
-let userTook=false,checking=false,ownIP=null,autoType=null,spoolRot=0;
+let userTook=false,checking=false,ownIP=null;
 function caretXY(){const cs=getComputedStyle(input);ctx.font=`${cs.fontSize} ${cs.fontFamily}`;
  const upto=input.value.slice(0,input.selectionStart??input.value.length);
  const w=ctx.measureText(upto).width+parseFloat(cs.letterSpacing||0)*upto.length;
  const r=input.getBoundingClientRect();
- return{x:r.left+Math.min(w,Math.max(r.width-4,0)),y:r.top+r.height/2,top:r.top,bottom:r.bottom,left:r.left,width:r.width};}
+ return{x:r.left+Math.min(w,Math.max(r.width-4,0)),y:r.top+r.height/2,bottom:r.bottom};}
 function placeLamp(x,y){lamp.style.transform=`translate(${x-215}px,${y-215}px)`;}
-/* true typewriter geometry: the strike point never moves; the line
-   (carriage) steps left under it, one monospace cell per character */
-function charW(){const cs=getComputedStyle(input);ctx.font=`${cs.fontSize} ${cs.fontFamily}`;
- return ctx.measureText("0").width+parseFloat(cs.letterSpacing||0);}
-function strikeOff(){const w=$("#sheet").getBoundingClientRect().width;
- return Math.min(280,Math.max(120,w*.44));}
-function carriageTo(index){typewrap.style.transform=`translateX(${(strikeOff()-index*charW()).toFixed(1)}px)`;}
-function strikeFx(heavy,ch){slug.textContent=ch||"";
- typebar.classList.remove("hit","hitDot");ribbon.classList.remove("lift","liftDot");
- void typebar.offsetWidth;
- typebar.classList.add(heavy?"hitDot":"hit");ribbon.classList.add(heavy?"liftDot":"lift");
- spoolRot+=heavy?22:14;spool.style.setProperty("--spool-rot",spoolRot+"deg");}
-function syncHome(){if(checking)return;const sheet=$("#sheet");
- const ir=input.getBoundingClientRect(),sx=paper.offsetLeft+sheet.offsetLeft+strikeOff();
- machine.style.left=sx+"px";machine.style.top=ir.top+"px";
- spool.style.setProperty("--spool-x",(innerWidth<=700?104:178)+"px");
- placeLamp(sx,ir.top+ir.height/2-34);
- if(!autoType)carriageTo(input.selectionStart??input.value.length);}
+function syncHome(){if(checking)return;const c=caretXY();placeLamp(c.x,c.y);
+ rail.style.top=(c.bottom+16)+"px";knob.style.left=c.x+"px";
+ const pr=paper.getBoundingClientRect();
+ $("#jointL").style.left=(pr.left-4)+"px";$("#jointR").style.left=(pr.right-4)+"px";}
 function validIP(v){v=v.trim();
  if(/^(\d{1,3}\.){3}\d{1,3}$/.test(v))return v.split(".").every(n=>+n<=255);
  return /^[0-9a-fA-F:]+$/.test(v)&&v.includes(":")&&v.length>=3;}
+let autoTyping=false;
 function validate(){const ok=validIP(input.value);
- if(autoType){const h=$("#hint");h.textContent=t("hint");h.classList.remove("bad");lamp.classList.remove("dim");return ok;}
  lamp.classList.toggle("dim",!ok&&input.value.length>0);
  const h=$("#hint");
- if(!ok&&input.value.length>0){h.textContent=t("hintBad");h.classList.add("bad");}
+ if(!ok&&input.value.length>0&&!autoTyping){h.textContent=t("hintBad");h.classList.add("bad");}
  else{h.textContent=t("hint");h.classList.remove("bad");}
  return ok;}
-input.addEventListener("input",e=>{userTook=true;validate();syncHome();
- const v=input.value,pos=input.selectionStart??v.length;
- if(e.inputType&&e.inputType.startsWith("insert")&&pos>0)strikeFx(v[pos-1]==="."||v[pos-1]===":",v[pos-1]);});
+input.addEventListener("input",()=>{userTook=true;autoTyping=false;validate();syncHome();});
 input.addEventListener("keyup",syncHome);
 input.addEventListener("click",()=>{userTook=true;syncHome();});
 input.addEventListener("keydown",e=>{userTook=true;if(e.key==="Enter")startCheck();});
 addEventListener("resize",syncHome);
-/* true typewriter: strike point fixed, carriage steps the line left.
-   Digits 85-130ms, a pause before each dot/colon, occasional
-   hesitation; typebar flies up from the basket, ribbon lifts, spool
-   turns, sheet jolts. At the end the carriage returns (line slides
-   back to centred) and dwells 600ms before jumping. Manual typing
-   uses the same model: carriage follows the caret, backspace steps
-   right. Click / Enter / any key skips. No sound (autoplay rules). */
-function typeInto(target,done){
- const ghost=$("#typeGhost"),chars=$("#typeChars"),sheet=$("#sheet");
- const scale=(target.length>18?.55:1)*(reduced?.45:1);
- let i=0;input.value="";chars.innerHTML="";
- input.classList.add("auto");ghost.classList.add("on");typewrap.classList.add("auto");
- carriageTo(0);validate();syncHome();
- const state={timer:null,hold:null};
- const cleanup=()=>{clearTimeout(state.timer);clearTimeout(state.hold);
-  typebar.classList.remove("hit","hitDot");ribbon.classList.remove("lift","liftDot");
-  typewrap.classList.remove("auto","returning");
-  removeEventListener("pointerdown",skip,true);removeEventListener("keydown",skip,true);
-  ghost.classList.remove("on");input.classList.remove("auto");autoType=null;};
- const finish=()=>{cleanup();input.value=target;input.setSelectionRange(target.length,target.length);
-  validate();syncHome();done&&done();};
- const skip=e=>{if(!autoType)return;e.preventDefault&&e.preventDefault();finish();};
- state.skip=skip;autoType=state;
- addEventListener("pointerdown",skip,true);addEventListener("keydown",skip,true);
- const delayFor=next=>{
-  let d=85+Math.random()*45;                         /* digit strike */
-  if(next==="."||next===":")d=170+Math.random()*60;  /* carriage pause */
-  else if(target[i-1]==="."||target[i-1]===":")d=110+Math.random()*40;
-  if(Math.random()<.10)d+=60+Math.random()*60;       /* hesitation */
+function typeInto(target,done){let i=0;input.value="";autoTyping=true;
+ const scale=target.length>15?0.55:1;   /* long IPv6 strings type faster */
+ const delay=()=>{const nx=target[i],pv=target[i-1];
+  let d=(nx==="."||nx===":")?170+Math.random()*60
+       :(pv==="."||pv===":")?110+Math.random()*40
+       :85+Math.random()*45;
+  if(Math.random()<0.08)d+=70;          /* occasional hesitation */
   return d*scale;};
- const carriageReturn=()=>{if(!autoType)return;
-  typewrap.classList.remove("auto");typewrap.classList.add("returning");
-  const w=sheet.getBoundingClientRect().width;
-  typewrap.style.transform=`translateX(${Math.max(0,(w-target.length*charW())/2).toFixed(1)}px)`;
-  state.hold=setTimeout(finish,reduced?350:600);};
- const tick=()=>{
-  if(!autoType)return;
-  const ch=target[i];i++;
-  input.value=target.slice(0,i);input.setSelectionRange(i,i);
-  const sp=document.createElement("span");sp.textContent=ch;
-  if(ch==="."||ch===":")sp.className="dot";
-  chars.appendChild(sp);
-  const heavy=ch==="."||ch===":",sgn=()=>Math.random()<.5?-1:1;
-  sheet.style.setProperty("--jx",(sgn()*(heavy?2.5+Math.random():1.5+Math.random())).toFixed(2)+"px");
-  sheet.style.setProperty("--jy",((heavy?2+Math.random():1.2+Math.random()*.8)).toFixed(2)+"px");
-  sheet.style.setProperty("--jr",(sgn()*(heavy?.08+Math.random()*.05:.04+Math.random()*.05)).toFixed(3)+"deg");
-  sheet.classList.remove("jolt","joltDot");void sheet.offsetWidth;
-  sheet.classList.add(heavy?"joltDot":"jolt");
-  strikeFx(heavy,ch);
-  carriageTo(i);               /* carriage steps left, next slot at strike */
-  validate();syncHome();
-  if(i<target.length)state.timer=setTimeout(tick,delayFor(target[i]));
-  else state.hold=setTimeout(carriageReturn,reduced?140:280);};
- state.timer=setTimeout(tick,200*scale+60);
-}
+ const tick=()=>{if(userTook&&input.value!==target.slice(0,i))return;
+  input.value=target.slice(0,++i);input.setSelectionRange(i,i);validate();syncHome();
+  if(i<target.length)setTimeout(tick,delay());
+  else{autoTyping=false;validate();if(done)setTimeout(done,reduced?350:600);}};
+ setTimeout(tick,200);}
 function fetchJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
  .catch(e=>{clearTimeout(t);throw e;});}
@@ -1455,10 +1329,6 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
  $("#rFoot").textContent=`${t("checkedAt")} ${d.queriedAt?new Date(d.queriedAt).toLocaleString(LANG==="zh"?"zh-CN":"en-US"):"—"} · consensus ${c.version||"—"} · api ${d.apiVersion||"—"} · ${d.elapsedMs?Math.round(d.elapsedMs/100)/10+"s":""}`;
  $("#srcCount").textContent=cov.total??EXPECTED.length;
 }
-$("#checkBtn").addEventListener("click",startCheck);
-$("#myIpBtn").addEventListener("click",()=>{userTook=true;
- const go=ip=>{ownIP=ip;typeInto(ip,()=>startCheck());};
- if(ownV4||ownIP)go(ownV4||ownIP);else detectOwn().then(go).catch(()=>{$("#hint").textContent=t("hintNoOwn");});});
 $("#againBtn").addEventListener("click",()=>{location.href=location.pathname;});
 /* result-page IP input: re-check in place, never back to the home paper.
    Old cards dim, the sand ring sweeps while loading, failure stays here. */

@@ -91,7 +91,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #typeGhost{position:absolute;inset:0;display:none;pointer-events:none;white-space:nowrap;overflow:hidden;
   font-family:var(--mono);font-size:clamp(19px,1.65vw,25px);letter-spacing:.05em;color:var(--cream)}
 #typeGhost.on{display:block}
-#typeGhost span{display:inline-block;transform-origin:50% 88%;animation:strike .2s cubic-bezier(.2,1.6,.4,1) both}
+#typeGhost span{display:inline-block;transform-origin:50% 88%;animation:strike .14s cubic-bezier(.2,1.6,.4,1) both}
 #typeGhost span.dot{animation-name:strikeDot}
 @keyframes strike{0%{transform:scale(1.16) translateY(-1.5px);opacity:.35;filter:blur(1.2px);text-shadow:0 0 6px rgba(255,220,160,.8)}
  55%{transform:scale(.985) translateY(.4px);opacity:1;filter:blur(0)}
@@ -104,10 +104,15 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   box-shadow:inset 0 -3px 0 rgba(90,64,28,.55),0 0 10px rgba(255,214,150,.45);
   animation:blockBlink 1.06s steps(1) infinite}
 @keyframes blockBlink{0%,55%{opacity:1}56%,100%{opacity:.18}}
-.sheet.jolt{animation:sheetJolt .13s ease-out}
-.sheet.joltDot{animation:sheetJoltDot .16s ease-out}
-@keyframes sheetJolt{0%{transform:translateY(.6px)}100%{transform:translateY(0)}}
-@keyframes sheetJoltDot{0%{transform:translateY(1.1px)}100%{transform:translateY(0)}}
+.sheet{transform:translateX(var(--carriage,0px));transition:transform .16s cubic-bezier(.2,1.4,.4,1)}
+.sheet.jolt{animation:sheetJolt .19s ease-out}
+.sheet.joltDot{animation:sheetJoltDot .24s ease-out}
+@keyframes sheetJolt{0%{transform:translate(calc(var(--carriage,0px) + var(--jx,2px)),var(--jy,1.6px)) rotate(var(--jr,.06deg))}
+ 45%{transform:translate(calc(var(--carriage,0px) - var(--jx,2px)*.35),calc(var(--jy,1.6px)*-.4)) rotate(calc(var(--jr,.06deg)*-.5))}
+ 100%{transform:translateX(var(--carriage,0px)) rotate(0)}}
+@keyframes sheetJoltDot{0%{transform:translate(calc(var(--carriage,0px) + var(--jx,3px)),var(--jy,2.6px)) rotate(var(--jr,.11deg))}
+ 45%{transform:translate(calc(var(--carriage,0px) - var(--jx,3px)*.35),calc(var(--jy,2.6px)*-.4)) rotate(calc(var(--jr,.11deg)*-.5))}
+ 100%{transform:translateX(var(--carriage,0px)) rotate(0)}}
 
 .actions{margin-top:44px;font-family:var(--mono);font-size:14px;display:flex;gap:34px;align-items:baseline}
 .actions button{background:none;border:none;cursor:pointer;font:inherit;color:var(--cream);padding:0 0 3px;border-bottom:1px solid rgba(243,237,219,.75)}
@@ -130,6 +135,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   box-shadow:0 1px 0 rgba(255,240,210,.16),0 6px 14px rgba(0,0,0,.5)}
 #rail .joint{position:absolute;top:-6px;width:8px;height:12px;background:linear-gradient(90deg,#3a382f,#191812,#3a382f);border-radius:2px}
 #knob{position:absolute;top:-11px;width:56px;height:21px;margin-left:-28px;border-radius:12px;z-index:2;
+  transition:left .15s cubic-bezier(.25,1.55,.45,1);will-change:left,transform}
   background:linear-gradient(180deg,#efe3c2 0%,#d9c69c 38%,#a08c62 72%,#6f6046 100%);
   box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.8),inset 0 -2px 3px rgba(60,45,20,.55)}
 #knob::before{content:"";position:absolute;left:50%;top:-11px;width:2px;height:11px;margin-left:-1px;background:linear-gradient(180deg,#cbb98d,#7a6a4a)}
@@ -138,6 +144,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #knob .ticks{position:absolute;left:9px;right:9px;top:8px;display:flex;justify-content:space-between}
 #knob .ticks i{width:1px;height:5px;background:rgba(70,55,30,.55)}
 #knob .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#5c4d33;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+#knob.tick{animation:knobTick .15s ease-out}
+#knob.tickDot{animation:knobTickDot .2s ease-out}
+@keyframes knobTick{0%{transform:translateY(0)}35%{transform:translateY(2.6px) rotate(.7deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes knobTickDot{0%{transform:translateY(0)}35%{transform:translateY(3.8px) rotate(1.1deg)}100%{transform:translateY(0) rotate(0)}}
 .bottom-icons{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;gap:26px;align-items:center;z-index:3;
   color:rgba(243,237,219,.48);font-family:var(--mono);font-size:12px}
 .bottom-icons svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5;display:block}
@@ -737,9 +747,12 @@ input.addEventListener("keyup",syncHome);
 input.addEventListener("click",()=>{userTook=true;syncHome();});
 input.addEventListener("keydown",e=>{userTook=true;if(e.key==="Enter")startCheck();});
 addEventListener("resize",syncHome);
-/* old typewriter: auto-typing strikes each glyph slowly and unevenly —
-   digits 170-260ms, a carriage pause before each dot/colon, occasional
-   hesitation; ~3-4s for an IPv4, then a 900ms dwell before jumping.
+/* old typewriter: auto-typing strikes each glyph unevenly — digits
+   85-130ms, a carriage pause before each dot/colon, occasional
+   hesitation; ~2s for an IPv4, then a 600ms dwell before jumping.
+   Each strike jolts the sheet (random 1.5-2.5px + slight rotation,
+   heavier on dots), the sheet creeps left like a carriage, and the
+   brass knob steps along its rail with overshoot, needle dipping.
    Manual typing is untouched. Click / Enter / any key skips straight
    to the result. No sound: autoplay rules mean it could not play
    before interaction anyway, and the rhythm carries it visually. */
@@ -750,6 +763,7 @@ function typeInto(target,done){
  input.classList.add("auto");ghost.classList.add("on");validate();syncHome();
  const state={timer:null,hold:null};
  const cleanup=()=>{clearTimeout(state.timer);clearTimeout(state.hold);
+  sheet.style.removeProperty("--carriage");knob.classList.remove("tick","tickDot");
   removeEventListener("pointerdown",skip,true);removeEventListener("keydown",skip,true);
   ghost.classList.remove("on");input.classList.remove("auto");autoType=null;};
  const finish=()=>{cleanup();input.value=target;input.setSelectionRange(target.length,target.length);
@@ -758,10 +772,10 @@ function typeInto(target,done){
  state.skip=skip;autoType=state;
  addEventListener("pointerdown",skip,true);addEventListener("keydown",skip,true);
  const delayFor=next=>{
-  let d=170+Math.random()*90;                       /* digit strike */
-  if(next==="."||next===":")d=340+Math.random()*120; /* carriage pause */
-  else if(target[i-1]==="."||target[i-1]===":")d=220+Math.random()*80;
-  if(Math.random()<.10)d+=120+Math.random()*120;     /* hesitation */
+  let d=85+Math.random()*45;                         /* digit strike */
+  if(next==="."||next===":")d=170+Math.random()*60;  /* carriage pause */
+  else if(target[i-1]==="."||target[i-1]===":")d=110+Math.random()*40;
+  if(Math.random()<.10)d+=60+Math.random()*60;       /* hesitation */
   return d*scale;};
  const tick=()=>{
   if(!autoType)return;
@@ -770,12 +784,19 @@ function typeInto(target,done){
   const sp=document.createElement("span");sp.textContent=ch;
   if(ch==="."||ch===":")sp.className="dot";
   chars.appendChild(sp);
+  const heavy=ch==="."||ch===":",sgn=()=>Math.random()<.5?-1:1;
+  sheet.style.setProperty("--jx",(sgn()*(heavy?2.5+Math.random():1.5+Math.random())).toFixed(2)+"px");
+  sheet.style.setProperty("--jy",((heavy?2+Math.random():1.2+Math.random()*.8)).toFixed(2)+"px");
+  sheet.style.setProperty("--jr",(sgn()*(heavy?.08+Math.random()*.05:.04+Math.random()*.05)).toFixed(3)+"deg");
+  sheet.style.setProperty("--carriage",(-6*i/target.length).toFixed(2)+"px");
   sheet.classList.remove("jolt","joltDot");void sheet.offsetWidth;
-  sheet.classList.add(ch==="."||ch===":"?"joltDot":"jolt");
+  sheet.classList.add(heavy?"joltDot":"jolt");
+  knob.classList.remove("tick","tickDot");void knob.offsetWidth;
+  knob.classList.add(heavy?"tickDot":"tick");
   validate();syncHome();
   if(i<target.length)state.timer=setTimeout(tick,delayFor(target[i]));
-  else state.hold=setTimeout(finish,reduced?350:900);};
- state.timer=setTimeout(tick,400*scale+120);
+  else state.hold=setTimeout(finish,reduced?250:600);};
+ state.timer=setTimeout(tick,200*scale+60);
 }
 function fetchJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})

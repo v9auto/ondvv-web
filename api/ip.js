@@ -1,5 +1,11 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.6
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.7
+   v3.7.7 变更（Bage Cloud 误判纯正家宽修复）：proxycheck type 分类
+   （Hosting/Business/Residential/Wireless 等）部分复权进家族计票，
+   proxy/vpn/tor 标记与风险分仍为参考源不计票；运营商/登记主体名含
+   cloud/hosting/datacenter/server/vps/dedicated 独立词给 hosting 弱
+   信号（residential confirmed 降 contested、扣 10 分，已有 hosting
+   家族证据不重复扣）；各源 ASN 不一致加 asn-mismatch 旗标不改判定。
    v3.7.6 变更（原生时有时无根治）：实测 rdap.org 跳转服务限流（20 次
    7 次 429 + 1 次超时），重试同端点仍撞限流；改 IANA bootstrap 映射
    直连对应 RIR（ARIN 直连 20/20、中位 211ms），rdap.org 降为末位兜底；
@@ -90,8 +96,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.6 (+https://ondvv.com)';
-const V = '3.7.6';
+const UA = 'ondvv-ipcheck/3.7.7 (+https://ondvv.com)';
+const V = '3.7.7';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -198,7 +204,7 @@ async function s_proxycheck(ip, key) {
   if (/residential/i.test(type)) ev.push({ k: 'residential', txt: 'type=Residential：该段属于住宅宽带用户线路', grade: 'C' });
   else if (/^isp$/i.test(type)) ev.push({ k: 'residential', txt: 'type=ISP：该段属于 ISP 用户线路', grade: 'C' });
   if (/business|commercial/i.test(type)) ev.push({ k: 'business', txt: 'type=' + type + '，属于企业网段', grade: 'C' });
-  if (/mobile|cellular/i.test(type)) ev.push({ k: 'mobile', txt: 'type=' + type + '，属于移动网络', grade: 'C' });
+  if (/mobile|cellular|wireless/i.test(type)) ev.push({ k: 'mobile', txt: 'type=' + type + '，属于移动 / 无线网络', grade: 'C' });
   return {
     id: 'proxycheck', name: 'proxycheck.io', group: 'type', keyless: true,
     say: (isProxy ? 'proxy=yes，标记为代理' : 'proxy=no，未标记代理') +
@@ -2040,12 +2046,13 @@ function buildConsensus(input) {
     const fam = id ? familyOf(id) : 'unknown';
     if (fam === 'crowd-threat') return;
     /* v3.3 proxycheck 降级（参考源）：标尺实测其代理标签精确率约 30%
-       （TP3 / FP7）、召回 50%，而它的真阳性（Tor / Mullvad）已被 L3
-       名录层以名单事实更权威地覆盖。它的一切属性主张（proxy / vpn /
-       tor / residential / hosting / business / mobile）不再进家族计票，
-       也不再产生单源标注；原始 evidence 仍留在 out.evidence 里展示，
-       标尺继续计量它的精确率。复权条件见 v33/DESIGN-V33.md。 */
-    if (fam === 'proxycheck') return;
+       （TP3 / FP7）、召回 50%，真阳性（Tor / Mullvad）已被 L3 名录层
+       覆盖，故 proxy / vpn / tor 标记与风险分仍不计票、不进聚合。
+       v3.7.7 部分复权：仅 type 分类（Hosting / Business / Residential /
+       Wireless 等段级类型）进家族计票——Bage Cloud 样本 198.99.14.49
+       中它是唯一说 Hosting 的源，整票扔掉导致纯正家宽误判；type 是
+       地址段分类而非行为标记，与被降级的代理标签不是同一口径。 */
+    if (fam === 'proxycheck' && !['hosting', 'business', 'residential', 'mobile'].includes(claim)) return;
     if (!claims[claim]) claims[claim] = { families: new Set(), sources: [] };
     claims[claim].families.add(fam);
     claims[claim].sources.push({ source: e.src, family: fam, txt: e.txt });
@@ -2235,8 +2242,52 @@ function buildConsensus(input) {
      ——反对没计票不等于不存在，note 改并列口径。 */
   const coexisting = Object.keys(claims).filter(c =>
     c !== verdict && claims[c].families.size >= 1 && !incompatible(c, verdict));
+  /* v3.7.7 运营商名称弱信号：org/isp/登记主体名含独立机房词
+     （cloud/hosting/datacenter/data center/server(s)/vps/dedicated，
+     词边界匹配——Cloudflare/Cloudy/Serverville 不触发）→ hosting 弱
+     主张。它不是家族票、单独不定性；只在 verdict=residential 时
+     把 confirmed 降 contested（待核）并在 purity 扣 10 分。已有
+     hosting 家族证据时争议已定价，不重复扣（Bage 样本即此类：
+     proxycheck Hosting 票已使 contested，名称只作旁证注明）。
+     名字游戏是已知上限：改名不带词则本信号不存在，不冒充全覆盖。 */
+  const NAME_HOSTING_RE = /\b(cloud|hosting|datacenter|data[\s-]center|servers?|vps|dedicated)\b/i;
+  const operatorNames = [];
+  const pushName = n => { const t = String(n || '').trim(); if (t && !operatorNames.includes(t)) operatorNames.push(t); };
+  (input.operatorNames || []).forEach(pushName);
+  geoBySource.forEach(gs => { if (gs.geo) pushName(gs.geo.org); });
+  if (regFacts) { pushName(regFacts.rdapHolder); pushName(regFacts.asHolder); }
+  const nameMatches = [];
+  operatorNames.forEach(n => {
+    const m = n.match(NAME_HOSTING_RE);
+    if (m) nameMatches.push({ name: n, term: m[1] });
+  });
+  const hostingFamilies = claims['hosting'] ? claims['hosting'].families.size : 0;
+  const nameWeakSignal = nameMatches.length ? {
+    kind: 'operator-name-hosting', matches: nameMatches,
+    downgraded: false, deduction: 0,
+    txt: '运营商名称含机房词：' + nameMatches.map(x => x.name + '（「' + x.term + '」）').join('、')
+  } : null;
+  if (nameWeakSignal && verdict === 'residential' && hostingFamilies === 0) {
+    nameWeakSignal.deduction = 10;
+    if (level === 'confirmed') { level = 'contested'; nameWeakSignal.downgraded = true; }
+  }
+  /* v3.7.7 ASN 源间不一致：各源 ASN 集合 >1 → 旗标（facts.flags），
+     只提示口径/登记不一致（如 Bage 的 AS26042 vs AS63150），不改
+     判定不扣分——ASN 选取已由确定性优先级定死，不一致本身不证明
+     属性，扣分会误伤正常多起源/转售段。 */
+  const asnValues = new Set();
+  const pushAsn = v => {
+    if (v == null) return;
+    const t = String(v).trim().toUpperCase().replace(/^AS/, '');
+    if (/^\d+$/.test(t)) asnValues.add('AS' + t);
+  };
+  geoBySource.forEach(gs => { if (gs.geo) pushAsn(gs.geo.asn); });
+  (input.asnValues || []).forEach(pushAsn);
+  if (regFacts) (regFacts.bgpAsns || []).forEach(pushAsn);
+  const asnMismatch = asnValues.size > 1 ? Array.from(asnValues) : null;
   const attribute = {
     verdict, level, tags, secondaryAttribute: tags[0] || null,
+    weakSignals: nameWeakSignal ? [nameWeakSignal] : [],
     familiesSupporting: verdict === 'unknown' ? 0 : claims[verdict].families.size,
     familiesOpposing: new Set(opposing.map(s => s.family)).size,
     supporting, opposing,
@@ -2254,6 +2305,19 @@ function buildConsensus(input) {
             : '≥2 个独立家族同向且无家族反对，属性结论成立。')
           : '没有任何来源给出可计票的属性证据。'
   };
+  if (nameWeakSignal) {
+    if (nameWeakSignal.downgraded) {
+      attribute.note = '多家族同向支持住宅，但' + nameWeakSignal.txt +
+        '——名称弱信号使结论降为待核（contested），不得按纯正家宽展示；名称本身不构成家族票。';
+    } else if (verdict === 'residential' && hostingFamilies > 0) {
+      attribute.note += ' 另有名称弱信号：' + nameWeakSignal.txt +
+        '，与 hosting 家族证据同向，争议已定价，不重复扣分。';
+    } else if (verdict === 'residential') {
+      attribute.note += ' 另有名称弱信号：' + nameWeakSignal.txt + '，纯净度已扣 10 分。';
+    } else {
+      attribute.note += ' 名称弱信号：' + nameWeakSignal.txt + '（弱信号，不改变定级）。';
+    }
+  }
   if (specialistNote && !vpnProvider && !torListHit) attribute.note += ' ' + specialistNote;
   if (vpnProvider) {
     attribute.note = vpnProvider + ' 官方中继名单命中：该 IP 是 ' + vpnProvider + ' 官方公布的中继服务器地址（厂商自证，名单事实），单独确认 vpn，不适用单源定级规则。' +
@@ -2466,6 +2530,21 @@ function buildConsensus(input) {
           '此前积累的信誉记录参考价值打折；本旗标不改类型判定。'
       });
     }
+    if (asnMismatch) {
+      flags.push({
+        type: 'asn-mismatch', severity: 'notice',
+        txt: '各源 ASN 不一致（' + asnMismatch.join(' / ') + '）：可能是地址段转售、登记未更新或某源口径不同。本旗标只提示复核、不改判定不扣分；ASN 选取按确定性优先级（RIPEstat 优先）。'
+      });
+    }
+    if (nameWeakSignal) {
+      flags.push({
+        type: 'operator-name-hosting', severity: 'notice',
+        txt: nameWeakSignal.txt + '。名称是弱信号：' +
+          (nameWeakSignal.downgraded ? '已使 residential confirmed 降为待核并扣分。'
+            : hostingFamilies > 0 ? '与 hosting 家族证据同向，不重复扣分。'
+            : '不单独定性。')
+      });
+    }
     factsSection = {
       rpki: regFacts.rpkiStatus ? {
         status: regFacts.rpkiStatus, roas: regFacts.rpkiRoas != null ? regFacts.rpkiRoas : null,
@@ -2617,7 +2696,8 @@ function buildConsensus(input) {
     }
 
     /* (f) 不确定性 shrink：向 50 压缩 */
-    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj + staleAdj + proxyAdj;
+    const nameAdj = nameWeakSignal ? -nameWeakSignal.deduction : 0;
+    const rawUnclamped = attributeBaseValue + riskAdj + blAdj + ptrAdj + staleAdj + proxyAdj + nameAdj;
     const raw = Math.max(0, Math.min(100, rawUnclamped));
     const rawCapped = capApplied != null ? Math.min(raw, capApplied) : raw;
     let factor;
@@ -2654,6 +2734,7 @@ function buildConsensus(input) {
     if (ptrAdj) drivers.push('PTR 调整 ' + (ptrAdj > 0 ? '+' : '') + ptrAdj);
     if (staleAdj) drivers.push('Scamalytics 单源旧记录（' + staleInfo.ageDays + ' 天前）扣分衰减 +' + staleAdj);
     if (proxyAdj) drivers.push('代理主张（' + proxyInfo.claim + '，' + proxyInfo.families + ' 家族）未反映进定级，固定扣分 ' + proxyAdj);
+    if (nameAdj) drivers.push('运营商名称含机房词弱信号扣分 ' + nameAdj);
     if (factor < 1) drivers.push('不确定性压缩 ×' + factor);
     const basis = drivers.join('；') + '。';
 
@@ -2667,6 +2748,7 @@ function buildConsensus(input) {
         ptr: { status: ptrSection.status, classification: ptrSection.classification != null ? ptrSection.classification : null, adj: ptrAdj },
         staleRecord: staleInfo,
         proxySignal: proxyInfo,
+        operatorName: nameWeakSignal ? { matches: nameWeakSignal.matches, downgraded: nameWeakSignal.downgraded, adj: nameAdj } : null,
         shrink: { factor, preShrink: rawCapped, reason: shrinkReason }
       },
       note: 'shrink 规则：不确定性向 50 压缩 —— confirmed/high 不压缩，置信越低、定级越弱（suspected 0.85 / contested 0.75 / unknown 0.6）压缩越强，contested/unknown 因此永不产出极端分数；风险分 spread>50 时额外加强 shrink 而非加罚。已知局限：ISP 地址段上的商业代理盲区出口在数据库眼里与真住宅无异，本分仍会偏高，需 L4 探针实测才能揭穿，公式层面无法修复。'
@@ -3199,7 +3281,22 @@ module.exports = async function (req, res) {
     asHolder: (pdb && !pdb.__err && pdb.pdb && pdb.pdb.name) || (rd && !rd.__err && rd.facts && rd.facts.rdapHolder) || null,
     pdbType: (pdb && !pdb.__err && pdb.facts) ? pdb.facts.pdbType : null
   };
+  /* v3.7.7 运营商名与各源 ASN 收集（弱信号/旗标用，只搬运已取字段） */
+  const operatorNames = [];
+  const asnValues = [];
+  all.forEach(r => {
+    if (!r || r.__err) return;
+    const f = r.fields || {};
+    [f.org, f.isp, f.provider, f.company_name, f.connection_organization, f.asn_org, f.organization]
+      .forEach(n => { if (n && !operatorNames.includes(String(n))) operatorNames.push(String(n)); });
+    if (f.asn) asnValues.push(String(f.asn));
+    if (r.geo && r.geo.org && !operatorNames.includes(String(r.geo.org))) operatorNames.push(String(r.geo.org));
+    if (r.geo && r.geo.asn) asnValues.push(String(r.geo.asn));
+  });
+  if (out.facts.rdapHolder) operatorNames.push(String(out.facts.rdapHolder));
+  if (out.facts.asHolder) operatorNames.push(String(out.facts.asHolder));
   const consensusArgs = {
+    operatorNames, asnValues,
     evidence: out.evidence,
     geoBySource: all.filter(r => r && !r.__err && r.geo).map(r => ({ id: r.id, name: r.name, geo: r.geo })),
     riskEntries,
@@ -3243,7 +3340,7 @@ module.exports = async function (req, res) {
   });
   notes.push('v3.1 起新增 consensus 共识层：属性按独立家族计票（单源最高 suspected）、地理逐字段投票、风险按 IP 级 / ASN 级 / 众包分组、黑名单列明查过与未查、PTR（含无 PTR）作弱旁证。旧前端不读 consensus 时，行为与 v3.0 一致。');
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
-  notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
+  notes.push('v3.3：proxycheck 代理标签降为参考源（标尺实测精确率约 30%）：proxy/vpn/tor 标记与风险分不进计票/聚合，失败不降置信度；v3.7.7 起其 type 分类（Hosting/Business/Residential/Wireless）进家族计票；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
   notes.push('v3.7.6 原生时有时无根治：rdap.org 跳转限流（实测 35% 429）改 IANA bootstrap 直连 RIR、rdap.org 末位兜底、三试退避；登记缓存 7 天 stale 兜底标明年龄。');
   notes.push('v3.7.5 外部批评四条全修：转售标签只认 residential-proxy 多家族印证（单源疑似、普通 proxy 弱标签），代理主张未反映进定级时纯净度固定扣分；多起源 RPKI 聚合四值（partial 不掩盖非法起源、unknown-partial 不冒充全 invalid）；PeeringDB 严格排序选记录。');

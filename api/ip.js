@@ -1,5 +1,11 @@
 /* ============================================================
-   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.5
+   ondvv  /api/ip   —— 零依赖 Node Serverless Function  v3.7.6
+   v3.7.6 变更（原生时有时无根治）：实测 rdap.org 跳转服务限流（20 次
+   7 次 429 + 1 次超时），重试同端点仍撞限流；改 IANA bootstrap 映射
+   直连对应 RIR（ARIN 直连 20/20、中位 211ms），rdap.org 降为末位兜底；
+   三试退避，429/5xx/403/406/超时/非 JSON/空记录都重试；登记结果内存
+   缓存 7 天，RDAP 全败时用旧值并标 stale，不让原生徽标闪烁。前端：
+   原生待核时 4 秒后静默重查一次，只补原生徽标。
    v3.7.5 变更（外部批评四条全修）：双标签收紧——「代理转售」只认 residential-proxy 主张（≥2 家族），单源降「疑似转售」，普通 proxy 只挂弱标签「代理信号」，且代理主张未反映进定级时纯净度固定扣分（消除 85 分+转售徽标矛盾）；多起源 RPKI 聚合四值 valid/invalid/partial（valid+invalid 并存，非法起源不再被 valid 掩盖）/unknown-partial（invalid+查询失败不冒充全 invalid）；PeeringDB 选记录严格排序 ok > status 缺失 > 非 ok。前端：L1 登记国与落点国对质相符才「一致」，L2 引入 RPKI（invalid/partial 有分歧）。
    v3.7.4 变更（分层样本测试两项）：mobile 与代理转售并存时双标签呈现（attribute.tags / secondaryAttribute，不再二选一埋掉 mobile）；Scamalytics 单源旧住宅代理记录（>14 天、无其他家族印证）纯净度扣分按年龄衰减（14–30 天半扣、31–90 天四分之一扣、>90 天近零），有印证不衰减，level 仍如实 contested。
    v3.7.3 变更（外部批评五条全修）：RDAP label 只认国家名整名映射、两字母代码过 ISO 白名单（防 CA 州代码误判加拿大）；AbuseIPDB 未来/无效举报日期不计近期、类别不入集；ASN 确定性选取（RIPEstat 优先、固定回退序，不再竞速），多起源逐个查 RPKI（任一 valid 即 valid、全部 invalid 才 invalid，origins 明细入字段）；Scamalytics 日期字段存在但无效/未来降为 info 不当当前证据；PeeringDB 按 asn 精确匹配+status=ok 选记录，ISP/cable/dsl 自报降 grade C 弱旁证且不进 registry 家族票（运营方类型不证明本 IP 住宅）。
@@ -84,8 +90,8 @@
    IPv4 / IPv6 均支持。
    ============================================================ */
 
-const UA = 'ondvv-ipcheck/3.7.5 (+https://ondvv.com)';
-const V = '3.7.5';
+const UA = 'ondvv-ipcheck/3.7.6 (+https://ondvv.com)';
+const V = '3.7.6';
 
 /* ---------------- 同一 IP · 5 分钟结果缓存 ----------------
    第三方免费源（proxycheck.io / ip-api / ipapi.is …）对短时间内的重复请求会回 429，
@@ -455,24 +461,109 @@ function classifyRdapSemantic(text) {
   return { residential: res ? res[1].toLowerCase() : null, hosting: host ? host[1].toLowerCase() : null };
 }
 
-/* RDAP：RIR 注册库一手数据（rdap.org 会自动跳转到对应 RIR）。
-   登记国是原生判定的唯一依据，RDAP 一超时整段登记事实就缺失、原生变待核，
-   且同 IP 时好时坏。超时/网络错误/5xx/429 重试一次（首试 4s、重试 4s，
-   总上限与旧单试 7.5s 相当）；404 是「无注册记录」的确定答复，不重试。
-   两试都失败照旧抛错，上层登记为未查、原生保持待核，不猜。 */
-async function s_rdap(ip) {
-  const url = 'https://rdap.org/ip/' + encodeURIComponent(ip);
-  let d;
-  try {
-    d = await getJSON(url, 4000);
-  } catch (e) {
-    const msg = String((e && e.message) || e);
-    const retryable = /abort|timeout|timed out|fetch failed|network|socket|ECONN|ETIMEDOUT|EAI_AGAIN/i.test(msg) ||
-      /^HTTP (429|5\d\d)$/.test(msg);
-    if (!retryable) throw e;
-    d = await getJSON(url, 4000);
+/* RDAP：RIR 注册库一手数据。登记国是原生判定的唯一依据，RDAP 一失败
+   原生就变待核、同 IP 时好时坏（用户实证）。
+   根因（2026-12-25 实测）：旧路径全走 rdap.org 跳转服务，该服务限流
+   严重——20 次请求 7 次 HTTP 429、1 次超时，重试同一端点大概率再撞
+   429；ARIN 直连同 IP 20/20 成功、中位 211ms。故改 IANA bootstrap
+   （data.iana.org/rdap/ipv4|ipv6.json，内存缓存 24h）把 IP 映射到
+   所属 RIR 后直连其 RDAP，rdap.org 只作末位兜底。
+   尝试序列：直连 RIR → 直连 RIR（退避后）→ rdap.org；无直连映射时
+   rdap.org 三试退避。429/5xx/403/406/超时/网络/非 JSON/空记录都算
+   可重试（403/406 是部分 RIR 的 WAF/内容协商毛病，换端点常可解）；
+   404 是「无注册记录」的确定答复——直连 404 可能是 bootstrap 映射
+   过期，仍试 rdap.org 一次，rdap.org 也 404 才抛错。
+   登记缓存：成功结果留内存 7 天；全败（或成功但无登记国且缓存有）
+   时用旧值并标 stale+年龄，原生徽标不闪烁。serverless 跨实例不共享
+   内存，冷实例靠前端静默重查兜底。 */
+const BOOT_TTL = 24 * 3600 * 1000;
+const BOOT = { v4: null, v6: null };
+const REG_TTL = 7 * 24 * 3600 * 1000;
+const REG_CACHE = new Map();
+const rdapSleep = ms => new Promise(r => setTimeout(r, ms));
+
+function ipBig(ip) {
+  if (isIPv4(ip)) return ip.split('.').reduce((a, n) => (a << 8n) + BigInt(n), 0n);
+  const parts = ip.split('::');
+  const head = parts[0] ? parts[0].split(':') : [];
+  const tail = parts[1] ? parts[1].split(':') : [];
+  const full = head.concat(Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), tail);
+  return full.reduce((a, h) => (a << 16n) + BigInt(parseInt(h || '0', 16)), 0n);
+}
+function prefixMatch(ip, cidr) {
+  const [base, bitsS] = String(cidr).split('/');
+  const bits = Number(bitsS);
+  const total = isIPv4(ip) ? 32 : 128;
+  if (!Number.isFinite(bits) || bits < 0 || bits > total) return -1;
+  if (bits === 0) return 0;
+  const shift = BigInt(total - bits);
+  return (ipBig(ip) >> shift) === (ipBig(base) >> shift) ? bits : -1;
+}
+async function rdapBaseFor(ip) {
+  const fam = isIPv4(ip) ? 'v4' : 'v6';
+  let boot = BOOT[fam];
+  if (!boot || Date.now() - boot.at > BOOT_TTL) {
+    try {
+      const d = await getJSON('https://data.iana.org/rdap/ip' + fam + '.json', 2500);
+      if (d && Array.isArray(d.services)) boot = BOOT[fam] = { at: Date.now(), services: d.services };
+    } catch (e) { /* bootstrap 拿不到就用旧的/没有，落 rdap.org 兜底 */ }
   }
-  if (!d || (!d.name && !d.handle && !d.startAddress)) throw new Error('无注册记录');
+  if (!boot) return null;
+  let best = null, bestBits = -1;
+  for (const svc of boot.services) {
+    const prefixes = svc[0] || [], urls = svc[1] || [];
+    const https = urls.find(u => /^https:\/\//.test(u));
+    if (!https) continue;
+    for (const cidr of prefixes) {
+      const bits = prefixMatch(ip, cidr);
+      if (bits > bestBits) { bestBits = bits; best = https; }
+    }
+  }
+  return best ? best.replace(/\/?$/, '/') : null;
+}
+function rdapRetryable(msg) {
+  return /abort|timeout|timed out|fetch failed|network|socket|ECONN|ETIMEDOUT|EAI_AGAIN|返回非 JSON|无注册记录/i.test(msg) ||
+    /^HTTP (403|406|429|5\d\d)$/.test(msg);
+}
+async function s_rdap(ip) {
+  const base = await rdapBaseFor(ip).catch(() => null);
+  const direct = base ? base + 'ip/' + encodeURIComponent(ip) : null;
+  const viaOrg = 'https://rdap.org/ip/' + encodeURIComponent(ip);
+  const plan = direct ? [direct, direct, viaOrg] : [viaOrg, viaOrg, viaOrg];
+  let d = null, lastErr = null, incomplete = null;
+  for (let i = 0; i < plan.length; i++) {
+    if (i) await rdapSleep(i === 1 ? 400 : 1000);
+    try {
+      const got = await getJSON(plan[i], 3000);
+      if (!got || (!got.name && !got.handle && !got.startAddress)) throw new Error('无注册记录');
+      /* 记录在但登记国取不到（entities 空等）：先留作不完整结果，
+         继续试下一端点，全都这样才用它（诚实待核，不猜） */
+      const ctry = got.country || vcardCountry(got.entities);
+      if (!ctry && i < plan.length - 1) { incomplete = incomplete || got; continue; }
+      d = got; break;
+    } catch (e) {
+      lastErr = e;
+      const msg = String((e && e.message) || e);
+      if (/^HTTP 404$/.test(msg)) {
+        if (plan[i] === viaOrg) break;      /* 兜底也 404：确定无记录 */
+        continue;                            /* 直连 404 可能映射过期，试兜底 */
+      }
+      if (!rdapRetryable(msg)) break;
+    }
+  }
+  if (!d) d = incomplete;
+  if (!d) {
+    const cached = REG_CACHE.get(ip);
+    if (cached && Date.now() - cached.at < REG_TTL) {
+      const ageH = Math.round((Date.now() - cached.at) / 360000) / 10;
+      const stale = JSON.parse(JSON.stringify(cached.result));
+      stale.fields.stale = true; stale.fields.staleAgeHours = ageH;
+      stale.facts.rdapStale = true;
+      stale.say += '（RDAP 本次查询失败，登记信息为 ' + ageH + ' 小时前缓存）';
+      return stale;
+    }
+    throw lastErr || new Error('RDAP 查询失败');
+  }
   let holder = null;
   (d.entities || []).forEach(e => {
     if (holder) return;
@@ -489,11 +580,21 @@ async function s_rdap(ip) {
     [r && r.title].concat((r && r.description) || []).filter(Boolean).join(' ')).join('；');
   const semantic = classifyRdapSemantic([d.name || '', remarksText].join(' '));
   const vcCountry = vcardCountry(d.entities);
-  const country = d.country || vcCountry || null;
-  const countrySource = d.country ? 'rdap' : (vcCountry ? 'rdap-entity-address' : null);
-  return {
+  let country = d.country || vcCountry || null;
+  let countrySource = d.country ? 'rdap' : (vcCountry ? 'rdap-entity-address' : null);
+  /* 本次取不到登记国但缓存里有：借旧登记国并标 stale，不闪烁 */
+  let staleCountry = false;
+  if (!country) {
+    const cached = REG_CACHE.get(ip);
+    if (cached && cached.result.facts.rdapCountry && Date.now() - cached.at < REG_TTL) {
+      country = cached.result.facts.rdapCountry;
+      countrySource = 'rdap-cache-stale';
+      staleCountry = true;
+    }
+  }
+  const result = {
     id: 'rdap', name: 'RDAP 注册库', group: 'reg', keyless: true,
-    say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'rdap-entity-address' ? '，取自登记主体地址' : '') + '）' : '；注册库未登记注册国') +
+    say: '地址块 ' + (d.name || d.handle || '—') + (country ? '（' + country + (countrySource === 'rdap-entity-address' ? '，取自登记主体地址' : countrySource === 'rdap-cache-stale' ? '，取自此前缓存，RDAP 本次未返回' : '') + '）' : '；注册库未登记注册国') +
          (d.startAddress ? '；范围 ' + d.startAddress + ' – ' + (d.endAddress || '') : '') +
          (holder ? '；登记主体 ' + holder : '') + (events.registration ? '；注册于 ' + events.registration : '') +
          (semantic.residential ? '；登记语义含地址池命名「' + semantic.residential + '」（宽带地址池倾向，不证明动态/独享）' : '') +
@@ -501,7 +602,7 @@ async function s_rdap(ip) {
     score: null,
     fields: {
       name: d.name || null, handle: d.handle || null, type: d.type || null, country,
-      countrySource,
+      countrySource, stale: staleCountry || undefined,
       startAddress: d.startAddress || null, endAddress: d.endAddress || null,
       parentHandle: d.parentHandle || null, holder,
       registration: events.registration || null, lastChanged: events.lastChanged || null,
@@ -509,8 +610,13 @@ async function s_rdap(ip) {
       remarks: remarksText || null, semantic
     },
     ev: [],
-    facts: { rdapName: d.name || null, rdapCountry: country, rdapHolder: holder, registered: events.registration || null, rdapSemantic: semantic, rdapRemarks: remarksText || null }
+    facts: { rdapName: d.name || null, rdapCountry: country, rdapHolder: holder, registered: events.registration || null, rdapSemantic: semantic, rdapRemarks: remarksText || null, rdapStale: staleCountry || undefined }
   };
+  if (country && !staleCountry) {
+    if (REG_CACHE.size >= CACHE_MAX) { const f = REG_CACHE.keys().next().value; if (f) REG_CACHE.delete(f); }
+    REG_CACHE.set(ip, { at: Date.now(), result: JSON.parse(JSON.stringify(result)) });
+  }
+  return result;
 }
 
 /* StopForumSpam：论坛垃圾账号历史（免费 HTTP，无需密钥；只报它自己的记录） */
@@ -3139,6 +3245,7 @@ module.exports = async function (req, res) {
   notes.push('v3.2 五层升级：consensus.facts 进一手登记 / 路由事实（RPKI / RDAP 登记国 / BGP / PeeringDB）与矛盾旗标；consensus.listHits 为公开名录对质（Tor 官方名单命中可单独确认 tor）；地理有分歧时 consensus.geo.arbitration 给出 Globalping 延迟物理仲裁（?deep=1 放宽触发）。');
   notes.push('v3.3：proxycheck 降为参考源（标尺实测其代理标签精确率约 30%）：原始字段照常展示，但不再进属性计票、不进风险聚合、失败也不降共识置信度；地理无家族级分歧时新增 Globalping 探针抽查（consensus.geo.probeCheck），与仲裁互斥，同一次查询最多一次探针测量。');
   notes.push('v3.6：新增 Layer3 Intel 专项源（免费无密钥）：isp_proxy 正向识别进伪家宽计票并压过组织标签，residential 分类只作弱旁证不进计票，risk 分不进聚合防重复扣分，同 /24 proxy_map 只作邻居背景；IP2Location usage_type=DCH 补为托管证据。');
+  notes.push('v3.7.6 原生时有时无根治：rdap.org 跳转限流（实测 35% 429）改 IANA bootstrap 直连 RIR、rdap.org 末位兜底、三试退避；登记缓存 7 天 stale 兜底标明年龄。');
   notes.push('v3.7.5 外部批评四条全修：转售标签只认 residential-proxy 多家族印证（单源疑似、普通 proxy 弱标签），代理主张未反映进定级时纯净度固定扣分；多起源 RPKI 聚合四值（partial 不掩盖非法起源、unknown-partial 不冒充全 invalid）；PeeringDB 严格排序选记录。');
   notes.push('v3.7.4 分层测试两项：mobile 与代理转售并存双标签（attribute.tags）；Scamalytics 单源旧记录（>14 天）纯净度扣分按年龄衰减，有印证不衰减。');
   notes.push('v3.7.3 外部批评五条全修：RDAP label 只认国家名（CA 州代码不误判加拿大）、两字母过 ISO 白名单；AbuseIPDB 未来/无效日期不计近期；ASN 确定性选取（RIPEstat 优先）+ 多起源 RPKI；Scamalytics 日期异常不当当前证据；PeeringDB 精确选记录、ISP 自报降弱旁证不计票。');
@@ -3245,6 +3352,10 @@ module.exports.globalpingSpotCheck = globalpingSpotCheck;
 module.exports.probeGeoFlag = probeGeoFlag;
 module.exports.haversineKm = haversineKm;
 module.exports.s_rdap = s_rdap;
+module.exports._rdapBaseFor = rdapBaseFor;
+module.exports._prefixMatch = prefixMatch;
+module.exports._regCache = REG_CACHE;
+module.exports._boot = BOOT;
 module.exports.cacheGet = cacheGet;
 module.exports.cacheSet = cacheSet;
 module.exports.API_VERSION = V;

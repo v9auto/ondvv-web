@@ -790,6 +790,7 @@ function enterResult(){
 }
 function runResultCheck(ip,first){
  if(checking)return;
+ nativeRecheckToken++;
  checking=true;userTook=true;input.value=ip;
  history.replaceState(null,"","?ip="+encodeURIComponent(ip));
  const res=$("#result"),btn=$("#rCheckBtn"),err=$("#rError");
@@ -914,6 +915,37 @@ function renderIndicators(d,c,a,geoCountry){
   `<div class="ind-badge ${ci.cls}"><div class="ind-kicker">${esc(t("indConnection"))}</div>`+
   `<div class="ind-word ind-conn-word">${esc(ci.word)}</div></div></div>`+
   (ni.basis?`<div class="ind-basis">${esc(ni.basis)}</div>`:"");}
+/* native unverified silent recheck (v3.7.6): RDAP is the sole source for
+   the native badge and used to flicker (rdap.org rate-limit). Backend now
+   goes direct to the RIR, but a cold instance can still miss once — wait
+   4s, refetch once, patch ONLY the native badge + basis line. One shot
+   per check: token invalidates on any new check/render, no loop. */
+let nativeRecheckToken=0;
+function scheduleNativeRecheck(d,c,country){
+ const token=++nativeRecheckToken;
+ if(nativeIndicator(c,country).key!=="nativeUnverified")return;
+ const ip=d.ip;if(!ip)return;
+ setTimeout(()=>{
+  if(token!==nativeRecheckToken||checking)return;
+  if(!lastResult||lastResult.ip!==ip)return;
+  fetchJSON("/api/ip?ip="+encodeURIComponent(ip),60000).then(nd=>{
+   if(token!==nativeRecheckToken||checking||!lastResult||lastResult.ip!==ip)return;
+   const nc2=nd.consensus||{},nreg=(nc2.facts&&nc2.facts.registration)||{};
+   if(!nreg.country)return;               /* still unverified: stay, no retry */
+   /* keep for language-toggle rerenders */
+   if(lastResult.consensus&&lastResult.consensus.facts)
+     lastResult.consensus.facts.registration=nreg;
+   const ni=nativeIndicator(nc2,country);
+   const badge=document.querySelector("#rIndicators .ind-native");
+   if(badge){badge.className="ind-badge ind-native "+ni.cls;
+     const w=badge.querySelector(".ind-word");if(w)w.textContent=t(ni.key);}
+   let basis=document.querySelector("#rIndicators .ind-basis");
+   if(ni.basis){if(!basis){basis=document.createElement("div");
+       basis.className="ind-basis";$("#rIndicators").appendChild(basis);}
+     basis.textContent=ni.basis;}
+  }).catch(()=>{});
+ },4000);
+}
 function flagImg(code){const s=String(code||"").trim().toLowerCase();
  if(!/^[a-z]{2}$/.test(s))return "";
  return `<img src="https://flagcdn.com/w40/${s}.png" alt="${esc(s.toUpperCase())}" style="height:.95em;vertical-align:-.12em;border:1px solid rgba(243,237,219,.35);border-radius:2px" onerror="this.remove()"> `;}
@@ -1160,6 +1192,7 @@ function renderResult(d){
    drawMap(country,cname,city,gd.lat,gd.lon,p.grade);}
  window.__mapArgs=[country,cname,city,gd.lat,gd.lon,p.grade];
  renderIndicators(d,c,a,country);
+ scheduleNativeRecheck(d,c,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>
    `<i class="${score!=null&&i===score-1?'hot':score!=null&&i<score-1?'':'dim'}"></i>`).join("");

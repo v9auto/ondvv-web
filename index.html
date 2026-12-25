@@ -79,7 +79,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #paper.expand{width:100vw;top:0;bottom:0}
 .emboss{position:absolute;top:20px;right:34px;width:158px;height:126px;opacity:.9;transform:rotate(-4deg);z-index:2}
 .sheet{position:absolute;left:8.5vw;top:27%;width:min(620px,58vw);z-index:3}
-.dateline{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:rgba(243,237,219,.62);margin-bottom:26px}
+.dateline{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:rgba(243,237,219,.62);margin-bottom:96px}
 .dateline::after{content:" —————";letter-spacing:0;color:rgba(243,237,219,.4)}
 #ipInput{display:block;width:100%;background:none;border:none;outline:none;padding:0;
   font-family:var(--mono);font-size:clamp(19px,1.65vw,25px);letter-spacing:.05em;color:var(--cream);caret-color:var(--lamp)}
@@ -129,25 +129,60 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:radial-gradient(circle,rgba(255,220,160,.44) 0%,rgba(242,196,124,.22) 34%,rgba(226,178,110,.10) 58%,transparent 72%);
   transition:transform .22s ease-out,opacity .4s}
 #lamp.dim{opacity:.35}
-#rail{position:absolute;left:0;right:0;height:0;z-index:6}
-#rail .track{position:absolute;left:0;right:0;top:-2px;height:4px;
-  background:linear-gradient(180deg,#6d6a5e 0%,#2c2b26 45%,#15140f 100%);
-  box-shadow:0 1px 0 rgba(255,240,210,.16),0 6px 14px rgba(0,0,0,.5)}
-#rail .joint{position:absolute;top:-6px;width:8px;height:12px;background:linear-gradient(90deg,#3a382f,#191812,#3a382f);border-radius:2px}
-#knob{position:absolute;top:-11px;width:56px;height:21px;margin-left:-28px;border-radius:12px;z-index:2;
-  transition:left .15s cubic-bezier(.25,1.55,.45,1);will-change:left,transform}
-  background:linear-gradient(180deg,#efe3c2 0%,#d9c69c 38%,#a08c62 72%,#6f6046 100%);
-  box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.8),inset 0 -2px 3px rgba(60,45,20,.55)}
-#knob::before{content:"";position:absolute;left:50%;top:-11px;width:2px;height:11px;margin-left:-1px;background:linear-gradient(180deg,#cbb98d,#7a6a4a)}
-#knob::after{content:"";position:absolute;left:50%;top:-14px;width:12px;height:4px;margin-left:-6px;border-radius:2px;
-  background:linear-gradient(180deg,#e6d7ae,#8a795a);box-shadow:0 1px 2px rgba(0,0,0,.5)}
-#knob .ticks{position:absolute;left:9px;right:9px;top:8px;display:flex;justify-content:space-between}
-#knob .ticks i{width:1px;height:5px;background:rgba(70,55,30,.55)}
-#knob .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#5c4d33;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
-#knob.tick{animation:knobTick .15s ease-out}
-#knob.tickDot{animation:knobTickDot .2s ease-out}
-@keyframes knobTick{0%{transform:translateY(0)}35%{transform:translateY(2.6px) rotate(.7deg)}100%{transform:translateY(0) rotate(0)}}
-@keyframes knobTickDot{0%{transform:translateY(0)}35%{transform:translateY(3.8px) rotate(1.1deg)}100%{transform:translateY(0) rotate(0)}}
+/* dot-matrix printhead carriage: twin steel rods + toothed rack across
+   the typing line, a chunky head riding above the glyphs, needle
+   dipping to the line's top edge on each strike */
+#rail{position:absolute;height:0;z-index:6;pointer-events:none}
+#rail .track{position:absolute;left:0;right:0;height:5px;border-radius:3px;
+  background:linear-gradient(180deg,#8a8574 0%,#4a473c 38%,#1c1b16 72%,#3d3a30 100%);
+  box-shadow:0 1px 0 rgba(255,240,210,.22),0 5px 12px rgba(0,0,0,.55)}
+#rail .track.top{top:-52px}
+#rail .track.bot{top:-24px}
+#rail .teeth{position:absolute;left:0;right:0;top:-17px;height:7px;opacity:.75;
+  background:repeating-linear-gradient(90deg,rgba(210,190,150,.5) 0 2px,transparent 2px 9px);
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+#rail .joint{position:absolute;top:-58px;width:12px;height:52px;border-radius:3px;
+  background:linear-gradient(90deg,#454238,#171611 55%,#454238);
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.25),0 6px 14px rgba(0,0,0,.5)}
+#rail .joint::after{content:"";position:absolute;left:50%;top:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e8d9ae,#7a6a4a 70%);box-shadow:0 36px 0 -0.5px #8a795a}
+#knob{position:absolute;top:-62px;width:52px;height:50px;margin-left:-26px;z-index:2;
+  transition:left .12s cubic-bezier(.25,1.55,.45,1);will-change:left,transform;
+  background:linear-gradient(165deg,#4c4a40 0%,#2e2c25 34%,#1a1915 68%,#33312a 100%);
+  border:1.5px solid #a08c62;border-radius:7px;
+  box-shadow:0 10px 22px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,240,210,.35),inset 0 -8px 12px rgba(0,0,0,.55),inset 2px 0 3px rgba(255,240,210,.10)}
+#knob .cap{position:absolute;left:5px;right:5px;top:4px;height:7px;border-radius:3px;
+  background:linear-gradient(180deg,#e6d7ae,#a08c62 60%,#6f6046);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),0 1px 2px rgba(0,0,0,.6)}
+#knob .window{position:absolute;left:7px;right:7px;top:15px;height:17px;border-radius:4px;overflow:hidden;
+  background:linear-gradient(180deg,#100f0c,#23211b 55%,#0c0b09);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.9),inset 0 -1px 0 rgba(255,240,210,.18)}
+#knob .window::before{content:"";position:absolute;left:3px;right:3px;top:7px;height:3px;
+  background:linear-gradient(90deg,transparent,rgba(160,60,40,.75) 18%,rgba(160,60,40,.75) 82%,transparent)}
+#knob .window i{position:absolute;top:2.5px;width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle,#d9c69c 0 2px,#3a382f 2.5px 4.5px,#14130f 5px);
+  box-shadow:inset 0 0 0 1.5px rgba(217,198,156,.55)}
+#knob .window i:first-child{left:3px}
+#knob .window i:last-child{right:3px}
+#knob .pins{position:absolute;left:9px;right:9px;bottom:6px;display:flex;justify-content:space-between}
+#knob .pins i{width:2.5px;height:2.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0e2ba,#8a795a 75%)}
+#knob .screw{position:absolute;width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#efe3c2,#8a795a 68%,#4a3f2a);
+  box-shadow:inset 0 0 1px rgba(0,0,0,.8)}
+#knob .screw::after{content:"";position:absolute;left:.8px;right:.8px;top:2.6px;height:1px;background:rgba(40,32,18,.85);transform:rotate(38deg)}
+#knob .screw.tl{left:3px;top:3px}#knob .screw.tr{right:3px;top:3px}
+#knob .screw.bl{left:3px;bottom:3px}#knob .screw.br{right:3px;bottom:3px}
+#knob .needle{position:absolute;left:50%;top:100%;width:3px;height:11px;margin-left:-1.5px;transform-origin:50% 0;
+  background:linear-gradient(180deg,#cbb98d,#5c4d33);
+  clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
+#knob.tick{animation:knobTick .16s ease-out}
+#knob.tickDot{animation:knobTickDot .21s ease-out}
+#knob.tick .needle{animation:needleHit .16s ease-out}
+#knob.tickDot .needle{animation:needleHitDot .21s ease-out}
+@keyframes knobTick{0%{transform:translateY(0)}32%{transform:translateY(5px) rotate(.5deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes knobTickDot{0%{transform:translateY(0)}32%{transform:translateY(6.5px) rotate(.8deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes needleHit{0%{transform:scaleY(1)}32%{transform:scaleY(1.55)}100%{transform:scaleY(1)}}
+@keyframes needleHitDot{0%{transform:scaleY(1)}32%{transform:scaleY(1.8)}100%{transform:scaleY(1)}}
 .bottom-icons{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;gap:26px;align-items:center;z-index:3;
   color:rgba(243,237,219,.48);font-family:var(--mono);font-size:12px}
 .bottom-icons svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5;display:block}
@@ -397,6 +432,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 @media (max-width:700px){
   #paper{left:6vw;right:0;width:auto;min-width:0;top:11vh;bottom:6vh}
   .sheet{left:6vw;right:6vw;width:auto;top:24%}
+  .dateline{margin-bottom:82px}
+  #knob{width:42px;height:42px;margin-left:-21px;top:-54px}
+  #rail .track.top{top:-45px}#rail .track.bot{top:-21px}#rail .teeth{top:-14px}
+  #rail .joint{top:-50px;height:45px}
   #clines{left:12vw;right:6vw;width:auto}
   .actions{gap:22px;flex-wrap:wrap}
   .line{font-size:13px}
@@ -471,8 +510,8 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   </div>
   <div id="clines"></div>
   <div id="lamp"></div>
-  <div id="rail"><div class="track"></div><div class="joint" id="jointL"></div><div class="joint" id="jointR"></div>
-    <div id="knob"><div class="ticks"><i></i><i></i><i></i><i></i><i></i></div><div class="dot"></div></div></div>
+  <div id="rail" aria-hidden="true"><div class="track top"></div><div class="track bot"></div><div class="teeth"></div><div class="joint" id="jointL"></div><div class="joint" id="jointR"></div>
+    <div id="knob"><div class="cap"></div><div class="window"><i></i><i></i></div><div class="pins"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i><div class="needle"></div></div></div>
 </section>
 
 <!-- ================= RESULT ================= -->
@@ -726,12 +765,13 @@ function caretXY(){const cs=getComputedStyle(input);ctx.font=`${cs.fontSize} ${c
  const upto=input.value.slice(0,input.selectionStart??input.value.length);
  const w=ctx.measureText(upto).width+parseFloat(cs.letterSpacing||0)*upto.length;
  const r=input.getBoundingClientRect();
- return{x:r.left+Math.min(w,Math.max(r.width-4,0)),y:r.top+r.height/2,bottom:r.bottom};}
+ return{x:r.left+Math.min(w,Math.max(r.width-4,0)),y:r.top+r.height/2,top:r.top,bottom:r.bottom,left:r.left,width:r.width};}
 function placeLamp(x,y){lamp.style.transform=`translate(${x-215}px,${y-215}px)`;}
-function syncHome(){if(checking)return;const c=caretXY();placeLamp(c.x,c.y);
- rail.style.top=(c.bottom+16)+"px";knob.style.left=c.x+"px";
- const pr=paper.getBoundingClientRect();
- $("#jointL").style.left=(pr.left-4)+"px";$("#jointR").style.left=(pr.right-4)+"px";}
+function syncHome(){if(checking)return;const c=caretXY();placeLamp(c.x,c.y-34);
+ const rl=c.left-14,rw=c.width+28;
+ rail.style.left=rl+"px";rail.style.width=rw+"px";rail.style.top=(c.top-3)+"px";
+ knob.style.left=Math.max(24,Math.min(rw-24,c.x-rl))+"px";
+ $("#jointL").style.left="-6px";$("#jointR").style.left=(rw-6)+"px";}
 function validIP(v){v=v.trim();
  if(/^(\d{1,3}\.){3}\d{1,3}$/.test(v))return v.split(".").every(n=>+n<=255);
  return /^[0-9a-fA-F:]+$/.test(v)&&v.includes(":")&&v.length>=3;}
@@ -752,7 +792,8 @@ addEventListener("resize",syncHome);
    hesitation; ~2s for an IPv4, then a 600ms dwell before jumping.
    Each strike jolts the sheet (random 1.5-2.5px + slight rotation,
    heavier on dots), the sheet creeps left like a carriage, and the
-   brass knob steps along its rail with overshoot, needle dipping.
+   dot-matrix printhead steps along twin rods with overshoot,
+   whole head slamming down, needle extending to the glyph.
    Manual typing is untouched. Click / Enter / any key skips straight
    to the result. No sound: autoplay rules mean it could not play
    before interaction anyway, and the rhythm carries it visually. */

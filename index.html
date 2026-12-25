@@ -122,8 +122,11 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 #result.on{display:block;animation:rise .7s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .r-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.r-head>div:first-child{min-width:0;flex:1 1 320px}
 .r-ip{font-family:var(--mono);font-size:clamp(22px,2.4vw,34px);letter-spacing:.04em;margin-top:18px}
-.r-where{color:var(--muted);font-size:15px;margin-top:8px}
+.r-where{color:var(--muted);font-size:15px;margin-top:8px;line-height:1.55;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.45em;row-gap:2px;min-width:0;overflow-wrap:anywhere}
+.r-where .where-main,.r-where .where-note{white-space:normal;min-width:0}
+.r-where .where-note{font-size:.93em}
 .r-where .dispute{color:var(--accent-text);font-weight:600}
 #againBtn{background:none;border:none;cursor:pointer;font-family:var(--mono);font-size:14px;color:var(--cream-dim);
   border-bottom:1px dotted rgba(243,237,219,.45);padding:0 0 3px;margin-top:26px}
@@ -531,7 +534,7 @@ en:{title:"ondvv — IP purity check",topLabel:"IP Purity Check",checkThis:"chec
  hintType:"type an address — nothing here is in a hurry.",hintNoOwn:"could not detect your address — type one instead.",
  notChecked:"not checked",grade:"grade",
  purityNote:"Database records only — risk scores and blacklist presence. Latency and packet loss are not measured here.",
- basis:"Basis: ",alsoSaid:"also said",probeArb:"probe arbitration",
+ basis:"Basis: ",alsoSaid:"also said",probeArb:"probe arbitration",arbSettled:"disputed, settled by probe",
  familiesSupport:"families support",familiesObject:"families object",sourcesAnswered:"sources answered",
  checkCompleteness:"check completeness",supports:"supports",disagrees:"disagrees",answered:"answered",
  consistent:"Agree",noConflict:"No conflict",disputed:"Disagree",notCheckedSt:"Not checked",purityHeuristic:"Heuristic score, not a probability",
@@ -570,7 +573,7 @@ zh:{title:"ondvv — IP 纯净度检测",topLabel:"IP 纯净度检测",checkThis
  hintType:"输入一个地址——不慌不忙。",hintNoOwn:"没测到你的地址——手动输入一个吧。",
  notChecked:"未查",grade:"等级",
  purityNote:"只看数据库记录——风险分与黑名单。延迟、丢包等线路质量测不到。",
- basis:"依据：",alsoSaid:"另一源说",probeArb:"探针仲裁",
+ basis:"依据：",alsoSaid:"另一源说",probeArb:"探针仲裁",arbSettled:"有分歧，探针已仲裁",
  familiesSupport:"个家族支持",familiesObject:"个家族反对",sourcesAnswered:"源已应答",
  checkCompleteness:"检测完整度",supports:"支持",disagrees:"唱反调",answered:"已应答",
  consistent:"一致",noConflict:"未见冲突",disputed:"有分歧",notCheckedSt:"未查",purityHeuristic:"启发式评分，非概率",
@@ -1091,17 +1094,58 @@ addEventListener("resize",()=>{clearTimeout(mapResizeT);mapResizeT=setTimeout(()
  else if(checking&&skeletonIP){drawSkeletonMap();startRingLoading();}},180);});
 
 
+/* Geo display resolution: when latency arbitration picks a winner, that
+   city is THE displayed location (title, region, map marker, facts, L5);
+   vote losers become the "also said" dispute note. Coordinates/region come
+   from the arbitration candidate, else a source that reported that city;
+   if none exist the marker is dropped rather than left on the loser city.
+   No winner -> vote result unchanged. Winner == vote winner -> no repeated
+   arbitration suffix in the title. */
+function resolveGeoDisplay(d){
+ const c=d.consensus||{},g=d.geo||{},gf=(c.geo&&c.geo.fields)||{};
+ const voteCity=gf.city?gf.city.value:g.city;
+ const base={city:voteCity,region:gf.region?gf.region.value:g.region,
+   country:gf.country?gf.country.value:g.country,
+   cname:gf.countryName?gf.countryName.value:g.countryName,
+   lat:g.lat,lon:g.lon};
+ const norm=s=>String(s||"").trim().toLowerCase();
+ const votes=(gf.city&&gf.city.votes)||{};
+ const arb=c.geo&&c.geo.arbitration;
+ const winner=arb&&arb.winner?String(arb.winner).trim():"";
+ if(!winner)return {...base,others:Object.keys(votes).filter(v=>norm(v)!==norm(voteCity)),
+   arbWinner:null,arbitrated:false,winnerIsVote:false};
+ const cand=(Array.isArray(arb.candidates)?arb.candidates:[])
+   .find(x=>x&&norm(x.city)===norm(winner))||{};
+ const srcs=(d.sources||[]).map(s=>s&&s.fields).filter(f=>f&&norm(f.city)===norm(winner));
+ const src=srcs.find(f=>(f.lat??f.latitude)!=null&&(f.lon??f.longitude)!=null)||srcs[0]||{};
+ const sameVote=norm(winner)===norm(voteCity);
+ const num=v=>(v!=null&&v!==""&&isFinite(Number(v)))?Number(v):null;
+ const lat=num(cand.lat??cand.latitude??src.lat??src.latitude);
+ const lon=num(cand.lon??cand.longitude??src.lon??src.longitude);
+ const srcCountry=/^[A-Za-z]{2}$/.test(String(src.countryCode||src.country_code||""))
+   ?String(src.countryCode||src.country_code).toUpperCase()
+   :(/^[A-Za-z]{2}$/.test(String(src.country||""))?String(src.country).toUpperCase():null);
+ return {city:(cand.city||src.city||winner),
+   region:cand.region||src.region||(sameVote?base.region:null),
+   country:(/^[A-Za-z]{2}$/.test(String(cand.country||""))?String(cand.country).toUpperCase():srcCountry)||base.country,
+   cname:cand.countryName||(src.country&&!/^[A-Za-z]{2}$/.test(String(src.country))?src.country:null)||base.cname,
+   lat:lat!=null?lat:(sameVote?base.lat:null),
+   lon:lon!=null?lon:(sameVote?base.lon:null),
+   others:Object.keys(votes).filter(v=>norm(v)!==norm(winner)),
+   arbWinner:winner,arbitrated:true,winnerIsVote:sameVote};
+}
 function renderResult(d){
  const c=d.consensus||{},a=c.attribute||{},p=c.purity||{},g=d.geo||{},gf=(c.geo&&c.geo.fields)||{};
  $("#rIpInput").value=d.ip||"";rIpValidate();
- const city=gf.city?gf.city.value:g.city,region=gf.region?gf.region.value:g.region,
-       country=gf.country?gf.country.value:g.country,cname=gf.countryName?gf.countryName.value:g.countryName;
- let where=[city,region].filter(Boolean).join(", ")+(cname?` · ${flagImg(country)}${esc(cname)} ${esc(country||"")}`:"");
- const cityVotes=gf.city?Object.keys(gf.city.votes||{}).filter(v=>v!==city):[];
- if(cityVotes.length)where+=` — ${t("alsoSaid")} <span class="dispute">${esc(cityVotes.join(" / "))}</span>`;
- const arb=c.geo&&c.geo.arbitration;
- if(arb&&arb.winner)where+=` · ${t("probeArb")}: ${esc(arb.winner)}`;
- $("#rWhere").innerHTML=where||nc();
+ const gd=resolveGeoDisplay(d);
+ const city=gd.city,region=gd.region,country=gd.country,cname=gd.cname;
+ const cityVotes=gd.others,arb=c.geo&&c.geo.arbitration;
+ const whereMain=[city,region].filter(Boolean).join(", ")+(cname?` · ${flagImg(country)}${esc(cname)} ${esc(country||"")}`:"");
+ const whereNotes=[];
+ if(cityVotes.length)whereNotes.push(`${t("alsoSaid")} <span class="dispute">${esc(cityVotes.join(" / "))}</span>`);
+ if(gd.arbitrated&&!gd.winnerIsVote)whereNotes.push(`${t("probeArb")}: ${esc(gd.arbWinner)}`);
+ $("#rWhere").innerHTML=(whereMain?`<span class="where-main">${whereMain}</span>`:"")+
+   whereNotes.map(n=>`<span class="where-note">— ${n}</span>`).join("")||nc();
  const score=(typeof p.score==="number")?p.score:null;
  $("#rScore").textContent=score??"—";$("#rScore").classList.remove("loading");$("#rGrade").textContent=p.grade||"—";
  const BAND={pristine:{en:"pristine",zh:"纯净"},clean:{en:"clean",zh:"干净"},fair:{en:"fair",zh:"一般"},risky:{en:"high risk",zh:"高风险"},burned:{en:"burned",zh:"污染"}};
@@ -1113,8 +1157,8 @@ function renderResult(d){
  document.documentElement.style.setProperty("--score-hi",mix(gc,1.45));
  document.documentElement.style.setProperty("--score-lo",mix(gc,0.82));
  if(document.getElementById("result").classList.contains("on")){drawRing(score,p.grade,p.basis);
-   drawMap(country,cname,city,g.lat,g.lon,p.grade);}
- window.__mapArgs=[country,cname,city,g.lat,g.lon,p.grade];
+   drawMap(country,cname,city,gd.lat,gd.lon,p.grade);}
+ window.__mapArgs=[country,cname,city,gd.lat,gd.lon,p.grade];
  renderIndicators(d,c,a,country);
  $("#rDotCount").textContent=(score??"—")+" / 100";
  $("#dots").innerHTML=Array.from({length:100},(_,i)=>
@@ -1170,7 +1214,8 @@ function renderResult(d){
  const ls4=a.level==="confirmed"?(Array.isArray(a.tags)&&a.tags.length?ST.nc:ST.agree):
    a.level==="contested"?ST.disagree:
    a.level==="suspected"?ST.nc:ST.notChecked;
- const cityVote=(gf.city&&gf.city.votes&&city)?gf.city.votes[city]:null;
+ const cityVote=(gf.city&&gf.city.votes&&city)
+   ?gf.city.votes[Object.keys(gf.city.votes).find(v=>v.trim().toLowerCase()===String(city).trim().toLowerCase())]:null;
  const cityBackers=cityVote?Math.max(cityVote.count||0,(cityVote.families||[]).length):0;
  const ls5=!city?ST.notChecked:cityVotes.length?ST.disagree:cityBackers>=2?ST.agree:ST.nc;
  const layers=[
@@ -1179,7 +1224,7 @@ function renderResult(d){
      rt.history&&rt.history.recentOriginChange?t("recentOrigin"):""].filter(Boolean).join(" · ")||nc(),...ls2],
   [t("layerNames"),ptr.hostname?(t("ptrPrefix")+ptr.hostname):ptr.status==="absent"?t("noPtr"):nc(),...ls3],
   [t("layerBehaviour"),`${v} · ${a.familiesSupporting??"—"} ${t("supportingWord")} / ${a.familiesOpposing??"—"} ${t("opposingWord")}`,...ls4],
-  [t("layerGeography"),[city,cityVotes.length?(t("alsoSaidShort")+" "+cityVotes.join(" / ")):"",arb&&arb.winner?(t("probeShort")+": "+arb.winner):""].filter(Boolean).join(" · ")||nc(),...ls5]];
+  [t("layerGeography"),[city,cityVotes.length?(t("alsoSaidShort")+" "+cityVotes.join(" / ")):"",gd.arbitrated&&cityVotes.length?t("arbSettled"):gd.arbitrated&&!gd.winnerIsVote?(t("probeShort")+": "+gd.arbWinner):""].filter(Boolean).join(" · ")||nc(),...ls5]];
  $("#layers").innerHTML=layers.map(([x,y,z,cls])=>
    `<div class="row"><b>${esc(x)}</b><p>${esc(y)}</p><span class="st ${cls}">${esc(z)}</span></div>`).join("");
  const bl=c.blacklist||{};
@@ -1222,10 +1267,10 @@ const GATE_MONO={copilot:"Co",grok:"G",midjourney:"M",disneyplus:"D+"}; /* Simpl
    return `<span class="gate" title="${esc(tip)}"><i class="${tierCls}" style="${breath}"></i>${glyph}<span class="gname">${esc(x.name)}</span></span>`;}).join("")||nc();
  const org=gf.org?gf.org.value:g.org,asn=gf.asn?gf.asn.value:g.asn,tz=gf.timezone?gf.timezone.value:g.timezone;
  const facts=[[t("fLocation"),[city,country].filter(Boolean).join(" · ")||nc()],
-  [t("fCoordinates"),(g.lat!=null&&g.lon!=null)?g.lat+", "+g.lon:nc()],
+  [t("fCoordinates"),(gd.lat!=null&&gd.lon!=null)?gd.lat+", "+gd.lon:nc()],
   [t("fAsn"),asn||nc()],[t("fOperator"),org||nc(),gf.org&&gf.org.disputed?"dispute":""],
   [t("fPtr"),ptr.hostname||(ptr.status==="absent"?t("nonePtr"):nc())],
-  [t("fRegion"),g.region||nc()],
+  [t("fRegion"),region||nc()],
   [t("fIpVersion"),String(d.ip||"").includes(":")?"IPv6":"IPv4"],
   [t("fRegistry"),reg.country||reg.holder||nc()],[t("fTimezone"),tz||nc()],
   [t("fPrefix"),rt.prefix||(d.facts&&d.facts.bgpPrefix)||nc()],

@@ -403,6 +403,11 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   border-radius:18px;background:linear-gradient(165deg,rgba(30,30,26,.55),rgba(20,20,17,.62));
   backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);pointer-events:none}
 #rIpDot{position:relative;z-index:2}
+
+.r-meta{display:flex;flex-direction:column;gap:9px;margin-left:14px;min-width:0;max-width:100%}
+.r-meta .own-chips:not(:empty){margin-top:0}
+.r-meta .r-where{margin-top:0}
+@media (max-width:760px){.r-meta{margin-left:0;flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -458,9 +463,11 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
       <div class="r-iprow">
         <span class="r-ipwrap"><input id="rIpInput" value="142.249.179.62" spellcheck="false" autocomplete="off" aria-label="IP address"><span id="rIpDot"></span></span>
         <button id="rCheckBtn" data-i18n="checkBtn">check →</button>
+        <div class="r-meta">
+          <div class="own-chips" id="ownChips"></div>
+          <div class="r-where" id="rWhere">—</div>
+        </div>
       </div>
-      <div class="own-chips" id="ownChips"></div>
-      <div class="r-where" id="rWhere">—</div>
     </div>
     <div class="r-side">
       <div class="lang-toggle"><button data-lang="en">EN</button><button data-lang="zh">中文</button></div>

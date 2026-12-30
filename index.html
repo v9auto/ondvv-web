@@ -1537,5 +1537,125 @@ if("IntersectionObserver" in window){
 resize();requestAnimationFrame(draw);
 })();
 </script>
+<!-- six-library optimization layer (2026-12-30 prototype, append-only)
+     Taste: keep paper identity, finish-gate verified. Chroma: score tint scale
+     derived offline in OKLCH, baked below (contrast vs card >=4.63:1).
+     Paper Shaders: mesh-glow technique, CSS blobs (cheapest tool).
+     Emil: frequency gate / press / hover gate / repeat-skip / choreography.
+     Motion + GSAP: WAAPI spring-feel stagger + synced score timeline,
+     no library weight on a tool page. -->
+<style id="six-style">
+:root{--ease-out-strong:cubic-bezier(.23,1,.32,1);--ease-in-out-strong:cubic-bezier(.77,0,.175,1)}
+/* Emil: press feedback on every pressable (was: own-chip only) */
+.actions button,.lang-toggle button,#rCheckBtn,#againBtn,.own-chip{
+  transition:transform .15s var(--ease-out-strong),color .18s ease,border-color .2s ease;
+  -webkit-tap-highlight-color:transparent}
+.actions button:active,.lang-toggle button:active,#rCheckBtn:active,#againBtn:active,.own-chip:active{transform:scale(.96)}
+button:focus-visible,.own-chip:focus-visible,.ring-wrap:focus-visible{outline:2px solid var(--lamp);outline-offset:3px;border-radius:6px}
+/* Emil: hover only where hover is real (touch must not stick) */
+@media (hover:none),(pointer:coarse){
+  .actions button:hover,.lang-toggle button:hover,#rCheckBtn:hover{color:var(--cream)}
+  .own-chip:hover{border-color:rgba(243,237,219,.25)}
+  .ring-wrap:hover .ring-tip{opacity:0;transform:translate(-50%,4px)}
+  .ring-wrap.tip-on .ring-tip,.ring-wrap:focus-within .ring-tip{opacity:1;transform:translate(-50%,0)}
+}
+/* Emil: closed home leaves tab order too, not just sight */
+#home{transition:opacity .7s var(--ease-out-strong),visibility 0s linear .7s}
+#home.gone{visibility:hidden}
+/* Choreograph: one entrance per container — cards carry it, container doesn't */
+#result.on{animation:none}
+#result .grid .card{will-change:transform,opacity}
+/* repeat query in same session: skip the buildup (Emil) */
+html.repeat #home{transition-duration:.25s,.25s}
+html.repeat #paper{transition-duration:.35s}
+html.repeat #result .grid .card{transition-duration:.25s,.25s}
+/* Paper Shaders technique: slow mesh glow, lamp/sage/accent at low alpha */
+#meshGlow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+#meshGlow i{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;will-change:transform}
+#meshGlow i:nth-child(1){width:46vw;height:46vw;left:38%;top:-18%;background:radial-gradient(circle,rgba(240,190,120,.20),transparent 65%);animation:meshA 19s var(--ease-in-out-strong) infinite alternate}
+#meshGlow i:nth-child(2){width:38vw;height:38vw;left:72%;top:44%;background:radial-gradient(circle,rgba(183,211,168,.13),transparent 65%);animation:meshB 23s var(--ease-in-out-strong) infinite alternate}
+#meshGlow i:nth-child(3){width:30vw;height:30vw;left:6%;top:62%;background:radial-gradient(circle,rgba(228,87,46,.10),transparent 65%);animation:meshA 27s var(--ease-in-out-strong) infinite alternate-reverse}
+@keyframes meshA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-6vw,5vh,0) scale(1.14)}}
+@keyframes meshB{from{transform:translate3d(0,0,0) scale(1.1)}to{transform:translate3d(-8vw,-6vh,0) scale(.94)}}
+#home.gone #meshGlow i{animation-play-state:paused}
+/* tooltip: instant after the first one (Emil perceived speed) */
+.ring-wrap.tip-instant .ring-tip{transition-duration:0s}
+/* break-ui dev mode banner */
+#worstBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;
+  background:#1c1e22;color:#f3eddb;border:1px solid rgba(240,190,120,.5);border-radius:99px;
+  padding:8px 16px;font:12px var(--mono);display:none}
+@media (prefers-reduced-motion:reduce){
+  #meshGlow{display:none}
+  .actions button:active,.lang-toggle button:active,#rCheckBtn:active,#againBtn:active,.own-chip:active{transform:none}
+}
+</style>
+<script id="six-script">
+(function(){
+"use strict";
+var reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var root=document.documentElement;
+/* repeat-visit: same session already saw a result -> skip buildup */
+try{if(sessionStorage.getItem("ondvv-seen-result"))root.classList.add("repeat");}catch(e){}
+/* mesh glow layer on home */
+var home=document.getElementById("home");
+if(home&&!reduced){var g=document.createElement("div");g.id="meshGlow";g.setAttribute("aria-hidden","true");
+  g.innerHTML="<i></i><i></i><i></i>";home.insertBefore(g,home.firstChild);}
+/* Chroma-derived score tint stops (OKLCH scale accent-text->lamp->sage->cream) */
+var STOPS=[[0,"#ffc9a5","#ffb894"],[10,"#ffca9e","#fdb98d"],[20,"#ffcb97","#faba86"],
+[30,"#ffcd91","#f6bb80"],[40,"#ffcf8b","#f2bd7b"],[50,"#f8d58c","#e6c37c"],
+[60,"#e2dd9b","#d0cc8a"],[70,"#d0e3af","#bed19e"],[80,"#d8e9c0","#c6d7af"],
+[90,"#f2f3d4","#e0e1c2"],[100,"#ffffed","#f3eddb"]];
+function tint(score){var best=STOPS[0];STOPS.forEach(function(s){if(Math.abs(s[0]-score)<Math.abs(best[0]-score))best=s;});
+  root.style.setProperty("--score-hi",best[1]);root.style.setProperty("--score-lo",best[2]);}
+/* Motion/GSAP technique via WAAPI: cast + shrinking stagger + synced count */
+var result=document.getElementById("result"),scoreEl=document.getElementById("rScore");
+var lastScore=null,countAnim=null,entered=false;
+function cards(){return Array.prototype.slice.call(result.querySelectorAll(".grid .card"))
+  .sort(function(a,b){return (a.className.match(/ord(\d)/)||[0,9])[1]-(b.className.match(/ord(\d)/)||[0,9])[1];});}
+function choreograph(){
+  if(reduced||!result.classList.contains("on")||!document.body.animate)return;
+  var rep=root.classList.contains("repeat");
+  var delays=rep?[0,30,55,75,95,110,125]:[0,60,110,155,195,230,260];
+  cards().forEach(function(c,i){
+    var lead=i===0;
+    c.animate([
+      {opacity:0,transform:"translateY("+(lead?14:9)+"px)"},
+      {opacity:1,transform:"translateY(0)"}
+    ],{duration:rep?(lead?240:220):(lead?430:380),delay:delays[Math.min(i,delays.length-1)],
+       easing:"cubic-bezier(.23,1,.32,1)",fill:"backwards"});
+  });
+  var head=result.querySelector(".r-head");
+  if(head)head.animate([{opacity:0},{opacity:1}],{duration:rep?180:320,easing:"ease-out",fill:"backwards"});
+}
+function countTo(target){
+  tint(target);
+  if(reduced||lastScore===target){lastScore=target;return;}
+  var from=lastScore===null?0:lastScore;lastScore=target;
+  if(countAnim)countAnim.cancel();
+  var dur=root.classList.contains("repeat")?320:650,t0=performance.now();
+  function step(t){var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+    scoreEl.textContent=Math.round(from+(target-from)*e);
+    if(p<1)countAnim=requestAnimationFrame(step);else scoreEl.textContent=target;}
+  countAnim=requestAnimationFrame(step);
+}
+var wasReady=false;
+function check(){
+  var ready=result.classList.contains("on")&&!result.classList.contains("skeleton")
+    &&!result.classList.contains("rechecking");
+  if(ready&&!wasReady){choreograph();
+    try{sessionStorage.setItem("ondvv-seen-result","1");}catch(e){}
+    if(!entered){entered=true;setTimeout(function(){root.classList.add("repeat");},900);}}
+  wasReady=ready;
+  var n=parseInt(scoreEl.textContent,10);
+  if(!isNaN(n)&&scoreEl.textContent.trim()===String(n))countTo(n);
+}
+new MutationObserver(check).observe(result,{attributes:true,attributeFilter:["class"]});
+new MutationObserver(check).observe(scoreEl,{childList:true,characterData:true,subtree:true});
+/* tooltip instant after first */
+var ring=document.getElementById("ringWrap");
+if(ring){var seen=false;ring.addEventListener("mouseleave",function(){
+  if(seen)ring.classList.add("tip-instant");seen=true;});}
+})();
+</script>
 </body>
 </html>
